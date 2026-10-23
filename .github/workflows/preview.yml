@@ -1,0 +1,39 @@
+name: Preview & Staging Workflow
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - develop
+      - main
+  push:
+    branches:
+      - 'feature/**'
+
+jobs:
+  preview-check:
+    name: Build & Preview Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build Preview Bundle
+        run: npm run build
+        env:
+          NEXT_PUBLIC_APP_URL: "https://preview.organice.internal"
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL || 'https://mock.supabase.co' }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PREVIEW_SUPABASE_ANON_KEY || 'mock-anon-key' }}
+
+      - name: Report Preview Status
+        run: |
+          echo "Preview build completed successfully for commit ${{ github.sha }} on ref ${{ github.ref }}"

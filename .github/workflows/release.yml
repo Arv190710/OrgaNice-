@@ -1,0 +1,36 @@
+name: Production Release Workflow
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+    branches:
+      - main
+
+jobs:
+  release:
+    name: Production Release Verification & Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run Full Quality Gate
+        run: npm run check
+
+      - name: Record Deployment Manifest
+        run: |
+          mkdir -p .release-manifest
+          echo "Release Commit: ${{ github.sha }}" > .release-manifest/deployment.txt
+          echo "Release Ref: ${{ github.ref }}" >> .release-manifest/deployment.txt
+          echo "Deployed At: $(date -u +"%Y-%m-%dT%H:%M:%SZ")" >> .release-manifest/deployment.txt
+          echo "Organice Production Quality Gates passed."

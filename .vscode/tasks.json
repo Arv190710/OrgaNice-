@@ -1,0 +1,27 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Open Insta Launch Preview in Browser",
+      "type": "shell",
+      "command": "start http://localhost:3000/launch",
+      "windows": {
+        "command": "start http://localhost:3000/launch"
+      },
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Open Standalone HTML in Browser",
+      "type": "shell",
+      "command": "start insta-launch-preview.html",
+      "windows": {
+        "command": "start insta-launch-preview.html"
+      },
+      "problemMatcher": []
+    }
+  ]
+}
