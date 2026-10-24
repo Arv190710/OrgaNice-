@@ -37,7 +37,7 @@ export default function RootLayout({
         {isLandingPage || isAuthPage || isPreviewPage ? (
           <main className="flex-1 flex flex-col">{children}</main>
         ) : (
-          <div className="flex-1 flex overflow-hidden">
+          <div className="flex-1 flex">
             {/* Desktop Left Sidebar (Section 5 requirement) */}
             <div className="hidden md:flex flex-shrink-0">
               <Sidebar />
