@@ -19,6 +19,7 @@ import {
   Star,
   Building2,
 } from 'lucide-react';
+import { TagChip } from '@/components/ui/TagChip';
 
 export default function EventDetailPage() {
   const params = useParams();
@@ -225,13 +226,8 @@ export default function EventDetailPage() {
             </p>
 
             <div className="pt-4 border-t border-slate-100 flex flex-wrap gap-2">
-              {event.tags.map((t, idx) => (
-                <span
-                  key={idx}
-                  className="text-[11px] bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md font-medium"
-                >
-                  #{t}
-                </span>
+              {event.tags && event.tags.map((t) => (
+                <TagChip key={t} tag={t} size="sm" />
               ))}
             </div>
           </div>

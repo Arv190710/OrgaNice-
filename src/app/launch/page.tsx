@@ -215,15 +215,14 @@ export default function LaunchPreviewPage() {
             <Compass className="w-3.5 h-3.5 text-slate-400" />
             <span>Open Feed</span>
           </Link>
-          <a
-            href="http://localhost:3000"
+          <Link
+            href="/"
             target="_blank"
-            rel="noopener noreferrer"
             className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white shadow-sm shadow-emerald-600/30 transition-all hover:scale-[1.02]"
           >
             <span>Launch App</span>
             <ExternalLink className="w-3.5 h-3.5" />
-          </a>
+          </Link>
         </div>
       </header>
 
@@ -815,15 +814,13 @@ export default function LaunchPreviewPage() {
 
                         {/* Link Sticker */}
                         <div className="flex justify-center">
-                          <a
-                            href="http://localhost:3000"
-                            target="_blank"
-                            rel="noopener noreferrer"
+                          <Link
+                            href="/launch"
                             className="inline-flex items-center space-x-2 px-4 py-2 rounded-full bg-blue-600 text-white font-bold text-xs shadow-lg hover:bg-blue-500 transition-colors"
                           >
                             <span>organice.app/launch</span>
                             <ExternalLink className="w-3.5 h-3.5" />
-                          </a>
+                          </Link>
                         </div>
                       </div>
 
@@ -886,15 +883,13 @@ export default function LaunchPreviewPage() {
                         🏆 Discover 120+ contests & hackathons.<br />
                         👇 Explore live platform:
                       </p>
-                      <a
-                        href="http://localhost:3000"
-                        target="_blank"
-                        rel="noopener noreferrer"
+                      <Link
+                        href="/launch"
                         className="text-blue-400 font-semibold text-[11px] flex items-center space-x-1"
                       >
                         <Globe className="w-3 h-3" />
                         <span>organice.app/launch</span>
-                      </a>
+                      </Link>
                     </div>
 
                     {/* Highlights Bubbles */}
@@ -1031,16 +1026,15 @@ export default function LaunchPreviewPage() {
 
               {/* Instant Browser Launch CTA */}
               <div className="pt-2">
-                <a
-                  href="http://localhost:3000"
+                <Link
+                  href="/feed"
                   target="_blank"
-                  rel="noopener noreferrer"
                   className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-lg shadow-emerald-600/30 flex items-center justify-center space-x-2 transition-all hover:scale-[1.02]"
                 >
                   <Globe className="w-4 h-4" />
                   <span>Launch Live Platform in Browser</span>
                   <ExternalLink className="w-3.5 h-3.5" />
-                </a>
+                </Link>
               </div>
             </aside>
           </div>
@@ -1123,7 +1117,7 @@ export default function LaunchPreviewPage() {
                 </button>
 
                 <a
-                  href={`http://localhost:3000${platformRoute}`}
+                  href={platformRoute}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition-colors"
@@ -1160,7 +1154,7 @@ export default function LaunchPreviewPage() {
               >
                 <iframe
                   key={`${platformRoute}-${browserRefreshKey}`}
-                  src={`http://localhost:3000${platformRoute}`}
+                  src={platformRoute}
                   className="w-full h-full border-0 bg-white"
                   title="Organice Live Platform Preview"
                 />

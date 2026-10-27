@@ -1,7 +1,5 @@
-'use client';
-
-import LaunchPreviewPage from '../launch/page';
+import { redirect } from 'next/navigation';
 
 export default function PreviewPage() {
-  return <LaunchPreviewPage />;
+  redirect('/launch');
 }

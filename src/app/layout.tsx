@@ -1,12 +1,31 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, Suspense } from 'react';
 import './globals.css';
 import { PersonaSwitcher } from '@/components/layout/PersonaSwitcher';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Header } from '@/components/layout/Header';
 import { CopilotDrawer } from '@/components/ai/CopilotDrawer';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
+
+/**
+ * ScopedPersonaSwitcher ensures the demo switcher and RBAC bar only display
+ * on isolated launch/preview pages or when explicitly invoked with ?demo=true query param,
+ * keeping production routes (/feed, /events, /organizations, etc.) completely clean.
+ */
+function ScopedPersonaSwitcher() {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const isDemoRoute = pathname === '/launch' || pathname === '/preview';
+  const isDemoQuery = searchParams ? searchParams.get('demo') === 'true' : false;
+
+  if (!isDemoRoute && !isDemoQuery) {
+    return null;
+  }
+
+  return <PersonaSwitcher />;
+}
 
 export default function RootLayout({
   children,
@@ -31,8 +50,10 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-slate-50 flex flex-col font-sans">
-        {/* Sticky Global Persona Switcher & RBAC Bar */}
-        <PersonaSwitcher />
+        {/* Sticky Persona Switcher & RBAC Bar - Scoped to /launch or ?demo=true */}
+        <Suspense fallback={null}>
+          <ScopedPersonaSwitcher />
+        </Suspense>
 
         {isLandingPage || isAuthPage || isPreviewPage ? (
           <main className="flex-1 flex flex-col">{children}</main>

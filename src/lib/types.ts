@@ -8,6 +8,26 @@ export type Role =
   | 'ORG_MEMBER'
   | 'GENERAL_USER';
 
+export type PrivacyVisibility = 'PUBLIC' | 'CONNECTIONS_ONLY' | 'PRIVATE';
+
+export interface PersonaFieldVisibility {
+  email: PrivacyVisibility;
+  academicYear: PrivacyVisibility;
+  institutionAffiliation: PrivacyVisibility;
+  skills: PrivacyVisibility;
+  socialLinks: PrivacyVisibility;
+  eventPreferences: PrivacyVisibility;
+  registeredEvents: PrivacyVisibility;
+}
+
+export interface PersonaSocialLinks {
+  github?: string;
+  linkedin?: string;
+  x?: string;
+  instagram?: string;
+  website?: string;
+}
+
 export interface Persona {
   id: string;
   name: string;
@@ -15,11 +35,54 @@ export interface Persona {
   role: Role;
   roleTitle: string;
   avatar: string;
+  coverPhoto?: string;
   email: string;
   bio: string;
   organizationId?: string;
   organizationName?: string;
   institutionAffiliation?: string;
+  isInstitutionVerified?: boolean;
+  academicYear?: string;
+  skills?: string[];
+  socialLinks?: PersonaSocialLinks;
+  eventPreferences?: string[];
+  fieldVisibility?: Partial<PersonaFieldVisibility>;
+}
+
+export type MembershipStatus = 'ACTIVE' | 'PENDING' | 'INACTIVE';
+
+export interface OrganizationMembership {
+  id: string;
+  organizationId: string;
+  userId: string;
+  role: string; // e.g. 'President', 'Treasurer', 'Administrator', 'Member', 'Officer'
+  status: MembershipStatus;
+  joinedAt: string;
+}
+
+export type EventParticipationRole =
+  | 'Participant'
+  | 'Competitor'
+  | 'Volunteer'
+  | 'Committee Member'
+  | 'Event Organizer'
+  | 'Judge'
+  | 'Promoter';
+
+export type EventParticipationStatus =
+  | 'UPCOMING'
+  | 'ONGOING'
+  | 'COMPLETED'
+  | 'CANCELLED'
+  | 'WITHDRAWN';
+
+export interface EventParticipation {
+  id: string;
+  eventId: string;
+  userId: string;
+  role: EventParticipationRole;
+  status: EventParticipationStatus;
+  registeredAt: string;
 }
 
 export type VerificationStatus =
@@ -87,6 +150,8 @@ export interface EventItem {
   registeredCount: number;
   registeredUserIds: string[];
   tags: string[];
+  journalId?: string;
+  promoterInvitations?: PromoterInvitation[];
 }
 
 export interface ReviewItem {
@@ -195,6 +260,179 @@ export interface VerificationApplication {
   reviewerNotes?: string;
 }
 
+// ==========================================
+// Event Journals & Retrospectives (R4)
+// ==========================================
+
+export type JournalStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+
+export interface JournalMetric {
+  label: string;
+  value: string | number;
+  change?: string;
+  icon?: string;
+}
+
+export interface JournalMilestone {
+  title: string;
+  description: string;
+  date?: string;
+  achieved: boolean;
+}
+
+export interface JournalSponsor {
+  name: string;
+  logo?: string;
+  tier?: 'TITLE' | 'PLATINUM' | 'GOLD' | 'SILVER' | 'COMMUNITY' | 'MEDIA';
+  websiteUrl?: string;
+}
+
+export interface JournalAiRecap {
+  executiveSummary: string;
+  highlights: string[];
+  sentimentScore: number;
+  keyTakeaways: string[];
+  generatedAt: string;
+}
+
+export interface EventJournal {
+  id: string;
+  eventId: string;
+  organizationId: string;
+  title: string;
+  summary: string;
+  content: string;
+  coverUrl: string;
+  galleryUrls: string[];
+  metrics: Record<string, string | number> | JournalMetric[];
+  milestones: JournalMilestone[];
+  sponsors: JournalSponsor[];
+  lessonsLearned: string[];
+  aiRecap?: JournalAiRecap;
+  publishedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+  status: JournalStatus;
+  author?: {
+    id: string;
+    name: string;
+    avatar: string;
+    role: string;
+  };
+}
+
+// ==========================================
+// Promoter Trust & Confirmation Workflow (R6)
+// ==========================================
+
+export type PromoterType =
+  | 'EVENT_PROMOTER'
+  | 'MEDIA_PARTNER'
+  | 'COMMUNITY_PARTNER'
+  | 'SPONSOR'
+  | 'VENUE_PARTNER'
+  | 'ACADEMIC_PARTNER';
+
+export type PromoterStatus = 'CONFIRMED' | 'UNCONFIRMED' | 'REJECTED';
+
+export interface PromoterInvitation {
+  id: string;
+  eventId: string;
+  organizationId?: string;
+  promoterName: string;
+  promoterLogo?: string;
+  promoterType: PromoterType;
+  status: PromoterStatus;
+  invitedAt: string;
+  respondedAt?: string;
+  notes?: string;
+  contactEmail?: string;
+  tier?: string;
+  websiteUrl?: string;
+}
+
+// ==========================================
+// Hierarchical Categories & Standardized Tags (R5)
+// ==========================================
+
+export type CategoryDomain =
+  | 'Technology'
+  | 'Sports'
+  | 'Arts & Creativity'
+  | 'Academic'
+  | 'Business'
+  | 'Social Impact'
+  | 'General';
+
+export interface SubcategoryDefinition {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string;
+  icon?: string;
+}
+
+export interface CategoryDefinition {
+  id: string;
+  name: string;
+  slug: string;
+  domain: CategoryDomain;
+  description: string;
+  icon: string;
+  subcategories: SubcategoryDefinition[];
+}
+
+export interface TagDefinition {
+  id: string;
+  name: string;
+  slug: string;
+  categoryDomain?: CategoryDomain;
+  description?: string;
+  usageCount: number;
+  isVerified: boolean;
+  createdAt: string;
+}
+
+// ==========================================
+// Social Feed, Posts & Comments (R3)
+// ==========================================
+
+export type PostAuthorType = 'PERSONAL' | 'ORGANIZATION';
+
+export type ReactionType =
+  | 'LIKE'
+  | 'CELEBRATE'
+  | 'SUPPORT'
+  | 'INSIGHTFUL'
+  | 'LOVE';
+
+export interface PostReaction {
+  type: ReactionType;
+  count: number;
+  userReacted: boolean;
+  userIds?: string[];
+}
+
+export interface PostComment {
+  id: string;
+  postId?: string;
+  authorId?: string;
+  authorName: string;
+  authorAvatar: string;
+  content: string;
+  createdAt: string;
+  parentId?: string;
+}
+
+export type PostType =
+  | 'GENERAL'
+  | 'ANNOUNCEMENT'
+  | 'EVENT'
+  | 'JOURNAL'
+  | 'COMPETITION'
+  | 'CAMPAIGN'
+  | 'RECAP';
+
 export interface PostItem {
   id: string;
   authorId: string;
@@ -202,24 +440,25 @@ export interface PostItem {
   authorHandle: string;
   authorAvatar: string;
   authorRole: string;
+  authorType?: PostAuthorType;
+  organizationId?: string;
   isVerifiedOrg: boolean;
   content: string;
   mediaUrls?: string[];
-  type: 'ANNOUNCEMENT' | 'EVENT' | 'CAMPAIGN' | 'RECAP';
+  type: PostType;
   eventId?: string;
+  journalId?: string;
   campaignId?: string;
   likes: number;
   isLiked: boolean;
+  reactions?: Record<string, number> | PostReaction[];
+  userReaction?: ReactionType | string;
   commentsCount: number;
   sharesCount: number;
+  isBookmarked?: boolean;
   createdAt: string;
-  comments?: {
-    id: string;
-    authorName: string;
-    authorAvatar: string;
-    content: string;
-    createdAt: string;
-  }[];
+  updatedAt?: string;
+  comments?: PostComment[];
 }
 
 export interface MessageItem {

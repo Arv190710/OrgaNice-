@@ -1,4 +1,5 @@
 'use client';
+// Test Event Discovery Improvement to Preserve
 
 import React, { useState } from 'react';
 import Link from 'next/link';

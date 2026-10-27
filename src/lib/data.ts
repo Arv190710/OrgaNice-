@@ -7,6 +7,8 @@ import {
   VerificationApplication,
   PostItem,
   ReviewItem,
+  OrganizationMembership,
+  EventParticipation,
 } from './types';
 
 export const INITIAL_PERSONAS: Persona[] = [
@@ -561,5 +563,107 @@ export const INITIAL_REVIEWS: ReviewItem[] = [
     },
     comment: 'Super well organized. We collected over 400kg of recyclable plastics. The organizers provided complete financial reports of the gear expenses afterwards.',
     createdAt: '2026-02-15',
+  },
+];
+
+export const INITIAL_MEMBERSHIPS: OrganizationMembership[] = [
+  // Sarah Chen (Member of 2 organizations)
+  {
+    id: 'mem-sarah-tech',
+    organizationId: 'org-tech-innovators',
+    userId: 'user-sarah',
+    role: 'Member',
+    status: 'ACTIVE',
+    joinedAt: '2025-09-01',
+  },
+  {
+    id: 'mem-sarah-green',
+    organizationId: 'org-green-earth',
+    userId: 'user-sarah',
+    role: 'Volunteer Coordinator',
+    status: 'ACTIVE',
+    joinedAt: '2026-01-15',
+  },
+  // David Prasetyo (President)
+  {
+    id: 'mem-david-tech',
+    organizationId: 'org-tech-innovators',
+    userId: 'user-david',
+    role: 'President',
+    status: 'ACTIVE',
+    joinedAt: '2024-08-10',
+  },
+  // Maya Lin (Treasurer in Tech, Finance Officer in BEM)
+  {
+    id: 'mem-maya-tech',
+    organizationId: 'org-tech-innovators',
+    userId: 'user-maya',
+    role: 'Treasurer',
+    status: 'ACTIVE',
+    joinedAt: '2024-09-01',
+  },
+  {
+    id: 'mem-maya-bem',
+    organizationId: 'org-nusantara-bem',
+    userId: 'user-maya',
+    role: 'Finance Officer',
+    status: 'ACTIVE',
+    joinedAt: '2025-10-01',
+  },
+  // Dr. Bambang Sudiro (Faculty Advisor)
+  {
+    id: 'mem-bambang-tech',
+    organizationId: 'org-tech-innovators',
+    userId: 'user-bambang',
+    role: 'Faculty Advisor',
+    status: 'ACTIVE',
+    joinedAt: '2024-01-01',
+  },
+];
+
+export const INITIAL_EVENT_PARTICIPATIONS: EventParticipation[] = [
+  // Sarah Chen: HackFest competitor, Green Mangrove volunteer
+  {
+    id: 'ep-sarah-hackathon',
+    eventId: 'evt-hackathon-2026',
+    userId: 'user-sarah',
+    role: 'Competitor',
+    status: 'UPCOMING',
+    registeredAt: '2026-10-15',
+  },
+  {
+    id: 'ep-sarah-mangrove',
+    eventId: 'evt-green-mangrove',
+    userId: 'user-sarah',
+    role: 'Volunteer',
+    status: 'UPCOMING',
+    registeredAt: '2026-10-18',
+  },
+  // David Prasetyo: Event Organizer
+  {
+    id: 'ep-david-hackathon',
+    eventId: 'evt-hackathon-2026',
+    userId: 'user-david',
+    role: 'Event Organizer',
+    status: 'UPCOMING',
+    registeredAt: '2026-09-01',
+  },
+  // Maya Lin: Committee Member
+  {
+    id: 'ep-maya-hackathon',
+    eventId: 'evt-hackathon-2026',
+    userId: 'user-maya',
+    role: 'Committee Member',
+    status: 'UPCOMING',
+    registeredAt: '2026-09-05',
+  },
+  // Dr. Bambang Sudiro: Judge
+  {
+    id: 'ep-bambang-hackathon',
+    eventId: 'evt-hackathon-2026',
+    userId: 'user-bambang',
+    role: 'Judge',
+    status: 'UPCOMING',
+    registeredAt: '2026-09-10',
   },
 ];

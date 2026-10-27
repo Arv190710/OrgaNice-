@@ -1,4 +1,5 @@
 'use client';
+// Test Sidebar Modification for Rollback Verification
 
 import React from 'react';
 import Link from 'next/link';
@@ -16,8 +17,8 @@ import {
   Wallet,
   Sparkles,
   Settings,
-  Bell,
-  MessageSquare,
+
+
   LayoutDashboard,
 } from 'lucide-react';
 
@@ -69,28 +70,13 @@ export const Sidebar: React.FC = () => {
     },
     {
       name: 'Fundraising',
-      href: '/fundraising/camp-robotics-national',
+      href: '/fundraising',
       icon: HeartHandshake,
-    },
-    {
-      name: 'Messages',
-      href: '/messages',
-      icon: MessageSquare,
-    },
-    {
-      name: 'Notifications',
-      href: '/notifications',
-      icon: Bell,
     },
     {
       name: 'Verification Center',
       href: '/verification',
       icon: BadgeCheck,
-    },
-    {
-      name: 'Insta Launch Preview',
-      href: '/launch',
-      icon: Sparkles,
     },
   ];
 
@@ -246,6 +232,32 @@ export const Sidebar: React.FC = () => {
               <span>Settings & Privacy</span>
             </Link>
           </div>
+        </div>
+
+        {/* Studio & Demo Tools (Isolated Section) */}
+        <div className="pt-2 border-t border-slate-100">
+          <div className="px-3 pb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <span>Studio & Demo Tools</span>
+            <span className="bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded text-[9px] font-semibold border border-amber-200">
+              Demo
+            </span>
+          </div>
+          <Link
+            href="/launch"
+            className={`flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+              pathname === '/launch'
+                ? 'bg-amber-50 text-amber-900 font-semibold'
+                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+            }`}
+          >
+            <div className="flex items-center space-x-3">
+              <Sparkles className="w-4 h-4 text-amber-600 flex-shrink-0" />
+              <span>Insta Launch Studio</span>
+            </div>
+            <span className="text-[10px] bg-slate-100 text-slate-600 border border-slate-200 px-1.5 py-0.5 rounded font-medium">
+              Preview
+            </span>
+          </Link>
         </div>
       </div>
 

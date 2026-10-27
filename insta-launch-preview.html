@@ -19,7 +19,7 @@
 <body class="bg-slate-950 text-slate-100 min-h-screen antialiased flex flex-col font-sans select-none">
 
   <!-- Top Studio Header -->
-  <header class="bg-slate-900 border-b border-slate-800 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-50">
+  <header class="bg-slate-900 border-b border-slate-800 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-50">
     <div class="flex items-center space-x-3">
       <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center font-extrabold text-white text-base shadow-lg shadow-emerald-500/20">
         O
@@ -31,7 +31,7 @@
             Insta Launch Studio
           </span>
         </div>
-        <p class="text-[11px] text-slate-400">Interactive Browser Preview & Social Launch Campaign Hub</p>
+        <p class="text-[11px] text-slate-400">Interactive Browser Preview & Social Launch Campaign</p>
       </div>
     </div>
 
@@ -41,14 +41,14 @@
         📱 Instagram Launch
       </button>
       <button id="btn-mode-platform" onclick="switchMainTab('platform')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all">
-        💻 Instant Platform Browser
+        💻 Platform Browser
       </button>
     </div>
 
     <!-- Direct Launch Action -->
-    <div class="flex items-center space-x-3">
+    <div class="flex items-center space-x-2">
       <a href="http://localhost:3000/launch" target="_blank" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-600/30 flex items-center space-x-1.5 transition-all">
-        <span>Launch in Tab</span>
+        <span>Open in Tab</span>
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
       </a>
     </div>
@@ -60,7 +60,7 @@
     <!-- TAB 1: INSTAGRAM LAUNCH VIEW -->
     <div id="view-social" class="flex-1 flex flex-col xl:flex-row overflow-y-auto">
       <!-- Device Canvas -->
-      <div class="flex-1 p-6 sm:p-10 flex flex-col items-center justify-center relative min-h-[640px] bg-slate-950">
+      <div class="flex-1 p-4 sm:p-8 flex flex-col items-center justify-center relative min-h-[640px] bg-slate-950">
         <!-- Sub-Tabs: Carousel | Story | Profile -->
         <div class="mb-6 flex items-center space-x-2 bg-slate-900/90 p-1.5 rounded-2xl border border-slate-800 shadow-lg">
           <button id="subtab-carousel" onclick="switchSocialSub('carousel')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-700 text-white border border-slate-600 transition-all">
@@ -262,7 +262,7 @@
                   <div class="p-2 bg-slate-100 rounded-lg text-slate-700">Need it (16%)</div>
                 </div>
               </div>
-              <a href="http://localhost:3000" target="_blank" class="inline-flex items-center space-x-1 px-4 py-2 bg-blue-600 text-white rounded-full font-bold text-xs shadow-lg">
+              <a href="http://localhost:3000/launch" target="_blank" class="inline-flex items-center space-x-1 px-4 py-2 bg-blue-600 text-white rounded-full font-bold text-xs shadow-lg">
                 <span>organice.app/launch ↗</span>
               </a>
             </div>
@@ -287,7 +287,7 @@
               <div class="font-bold">Organice — Organization Hub ✓</div>
               <div class="text-slate-400 text-[10px]">Campus & Student Platform</div>
               <p class="text-slate-200 text-[11px]">🏛️ Connecting universities, student clubs & sponsors.<br>🔐 Dual-tracking financial ledgers.<br>🏆 Discover 120+ contests & hackathons.</p>
-              <a href="http://localhost:3000" target="_blank" class="text-blue-400 font-bold block pt-1">organice.app/launch</a>
+              <a href="http://localhost:3000/launch" target="_blank" class="text-blue-400 font-bold block pt-1">organice.app/launch</a>
             </div>
           </div>
         </div>
@@ -326,7 +326,7 @@ Claim your organization today:
           <div class="text-[11px] font-mono text-emerald-400/90 bg-slate-900 p-2.5 rounded-lg" id="tags-content">#Organice #CampusGovernance #StudentAmbition #EdTech #FinTech #TransparentLedgers #UniversityTech #Hackathon2026</div>
         </div>
 
-        <a href="http://localhost:3000" target="_blank" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg shadow-emerald-600/30 flex items-center justify-center space-x-2 transition-all">
+        <a href="http://localhost:3000/launch" target="_blank" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg shadow-emerald-600/30 flex items-center justify-center space-x-2 transition-all">
           <span>Launch Live Platform (localhost:3000)</span>
           <span>&rarr;</span>
         </a>
@@ -349,9 +349,14 @@ Claim your organization today:
           <button onclick="loadFrame('/organizations')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white">Orgs</button>
           <button onclick="loadFrame('/verification')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white">Verification</button>
         </div>
-        <a id="platform-tab-link" href="http://localhost:3000/feed" target="_blank" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">
-          Open In Tab ↗
-        </a>
+        <div class="flex items-center space-x-2">
+          <button onclick="toggleMockMode()" id="mock-toggle-btn" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:text-white text-xs border border-slate-700">
+            Mode: Live Server
+          </button>
+          <a id="platform-tab-link" href="http://localhost:3000/feed" target="_blank" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">
+            Open In Tab ↗
+          </a>
+        </div>
       </div>
 
       <div class="bg-slate-900/90 border-x border-b border-slate-800 px-4 py-2 text-xs font-mono text-emerald-400 flex items-center justify-between">
@@ -360,7 +365,43 @@ Claim your organization today:
       </div>
 
       <div class="flex-1 bg-slate-950 border-x border-b border-slate-800 rounded-b-2xl overflow-hidden p-2 sm:p-4 flex items-center justify-center">
+        <!-- Live iframe -->
         <iframe id="browser-iframe" src="http://localhost:3000/feed" class="w-full h-full rounded-xl bg-white border border-slate-800 shadow-2xl min-h-[500px]"></iframe>
+
+        <!-- Fallback Mock View if server is offline -->
+        <div id="mock-view-container" class="w-full h-full rounded-xl bg-slate-50 text-slate-900 p-6 overflow-y-auto hidden">
+          <div class="flex items-center justify-between border-b pb-4 mb-4">
+            <div class="flex items-center space-x-2">
+              <span class="w-8 h-8 rounded-lg bg-emerald-600 text-white font-bold flex items-center justify-center">O</span>
+              <span class="font-bold text-lg">Organice Social Feed</span>
+            </div>
+            <span class="px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-semibold">Demo Snapshot Active</span>
+          </div>
+          <div class="space-y-4 max-w-xl mx-auto">
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-2">
+              <div class="flex items-center space-x-2 text-xs">
+                <div class="w-6 h-6 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center text-[10px]">R</div>
+                <span class="font-bold">Robotics Club</span>
+                <span class="text-blue-500">✓</span>
+                <span class="text-slate-400">· 2h ago</span>
+              </div>
+              <p class="text-sm">We just reached 80% of our sponsorship target for National Robotics Contest 2026! Verified receipts uploaded.</p>
+              <div class="p-2.5 rounded bg-slate-50 border text-xs flex justify-between font-mono">
+                <span>Raised: Rp 20.000.000</span>
+                <span class="text-emerald-600 font-bold">GATEWAY_VERIFIED</span>
+              </div>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-2">
+              <div class="flex items-center space-x-2 text-xs">
+                <div class="w-6 h-6 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center text-[10px]">B</div>
+                <span class="font-bold">BEM Universitas</span>
+                <span class="text-blue-500">✓</span>
+                <span class="text-slate-400">· 5h ago</span>
+              </div>
+              <p class="text-sm">Institutional Verification complete! Letterhead verification approved for all 18 student councils.</p>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -370,6 +411,7 @@ Claim your organization today:
     let currentSlide = 0;
     let isLiked = false;
     let likeCount = 4892;
+    let isMock = false;
 
     function switchMainTab(tab) {
       document.getElementById('view-social').classList.toggle('hidden', tab !== 'social');
@@ -453,6 +495,20 @@ Claim your organization today:
       document.getElementById('frame-url-label').textContent = 'https://localhost:3000' + path;
       document.getElementById('platform-tab-link').href = 'http://localhost:3000' + path;
     }
+
+    function toggleMockMode() {
+      isMock = !isMock;
+      document.getElementById('browser-iframe').classList.toggle('hidden', isMock);
+      document.getElementById('mock-view-container').classList.toggle('hidden', !isMock);
+      document.getElementById('mock-toggle-btn').textContent = isMock ? 'Mode: Snapshot Demo' : 'Mode: Live Server';
+    }
+
+    // Auto-detect if iframe fails to load live server, fallback cleanly
+    window.addEventListener('DOMContentLoaded', () => {
+      fetch('http://localhost:3000', { mode: 'no-cors' }).catch(() => {
+        toggleMockMode();
+      });
+    });
   </script>
 </body>
 </html>

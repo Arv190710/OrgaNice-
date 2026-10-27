@@ -13,9 +13,12 @@
     "rollback:preview": "node scripts/rollback.mjs --preview",
     "rollback": "node scripts/rollback.mjs",
     "impact": "node scripts/impact-analyzer.mjs",
-    "launch": "powershell -Command \"Start-Process 'http://localhost:3000/launch'\"",
-    "preview": "powershell -Command \"Start-Process 'http://localhost:3000/launch'\"",
-    "insta": "powershell -Command \"Start-Process 'http://localhost:3000/launch'\""
+    "launch": "node scripts/launch.js",
+    "preview": "node scripts/launch.js",
+    "insta": "node scripts/launch.js",
+    "figcraft:live": "node scripts/figcraft-live-designer.js",
+    "figcraft:launch": "launch-figcraft.bat",
+    "figcraft:sync": "node scripts/apply-organice-figcraft.js"
   },
   "dependencies": {
     "clsx": "^2.1.1",
