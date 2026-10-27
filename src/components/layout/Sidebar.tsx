@@ -95,7 +95,7 @@ export const Sidebar: React.FC = () => {
   ];
 
   return (
-    <aside className="w-64 bg-white border-r border-slate-200 flex flex-col h-full select-none">
+    <aside className="w-64 bg-white border-r border-slate-200 flex flex-col sticky top-0 h-screen select-none">
       {/* Brand Logo & Tagline */}
       <div className="p-5 border-b border-slate-100 flex items-center justify-between">
         <Link href="/" className="flex items-center space-x-2.5">
