@@ -110,12 +110,25 @@ export default function FinancialDashboardPage() {
         </p>
         <div className="p-4 bg-white rounded-xl border border-slate-200 max-w-sm mx-auto text-xs text-slate-700 space-y-2">
           <p className="font-semibold text-emerald-800">
-            Switch Persona to test this view:
+            Authorized Personnel Only
           </p>
-          <p className="text-[11px] text-slate-500">
-            Click the top <strong>RBAC Simulation Bar</strong> and select{' '}
-            <strong>Maya Lin (Treasurer)</strong> or <strong>David Prasetyo (Club Owner)</strong>.
+          <p className="text-xs text-slate-500">
+            Treasurer, Club Owner, Institution Admin, or Platform Admin
           </p>
+          <div className="pt-2 flex flex-col gap-2">
+            <Link
+              href="/dashboard/finance?demo=true"
+              className="inline-flex items-center justify-center space-x-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg font-semibold hover:bg-emerald-100 transition-colors"
+            >
+              <span>Enable Demo Switcher (?demo=true)</span>
+            </Link>
+            <Link
+              href="/feed"
+              className="inline-flex items-center justify-center px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg font-semibold hover:bg-slate-200 transition-colors"
+            >
+              <span>Return to Platform Feed</span>
+            </Link>
+          </div>
         </div>
       </div>
     );

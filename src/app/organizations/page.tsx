@@ -112,7 +112,28 @@ export default function OrganizationsDirectoryPage() {
       </div>
 
       {/* Organization Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      {filtered.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-500 space-y-3">
+          <Building2 className="w-8 h-8 text-slate-300 mx-auto" />
+          <h3 className="text-sm font-bold text-slate-900">No Organizations Found</h3>
+          <p className="text-xs text-slate-400 max-w-sm mx-auto">
+            No campus clubs or student societies matched your search criteria. Try clearing filters or searching with a different term.
+          </p>
+          <div className="pt-1">
+            <button
+              onClick={() => {
+                setSearch('');
+                setSelectedCategory('ALL');
+                setVerifiedOnly(false);
+              }}
+              className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors"
+            >
+              Reset Filters
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {filtered.map((org) => (
           <div
             key={org.id}
@@ -182,7 +203,8 @@ export default function OrganizationsDirectoryPage() {
             </div>
           </div>
         ))}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,9 +1,8 @@
 'use client';
-// Test Sidebar Modification for Rollback Verification
 
-import React from 'react';
+import React, { Suspense } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useOrganiceStore } from '@/lib/store';
 import {
   Compass,
@@ -17,13 +16,13 @@ import {
   Wallet,
   Sparkles,
   Settings,
-
-
   LayoutDashboard,
 } from 'lucide-react';
 
-export const Sidebar: React.FC = () => {
+function SidebarContent() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const currentTab = searchParams ? searchParams.get('tab') : null;
   const { activePersona, toggleCopilot } = useOrganiceStore();
 
   const isTreasurerOrOwner =
@@ -92,7 +91,7 @@ export const Sidebar: React.FC = () => {
             <span className="text-lg font-bold tracking-tight text-slate-900 block leading-tight">
               Organice
             </span>
-            <span className="text-[10px] text-slate-500 font-medium">
+            <span className="text-xs text-slate-500 font-medium">
               Organization & Social Hub
             </span>
           </div>
@@ -109,7 +108,18 @@ export const Sidebar: React.FC = () => {
           <div className="space-y-1">
             {primaryNav.map((item) => {
               const Icon = item.icon;
-              const isActive = pathname === item.href || (item.href.includes('/profile') && pathname.startsWith('/profile'));
+              const isActive = (() => {
+                if (item.name === 'Connections') {
+                  return pathname === '/messages' && currentTab === 'connections';
+                }
+                if (item.name === 'Organizations') {
+                  return pathname.startsWith('/organizations') || pathname.startsWith('/org');
+                }
+                if (item.href.includes('/profile')) {
+                  return pathname.startsWith('/profile');
+                }
+                return pathname === item.href;
+              })();
 
               return (
                 <Link
@@ -196,7 +206,7 @@ export const Sidebar: React.FC = () => {
               >
                 <Wallet className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                 <span className="flex-1">Financial Portal</span>
-                <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded font-semibold">
+                <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-semibold">
                   Restricted
                 </span>
               </Link>
@@ -214,7 +224,7 @@ export const Sidebar: React.FC = () => {
               >
                 <ShieldAlert className="w-4 h-4 text-rose-600 flex-shrink-0" />
                 <span className="flex-1">Admin Console</span>
-                <span className="text-[10px] bg-rose-100 text-rose-800 px-1.5 py-0.2 rounded font-semibold">
+                <span className="text-[10px] bg-rose-100 text-rose-800 px-1.5 py-0.5 rounded font-semibold">
                   Admin
                 </span>
               </Link>
@@ -282,5 +292,13 @@ export const Sidebar: React.FC = () => {
         </button>
       </div>
     </aside>
+  );
+}
+
+export const Sidebar: React.FC = () => {
+  return (
+    <Suspense fallback={<aside className="w-64 bg-white border-r border-slate-200 sticky top-0 h-screen" />}>
+      <SidebarContent />
+    </Suspense>
   );
 };

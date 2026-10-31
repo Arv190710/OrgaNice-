@@ -24,30 +24,56 @@ import { TagChip } from '@/components/ui/TagChip';
 export default function EventDetailPage() {
   const params = useParams();
   const eventId = params?.id as string;
-  const { events, activePersona, registerForEvent, reviews, addReview } =
+  const { events, activePersona, registerForEvent, registerForEventWithRole, reviews, addReview } =
     useOrganiceStore();
 
-  const event = events.find((e) => e.id === eventId) || events[0];
-  const isRegistered = event.registeredUserIds.includes(activePersona.id);
+  const event = events.find((e) => e.id === eventId);
+  const isRegistered = event ? event.registeredUserIds.includes(activePersona.id) : false;
 
   // States
   const [registerSuccessMsg, setRegisterSuccessMsg] = useState<string | null>(null);
+  const [selectedRole, setSelectedRole] = useState<'Competitor' | 'Participant' | 'Volunteer'>('Competitor');
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [ticketModalOpen, setTicketModalOpen] = useState(false);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
   const [aiSummary, setAiSummary] = useState<string | null>(null);
 
-  const eventReviews = reviews.filter((r) => r.eventId === event.id);
+  const eventReviews = event ? reviews.filter((r) => r.eventId === event.id) : [];
 
   const handleRegister = () => {
-    const res = registerForEvent(event.id);
+    if (!event) return;
+    const res = registerForEventWithRole ? registerForEventWithRole(event.id, selectedRole) : registerForEvent(event.id);
     if (res.success) {
       setRegisterSuccessMsg(res.message);
     } else {
       alert(res.message);
     }
   };
+
+  if (!event) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-16 text-center space-y-4">
+        <div className="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+          <Calendar className="w-8 h-8" />
+        </div>
+        <h1 className="text-xl font-bold text-slate-900">
+          Event Not Found
+        </h1>
+        <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
+          The requested event with ID <code className="font-mono text-slate-700 bg-slate-100 px-1 py-0.5 rounded">&ldquo;{eventId}&rdquo;</code> could not be found or may have expired.
+        </p>
+        <div className="pt-2">
+          <Link
+            href="/events"
+            className="inline-flex items-center space-x-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors"
+          >
+            <span>Browse All Competitions & Events</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   const handleReviewSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -154,12 +180,28 @@ export default function EventDetailPage() {
                   </button>
                 </div>
               ) : (
-                <button
-                  onClick={handleRegister}
-                  className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm transition-colors"
-                >
-                  Register Now ({event.registeredCount}/{event.maxParticipants})
-                </button>
+                <div className="space-y-2.5">
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-700 block mb-1">
+                      Participation Role:
+                    </label>
+                    <select
+                      value={selectedRole}
+                      onChange={(e) => setSelectedRole(e.target.value as any)}
+                      className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-500"
+                    >
+                      <option value="Competitor">Competitor (Hackathon/Contest)</option>
+                      <option value="Participant">General Participant / Attendee</option>
+                      <option value="Volunteer">Volunteer / Campus Crew</option>
+                    </select>
+                  </div>
+                  <button
+                    onClick={handleRegister}
+                    className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm transition-colors"
+                  >
+                    Register Now ({event.registeredCount}/{event.maxParticipants})
+                  </button>
+                </div>
               )}
 
               <p className="text-[10px] text-slate-400 text-center">

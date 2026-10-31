@@ -20,6 +20,7 @@ import {
   ExternalLink,
   CheckCircle2,
   Info,
+  ArrowRight,
 } from 'lucide-react';
 
 export default function OrganizationPublicProfilePage() {
@@ -28,10 +29,35 @@ export default function OrganizationPublicProfilePage() {
   const { organizations, events, campaigns, reviews, activePersona } = useOrganiceStore();
 
   const org =
-    organizations.find((o) => o.slug === slug) || organizations[0];
+    organizations.find((o) => o.slug === slug || o.id === slug);
 
   const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'EVENTS' | 'CAMPAIGNS' | 'FINANCE' | 'REVIEWS'>('OVERVIEW');
   const [isFollowing, setIsFollowing] = useState(false);
+
+  if (!org) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-16 text-center space-y-4">
+        <div className="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+          <Building2 className="w-8 h-8" />
+        </div>
+        <h1 className="text-xl font-bold text-slate-900">
+          Organization Not Found
+        </h1>
+        <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
+          The requested student organization or club <code className="font-mono text-slate-700 bg-slate-100 px-1 py-0.5 rounded">&ldquo;{slug}&rdquo;</code> could not be found in the directory.
+        </p>
+        <div className="pt-2">
+          <Link
+            href="/organizations"
+            className="inline-flex items-center space-x-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors"
+          >
+            <span>Explore All Organizations</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   // Filter items by this org
   const orgEvents = events.filter((e) => e.organizerId === org.id);

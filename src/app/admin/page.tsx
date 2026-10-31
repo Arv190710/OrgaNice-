@@ -58,12 +58,25 @@ export default function AdminConsolePage() {
         </p>
         <div className="p-4 bg-white rounded-xl border border-slate-200 max-w-sm mx-auto text-xs text-slate-700 space-y-2">
           <p className="font-semibold text-rose-800">
-            Switch Persona to test this view:
+            Platform Administrators Only
           </p>
-          <p className="text-[11px] text-slate-500">
-            Click the top <strong>RBAC Simulation Bar</strong> and select{' '}
-            <strong>Alex Rivera (Platform Admin)</strong>.
+          <p className="text-xs text-slate-500">
+            Designated system administrator role required
           </p>
+          <div className="pt-2 flex flex-col gap-2">
+            <Link
+              href="/admin?demo=true"
+              className="inline-flex items-center justify-center space-x-1.5 px-3 py-1.5 bg-rose-50 text-rose-800 border border-rose-200 rounded-lg font-semibold hover:bg-rose-100 transition-colors"
+            >
+              <span>Enable Demo Switcher (?demo=true)</span>
+            </Link>
+            <Link
+              href="/feed"
+              className="inline-flex items-center justify-center px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg font-semibold hover:bg-slate-200 transition-colors"
+            >
+              <span>Return to Platform Feed</span>
+            </Link>
+          </div>
         </div>
       </div>
     );

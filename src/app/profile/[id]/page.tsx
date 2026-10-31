@@ -40,8 +40,8 @@ export default function UserProfilePage() {
     eventParticipations,
   } = useOrganiceStore();
 
-  const profile = personas.find((p) => p.id === userId) || activePersona;
-  const isOwnProfile = profile.id === activePersona.id;
+  const profile = personas.find((p) => p.id === userId);
+  const isOwnProfile = profile ? profile.id === activePersona.id : false;
 
   const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'ORGANIZATIONS' | 'EVENTS' | 'POSTS'>('OVERVIEW');
   const [eventStatusFilter, setEventStatusFilter] = useState<'ALL' | 'UPCOMING' | 'COMPLETED'>('ALL');
@@ -49,6 +49,7 @@ export default function UserProfilePage() {
 
   // 1. Organization Memberships belonging specifically to this viewed user
   const userMemberships = useMemo(() => {
+    if (!profile) return [];
     return memberships
       .filter((m) => m.userId === profile.id)
       .map((m) => {
@@ -59,10 +60,11 @@ export default function UserProfilePage() {
         };
       })
       .filter((item) => item.org !== undefined);
-  }, [memberships, profile.id, organizations]);
+  }, [memberships, profile, organizations]);
 
   // 2. Events & Competitions participated in or organized by this user
   const userEventsWithRoles = useMemo(() => {
+    if (!profile) return [];
     // Collect from eventParticipations
     const participations = eventParticipations.filter((ep) => ep.userId === profile.id);
     const mapped = participations
@@ -99,7 +101,7 @@ export default function UserProfilePage() {
     });
 
     return mapped;
-  }, [eventParticipations, profile.id, events]);
+  }, [eventParticipations, profile, events]);
 
   // Filter events by sub-filter
   const filteredEvents = useMemo(() => {
@@ -117,12 +119,44 @@ export default function UserProfilePage() {
 
   // 3. Authored Posts & Journals
   const userPosts = useMemo(() => {
+    if (!profile) return [];
     return posts.filter((p) => p.authorId === profile.id);
-  }, [posts, profile.id]);
+  }, [posts, profile]);
 
   const userJournals = useMemo(() => {
+    if (!profile) return [];
     return journals.filter((j) => j.author?.id === profile.id);
-  }, [journals, profile.id]);
+  }, [journals, profile]);
+
+  if (!profile) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-16 text-center space-y-4">
+        <div className="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+          <User className="w-8 h-8" />
+        </div>
+        <h1 className="text-xl font-bold text-slate-900">
+          Profile Not Found
+        </h1>
+        <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
+          The requested profile identifier <code className="font-mono text-slate-700 bg-slate-100 px-1 py-0.5 rounded">&ldquo;{userId}&rdquo;</code> could not be found in the Organice student and organization directory.
+        </p>
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+          <Link
+            href={`/profile/${activePersona.id}`}
+            className="w-full sm:w-auto px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors"
+          >
+            View My Profile
+          </Link>
+          <Link
+            href="/search?tab=People"
+            className="w-full sm:w-auto px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-colors"
+          >
+            Browse Directory
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 space-y-6">
@@ -201,14 +235,18 @@ export default function UserProfilePage() {
                 <span className="font-medium text-slate-700">{profile.institutionAffiliation}</span>
               </div>
             )}
-            <div className="flex items-center space-x-1.5">
-              <Mail className="w-4 h-4 text-slate-400" />
-              <span>{profile.email}</span>
-            </div>
-            <div className="flex items-center space-x-1.5 text-emerald-700 font-medium">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <span>Verified Campus Email</span>
-            </div>
+            {(isOwnProfile || profile.fieldVisibility?.email === 'PUBLIC') && (
+              <div className="flex items-center space-x-1.5">
+                <Mail className="w-4 h-4 text-slate-400" />
+                <span>{profile.email}</span>
+              </div>
+            )}
+            {profile.isInstitutionVerified && (
+              <div className="flex items-center space-x-1.5 text-emerald-700 font-medium">
+                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                <span>Verified Campus Member</span>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -347,13 +385,15 @@ export default function UserProfilePage() {
                 Connected Profiles
               </h3>
               <div className="space-y-2 text-xs">
-                <a
-                  href={`mailto:${profile.email}`}
-                  className="flex items-center space-x-2 text-slate-600 hover:text-emerald-700 transition-colors"
-                >
-                  <Mail className="w-3.5 h-3.5 text-slate-400" />
-                  <span className="truncate">{profile.email}</span>
-                </a>
+                {(isOwnProfile || profile.fieldVisibility?.email === 'PUBLIC') && (
+                  <a
+                    href={`mailto:${profile.email}`}
+                    className="flex items-center space-x-2 text-slate-600 hover:text-emerald-700 transition-colors"
+                  >
+                    <Mail className="w-3.5 h-3.5 text-slate-400" />
+                    <span className="truncate">{profile.email}</span>
+                  </a>
+                )}
                 {profile.socialLinks?.github && (
                   <a
                     href={`https://github.com/${profile.socialLinks.github}`}

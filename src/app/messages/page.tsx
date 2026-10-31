@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
+import Link from 'next/link';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { useOrganiceStore } from '@/lib/store';
 import {
   MessageSquare,
@@ -13,14 +15,50 @@ import {
   CheckCircle2,
   Handshake,
   UserPlus,
+  UserCheck,
+  ArrowRight,
+  ExternalLink,
 } from 'lucide-react';
 
-export default function MessagesNetworkingPage() {
-  const { activePersona, personas } = useOrganiceStore();
+function MessagesContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { activePersona, personas, memberships, organizations } = useOrganiceStore();
+
+  const tabQuery = searchParams.get('tab');
+  const recipientQuery = searchParams.get('recipient');
 
   const otherPersonas = personas.filter((p) => p.id !== activePersona.id);
-  const [selectedPersona, setSelectedPersona] = useState(otherPersonas[0]);
-  const [activeTab, setActiveTab] = useState<'CHATS' | 'COLLABORATIONS'>('CHATS');
+  const initialPersona = recipientQuery
+    ? otherPersonas.find((p) => p.id === recipientQuery || p.organizationId === recipientQuery) || otherPersonas[0]
+    : otherPersonas[0];
+
+  const [selectedPersona, setSelectedPersona] = useState(initialPersona);
+  const [activeTab, setActiveTab] = useState<'CHATS' | 'CONNECTIONS' | 'COLLABORATIONS'>(
+    tabQuery === 'connections' ? 'CONNECTIONS' : 'CHATS'
+  );
+
+  // Sync tab if URL param changes
+  useEffect(() => {
+    if (tabQuery === 'connections') {
+      setActiveTab('CONNECTIONS');
+    } else if (tabQuery === 'collab') {
+      setActiveTab('COLLABORATIONS');
+    }
+  }, [tabQuery]);
+
+  // Sync recipient query if passed
+  useEffect(() => {
+    if (recipientQuery) {
+      const target = otherPersonas.find(
+        (p) => p.id === recipientQuery || p.organizationId === recipientQuery
+      );
+      if (target) {
+        setSelectedPersona(target);
+        setActiveTab('CHATS');
+      }
+    }
+  }, [recipientQuery, otherPersonas]);
 
   const [chatLog, setChatLog] = useState<{ [id: string]: string[] }>({
     'user-david': [
@@ -30,9 +68,18 @@ export default function MessagesNetworkingPage() {
     'user-maya': [
       "Hello Sarah, confirming receipt of your inquiry about the student robotics budget transparency report.",
     ],
+    'user-bambang': [
+      "Good afternoon Sarah. The Dean's office has reviewed your club's accreditation submission.",
+    ],
   });
 
   const [inputMsg, setInputMsg] = useState('');
+  const [connectionStates, setConnectionStates] = useState<{ [id: string]: boolean }>({
+    'user-david': true,
+    'user-maya': true,
+    'user-bambang': false,
+    'user-admin': false,
+  });
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,6 +91,18 @@ export default function MessagesNetworkingPage() {
       [selectedPersona.id]: [...current, inputMsg],
     });
     setInputMsg('');
+  };
+
+  const toggleConnection = (id: string) => {
+    setConnectionStates((prev) => ({
+      ...prev,
+      [id]: !prev[id],
+    }));
+  };
+
+  const handleSelectChat = (persona: typeof otherPersonas[0]) => {
+    setSelectedPersona(persona);
+    setActiveTab('CHATS');
   };
 
   const collaborations = [
@@ -67,20 +126,23 @@ export default function MessagesNetworkingPage() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 h-[calc(100vh-5rem)] flex flex-col">
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
           <h1 className="text-xl font-bold text-slate-900">
-            Messages & Collaboration Hub
+            Messages & Connections Hub
           </h1>
           <p className="text-xs text-slate-500">
-            Networking, cross-club partnerships, and direct candidate inquiries
+            Direct communications, campus network connections, and cross-club partnerships
           </p>
         </div>
 
         {/* Tab switcher */}
-        <div className="flex bg-white rounded-xl border border-slate-200 p-1 text-xs">
+        <div className="flex bg-white rounded-xl border border-slate-200 p-1 text-xs self-start sm:self-auto">
           <button
-            onClick={() => setActiveTab('CHATS')}
+            onClick={() => {
+              setActiveTab('CHATS');
+              router.replace('/messages');
+            }}
             className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
               activeTab === 'CHATS'
                 ? 'bg-slate-900 text-white shadow-sm'
@@ -90,20 +152,36 @@ export default function MessagesNetworkingPage() {
             Direct Messages
           </button>
           <button
-            onClick={() => setActiveTab('COLLABORATIONS')}
+            onClick={() => {
+              setActiveTab('CONNECTIONS');
+              router.replace('/messages?tab=connections');
+            }}
+            className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+              activeTab === 'CONNECTIONS'
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Connections ({Object.values(connectionStates).filter(Boolean).length})
+          </button>
+          <button
+            onClick={() => {
+              setActiveTab('COLLABORATIONS');
+              router.replace('/messages?tab=collab');
+            }}
             className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
               activeTab === 'COLLABORATIONS'
                 ? 'bg-slate-900 text-white shadow-sm'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Club Collaboration Requests ({collaborations.length})
+            Club Collaborations ({collaborations.length})
           </button>
         </div>
       </div>
 
-      {activeTab === 'CHATS' ? (
-        <div className="flex-1 bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-subtle flex">
+      {activeTab === 'CHATS' && (
+        <div className="flex-1 bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-subtle flex min-h-0">
           {/* Left contacts list */}
           <div className="w-80 border-r border-slate-200 flex flex-col">
             <div className="p-3 border-b border-slate-100">
@@ -157,8 +235,8 @@ export default function MessagesNetworkingPage() {
           </div>
 
           {/* Right chat panel */}
-          <div className="flex-1 flex flex-col bg-slate-50/40">
-            {/* Conversation Header */}
+          <div className="flex-1 flex flex-col bg-slate-50/40 min-h-0">
+            {/* Conversation Header with Privacy Respecting Info */}
             <div className="p-3.5 border-b border-slate-200 bg-white flex items-center justify-between">
               <div className="flex items-center space-x-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -172,14 +250,23 @@ export default function MessagesNetworkingPage() {
                     {selectedPersona.name}
                   </h3>
                   <p className="text-[10px] text-slate-500">
-                    {selectedPersona.roleTitle} • {selectedPersona.email}
+                    {selectedPersona.roleTitle} • {selectedPersona.institutionAffiliation || selectedPersona.organizationName || 'Campus Community'}
                   </p>
                 </div>
               </div>
 
-              <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                End-to-End Verified Channel
-              </span>
+              <div className="flex items-center space-x-2">
+                <Link
+                  href={`/profile/${selectedPersona.id}`}
+                  className="text-[11px] text-emerald-700 hover:text-emerald-800 font-medium px-2.5 py-1 rounded-md hover:bg-emerald-50 transition-colors flex items-center space-x-1"
+                >
+                  <span>View Profile</span>
+                  <ExternalLink className="w-3 h-3" />
+                </Link>
+                <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                  Verified Contact
+                </span>
+              </div>
             </div>
 
             {/* Messages Thread */}
@@ -224,9 +311,122 @@ export default function MessagesNetworkingPage() {
             </div>
           </div>
         </div>
-      ) : (
-        /* Collaboration Requests Tab */
-        <div className="space-y-4">
+      )}
+
+      {activeTab === 'CONNECTIONS' && (
+        <div className="flex-1 overflow-y-auto space-y-4">
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">
+                Your Academic & Organization Network
+              </h2>
+              <p className="text-xs text-slate-500">
+                Peers, leadership officers, and faculty advisors in your campus circles
+              </p>
+            </div>
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 self-start sm:self-auto">
+              {otherPersonas.length} Available Members
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {otherPersonas.map((persona) => {
+              const isConnected = connectionStates[persona.id];
+              const personaMemberships = memberships.filter((m) => m.userId === persona.id);
+              const mutualOrgNames = personaMemberships
+                .map((m) => organizations.find((o) => o.id === m.organizationId)?.name)
+                .filter(Boolean);
+
+              return (
+                <div
+                  key={persona.id}
+                  className="bg-white rounded-2xl border border-slate-200 p-5 shadow-subtle flex flex-col justify-between hover:shadow-card transition-shadow"
+                >
+                  <div className="flex items-start space-x-3.5">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={persona.avatar}
+                      alt={persona.name}
+                      className="w-12 h-12 rounded-full object-cover border border-slate-200 flex-shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center space-x-1.5">
+                        <h3 className="text-sm font-bold text-slate-900 truncate">
+                          {persona.name}
+                        </h3>
+                        {persona.isInstitutionVerified && (
+                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-600 truncate">{persona.roleTitle}</p>
+                      <p className="text-[11px] text-slate-400 truncate">
+                        {persona.institutionAffiliation || 'Universitas Nusantara'}
+                      </p>
+
+                      {mutualOrgNames.length > 0 && (
+                        <div className="mt-2.5 flex flex-wrap gap-1">
+                          {mutualOrgNames.map((orgName, i) => (
+                            <span
+                              key={i}
+                              className="inline-flex items-center text-[10px] font-medium bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-100"
+                            >
+                              <Building2 className="w-3 h-3 mr-1 text-emerald-600" />
+                              {orgName}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                    <Link
+                      href={`/profile/${persona.id}`}
+                      className="text-xs text-slate-600 hover:text-slate-900 font-medium"
+                    >
+                      View Profile
+                    </Link>
+
+                    <div className="flex items-center space-x-2">
+                      <button
+                        onClick={() => handleSelectChat(persona)}
+                        className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold rounded-lg transition-colors flex items-center space-x-1"
+                      >
+                        <MessageSquare className="w-3.5 h-3.5" />
+                        <span>Chat</span>
+                      </button>
+
+                      <button
+                        onClick={() => toggleConnection(persona.id)}
+                        className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center space-x-1 ${
+                          isConnected
+                            ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'
+                            : 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm'
+                        }`}
+                      >
+                        {isConnected ? (
+                          <>
+                            <UserCheck className="w-3.5 h-3.5" />
+                            <span>Connected</span>
+                          </>
+                        ) : (
+                          <>
+                            <UserPlus className="w-3.5 h-3.5" />
+                            <span>Connect</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'COLLABORATIONS' && (
+        <div className="flex-1 overflow-y-auto space-y-4">
           {collaborations.map((c) => (
             <div
               key={c.id}
@@ -241,7 +441,7 @@ export default function MessagesNetworkingPage() {
                   </span>
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  "{c.message}"
+                  &ldquo;{c.message}&rdquo;
                 </p>
                 <span className="text-[10px] text-slate-400 block">{c.date}</span>
               </div>
@@ -249,11 +449,11 @@ export default function MessagesNetworkingPage() {
               <div className="flex items-center space-x-2 self-start sm:self-auto">
                 <button
                   onClick={() => alert('Collaboration agreement accepted!')}
-                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-sm"
+                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors"
                 >
                   Accept Partnership
                 </button>
-                <button className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg">
+                <button className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-colors">
                   Decline
                 </button>
               </div>
@@ -262,5 +462,13 @@ export default function MessagesNetworkingPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function MessagesNetworkingPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-center text-xs text-slate-500">Loading messages & connections...</div>}>
+      <MessagesContent />
+    </Suspense>
   );
 }

@@ -36,6 +36,7 @@ export default function FeedPage() {
     bookmarkedPostIds,
     events,
     organizations,
+    memberships,
   } = useOrganiceStore();
 
   const [activeTab, setActiveTab] = useState<'FOR_YOU' | 'FOLLOWING' | 'EVENTS' | 'COLLAB'>('FOR_YOU');
@@ -79,13 +80,28 @@ export default function FeedPage() {
     composerTextareaRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  // Active user's affiliated organization IDs for following feed
+  const userOrgIds = new Set(
+    (memberships || [])
+      .filter((m) => m.userId === activePersona.id)
+      .map((m) => m.organizationId)
+  );
+  if (activePersona.organizationId) {
+    userOrgIds.add(activePersona.organizationId);
+  }
+
   // Filter feed based on active tab and optional organization filter
   const filteredPosts = posts.filter((p) => {
     if (selectedOrgFilter && p.authorId !== selectedOrgFilter && p.authorName !== selectedOrgFilter) {
       return false;
     }
+    if (activeTab === 'FOLLOWING') {
+      const isFromUserOrg = userOrgIds.has(p.authorId);
+      const isFromOwnPost = p.authorId === activePersona.id;
+      return isFromUserOrg || isFromOwnPost;
+    }
     if (activeTab === 'EVENTS') return p.type === 'EVENT' || p.eventId;
-        if (activeTab === 'COLLAB') {
+    if (activeTab === 'COLLAB') {
       return (
         p.content.toLowerCase().includes('collaborat') ||
         p.content.toLowerCase().includes('team') ||
@@ -290,9 +306,28 @@ export default function FeedPage() {
           {/* Posts Feed List */}
           <div className="space-y-4">
             {filteredPosts.length === 0 ? (
-              <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500">
-                <p className="text-sm font-semibold text-slate-800">No posts found in this category.</p>
-                <p className="text-xs text-slate-400 mt-1">Be the first to share an update with your campus network!</p>
+              <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500 space-y-2">
+                <p className="text-sm font-semibold text-slate-800">
+                  {activeTab === 'FOLLOWING'
+                    ? 'No updates from followed organizations yet'
+                    : 'No posts found in this category'}
+                </p>
+                <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                  {activeTab === 'FOLLOWING'
+                    ? 'Join campus clubs or follow verified student organizations to see their announcements here.'
+                    : 'Be the first to share an update with your campus network!'}
+                </p>
+                {activeTab === 'FOLLOWING' && (
+                  <div className="pt-2">
+                    <Link
+                      href="/organizations"
+                      className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-sm transition-colors"
+                    >
+                      <span>Explore Organizations</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                )}
               </div>
             ) : (
               filteredPosts.map((post) => {

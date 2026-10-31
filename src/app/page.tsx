@@ -36,7 +36,7 @@ export default function LandingPage() {
             <span className="text-xl font-bold tracking-tight text-slate-900 block leading-tight">
               Organice
             </span>
-            <span className="text-[10px] text-slate-500 font-medium tracking-wide">
+            <span className="text-xs text-slate-500 font-medium tracking-wide">
               ORGANIZATION HUB & SOCIAL PLATFORM
             </span>
           </div>
@@ -117,30 +117,30 @@ export default function LandingPage() {
           </Link>
         </div>
 
-        {/* Live Metrics Ribbon */}
+        {/* Platform Architecture & Trust Metrics Ribbon */}
         <div className="mt-14 pt-8 border-t border-slate-200 grid grid-cols-2 md:grid-cols-4 gap-6 text-left">
           <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-subtle">
-            <p className="text-2xl font-bold text-slate-900">100%</p>
+            <p className="text-2xl font-bold text-slate-900">Dual-Track</p>
             <p className="text-xs font-medium text-slate-500 mt-0.5">
-              Reconciled Financial Ledgers
+              Gateway & Bank Reconciliation
             </p>
           </div>
           <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-subtle">
-            <p className="text-2xl font-bold text-slate-900">45+</p>
+            <p className="text-2xl font-bold text-slate-900">Vetted</p>
             <p className="text-xs font-medium text-slate-500 mt-0.5">
-              Verified University Clubs
+              Dean & Advisor Letterheads
             </p>
           </div>
           <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-subtle">
             <p className="text-2xl font-bold text-slate-900">Rp 75M+</p>
             <p className="text-xs font-medium text-slate-500 mt-0.5">
-              Hackathon & Contest Prizes
+              Active Hackathon Prize Pools
             </p>
           </div>
           <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-subtle">
-            <p className="text-2xl font-bold text-slate-900">5-Tier</p>
+            <p className="text-2xl font-bold text-slate-900">8-Tier</p>
             <p className="text-xs font-medium text-slate-500 mt-0.5">
-              Strict RBAC Governance
+              Granular Role-Based Permissions
             </p>
           </div>
         </div>

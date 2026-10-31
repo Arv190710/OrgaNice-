@@ -40,6 +40,7 @@ export interface GlobalSearchSuggestions {
   people: Persona[];
   posts: PostItem[];
   journals: EventJournal[];
+  campaigns: CampaignItem[];
 }
 
 export interface SearchPageOptions {
@@ -92,7 +93,7 @@ export function searchGlobal(
   query: string
 ): GlobalSearchSuggestions {
   if (!query || typeof query !== 'string' || !query.trim()) {
-    return { events: [], organizations: [], people: [], posts: [], journals: [] };
+    return { events: [], organizations: [], people: [], posts: [], journals: [], campaigns: [] };
   }
 
   const q = query.trim().toLowerCase();
@@ -145,12 +146,22 @@ export function searchGlobal(
     );
   });
 
+  const matchedCampaigns = (pool.campaigns || []).filter((c) => {
+    return (
+      (c.title && c.title.toLowerCase().includes(q)) ||
+      (c.description && c.description.toLowerCase().includes(q)) ||
+      (c.category && c.category.toLowerCase().includes(q)) ||
+      (c.organizationName && c.organizationName.toLowerCase().includes(q))
+    );
+  });
+
   return {
     events: matchedEvents,
     organizations: matchedOrgs,
     people: matchedPeople,
     posts: matchedPosts,
     journals: matchedJournals,
+    campaigns: matchedCampaigns,
   };
 }
 

@@ -30,10 +30,9 @@ export default function FundraisingCampaignPage() {
   const campaignId = params?.id as string;
   const { campaigns, activePersona, submitDonation, donations } = useOrganiceStore();
 
-  const campaign =
-    campaigns.find((c) => c.id === campaignId) || campaigns[0];
+  const campaign = campaigns.find((c) => c.id === campaignId);
 
-  const campaignDonations = donations.filter((d) => d.campaignId === campaign.id);
+  const campaignDonations = campaign ? donations.filter((d) => d.campaignId === campaign.id) : [];
 
   // Modal State
   const [modalOpen, setModalOpen] = useState(false);
@@ -46,6 +45,31 @@ export default function FundraisingCampaignPage() {
   const [message, setMessage] = useState('');
   const [copiedAccount, setCopiedAccount] = useState(false);
   const [completedTx, setCompletedTx] = useState<any | null>(null);
+
+  if (!campaign) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-16 text-center space-y-4">
+        <div className="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+          <HeartHandshake className="w-8 h-8" />
+        </div>
+        <h1 className="text-xl font-bold text-slate-900">
+          Campaign Not Found
+        </h1>
+        <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
+          The requested fundraising initiative <code className="font-mono text-slate-700 bg-slate-100 px-1 py-0.5 rounded">&ldquo;{campaignId}&rdquo;</code> could not be found or has concluded.
+        </p>
+        <div className="pt-2">
+          <Link
+            href="/fundraising"
+            className="inline-flex items-center space-x-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors"
+          >
+            <span>Back to Fundraising Directory</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   const percentFunded = Math.min(
     100,
@@ -161,11 +185,9 @@ export default function FundraisingCampaignPage() {
             Financial Disclosure & Payment Verification Policy
           </p>
           <p className="leading-relaxed">
-            A manually uploaded QRIS image or bank account number does not alone prove
-            that a payment has occurred. Donations made via Manual QRIS or Bank Transfer
+            Institutional Chapter Verification signifies vetted official university letterhead accreditation; it is not a direct audit guarantee of financial statements or event delivery. Donations made via Manual QRIS or Bank Transfer
             remain <strong>"Pending Confirmation"</strong> until reconciled with bank
-            receipts by the organization treasurer. Real-time automatic clearance is only
-            applicable for payment provider gateway transactions.
+            receipts by the organization treasurer. Real-time automatic clearance is strictly limited to verified gateway transactions.
           </p>
         </div>
       </div>

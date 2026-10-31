@@ -16,10 +16,17 @@ import {
   FileText,
   AlertCircle,
   CheckCircle2,
+  Building2,
 } from 'lucide-react';
 
 export default function OrgDashboardPage() {
   const { activePersona, organizations, events, campaigns } = useOrganiceStore();
+
+  const canManageOrg =
+    activePersona.role === 'ORG_OWNER' ||
+    activePersona.role === 'ORG_ADMIN' ||
+    activePersona.role === 'INSTITUTION_ADMIN' ||
+    activePersona.role === 'PLATFORM_ADMIN';
 
   const org =
     organizations.find((o) => o.id === activePersona.organizationId) ||
@@ -28,6 +35,44 @@ export default function OrgDashboardPage() {
   const [aiProposalOpen, setAiProposalOpen] = useState(false);
   const [proposalDraft, setProposalDraft] = useState('');
   const [proposalTopic, setProposalTopic] = useState('');
+
+  if (!canManageOrg) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-4">
+        <div className="w-16 h-16 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
+          <Building2 className="w-8 h-8" />
+        </div>
+        <h1 className="text-xl font-bold text-slate-900">
+          Club Dashboard Restricted
+        </h1>
+        <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
+          Access to student club administration, proposal drafting, and membership management is restricted to Organization Leaders, Officers, and Institutional Administrators.
+        </p>
+        <div className="p-4 bg-white rounded-xl border border-slate-200 max-w-sm mx-auto text-xs text-slate-700 space-y-2">
+          <p className="font-semibold text-amber-800">
+            Organization Officers Only
+          </p>
+          <p className="text-xs text-slate-500">
+            Club Owner, Organization Admin, or Institutional Admin
+          </p>
+          <div className="pt-2 flex flex-col gap-2">
+            <Link
+              href="/dashboard/org?demo=true"
+              className="inline-flex items-center justify-center space-x-1.5 px-3 py-1.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-lg font-semibold hover:bg-amber-100 transition-colors"
+            >
+              <span>Enable Demo Switcher (?demo=true)</span>
+            </Link>
+            <Link
+              href="/feed"
+              className="inline-flex items-center justify-center px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg font-semibold hover:bg-slate-200 transition-colors"
+            >
+              <span>Return to Platform Feed</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const generateProposal = () => {
     setProposalDraft(

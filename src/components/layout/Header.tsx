@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   CheckCircle2,
   X,
+  HeartHandshake,
 } from 'lucide-react';
 import { searchGlobal, GlobalSearchSuggestions } from '@/lib/search';
 
@@ -27,7 +28,7 @@ interface HeaderProps {
 
 interface FlatSuggestionItem {
   id: string;
-  type: 'Event' | 'Organization' | 'People' | 'Post' | 'Journal';
+  type: 'Event' | 'Organization' | 'People' | 'Post' | 'Journal' | 'Campaign';
   title: string;
   subtitle: string;
   href: string;
@@ -37,7 +38,7 @@ interface FlatSuggestionItem {
 
 export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
   const router = useRouter();
-  const { activePersona, toggleCopilot, events, organizations, personas, posts, journals } =
+  const { activePersona, toggleCopilot, events, organizations, personas, posts, journals, campaigns } =
     useOrganiceStore();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -76,13 +77,13 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
   // Compute live multi-entity suggestions
   const suggestions: GlobalSearchSuggestions = useMemo(() => {
     if (!debouncedQuery.trim()) {
-      return { events: [], organizations: [], people: [], posts: [], journals: [] };
+      return { events: [], organizations: [], people: [], posts: [], journals: [], campaigns: [] };
     }
     return searchGlobal(
-      { events, organizations, personas, posts, journals },
+      { events, organizations, personas, posts, journals, campaigns },
       debouncedQuery
     );
-  }, [debouncedQuery, events, organizations, personas, posts, journals]);
+  }, [debouncedQuery, events, organizations, personas, posts, journals, campaigns]);
 
   // Flattened items for keyboard navigation (limit 2-3 per category for fast scanning)
   const flatSuggestions: FlatSuggestionItem[] = useMemo(() => {
@@ -111,6 +112,19 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
         href: `/org/${o.slug || o.id}`,
         avatarUrl: o.logo,
         isVerified: o.verifiedStatus === 'VERIFIED',
+      });
+    });
+
+    // Campaigns (top 2)
+    (suggestions.campaigns || []).slice(0, 2).forEach((c) => {
+      list.push({
+        id: `campaign-${c.id}`,
+        type: 'Campaign',
+        title: c.title,
+        subtitle: `${c.organizationName} • Rp ${(c.currentAmount / 1000000).toFixed(1)}M / ${(c.targetAmount / 1000000).toFixed(1)}M`,
+        href: `/fundraising/${c.id}`,
+        avatarUrl: c.organizationLogo,
+        isVerified: c.isOrganizerVerified,
       });
     });
 
@@ -158,6 +172,7 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
   const totalResultsCount =
     suggestions.events.length +
     suggestions.organizations.length +
+    (suggestions.campaigns?.length || 0) +
     suggestions.people.length +
     suggestions.posts.length +
     suggestions.journals.length;
@@ -247,7 +262,7 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
               if (searchQuery.trim()) setIsDropdownOpen(true);
             }}
             onKeyDown={handleKeyDown}
-            placeholder="Search events, organizations, people, posts, or journals..."
+            placeholder="Search events, clubs, people, campaigns, posts, or journals..."
             className="w-full bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:bg-white rounded-lg pl-9 pr-8 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none transition-colors"
           />
           {searchQuery && (
@@ -335,7 +350,7 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
                   <div className="py-1.5">
                     <div className="px-3 py-1 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                       <span className="flex items-center gap-1.5">
-                        <Building2 className="w-3 h-3 text-sky-600" />
+                        <Building2 className="w-3 h-3 text-emerald-600" />
                         Organizations ({suggestions.organizations.length})
                       </span>
                     </div>
@@ -348,7 +363,7 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
                           href={`/org/${item.slug || item.id}`}
                           onClick={() => setIsDropdownOpen(false)}
                           className={`flex items-center gap-2.5 px-3 py-2 text-left transition-colors ${
-                            isSelected ? 'bg-sky-50 text-sky-950' : 'hover:bg-slate-50'
+                            isSelected ? 'bg-emerald-50 text-emerald-950' : 'hover:bg-slate-50'
                           }`}
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -361,11 +376,52 @@ export const Header: React.FC<HeaderProps> = ({ onMobileMenuToggle }) => {
                             <div className="flex items-center gap-1 text-xs font-medium text-slate-900 truncate">
                               <span className="truncate">{item.name}</span>
                               {item.verifiedStatus === 'VERIFIED' && (
-                                <CheckCircle2 className="w-3 h-3 text-sky-600 shrink-0" />
+                                <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
                               )}
                             </div>
                             <div className="text-[11px] text-slate-500 truncate">
                               {item.category} • {item.memberCount} members
+                            </div>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Campaigns Section */}
+                {(suggestions.campaigns || []).length > 0 && (
+                  <div className="py-1.5">
+                    <div className="px-3 py-1 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      <span className="flex items-center gap-1.5">
+                        <HeartHandshake className="w-3 h-3 text-amber-600" />
+                        Campaigns ({(suggestions.campaigns || []).length})
+                      </span>
+                    </div>
+                    {(suggestions.campaigns || []).slice(0, 2).map((item) => {
+                      const flatIndex = flatSuggestions.findIndex((f) => f.id === `campaign-${item.id}`);
+                      const isSelected = selectedIndex === flatIndex;
+                      return (
+                        <Link
+                          key={item.id}
+                          href={`/fundraising/${item.id}`}
+                          onClick={() => setIsDropdownOpen(false)}
+                          className={`flex items-center gap-2.5 px-3 py-2 text-left transition-colors ${
+                            isSelected ? 'bg-amber-50 text-amber-950' : 'hover:bg-slate-50'
+                          }`}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={item.organizationLogo}
+                            alt=""
+                            className="w-8 h-8 rounded-md object-cover border border-slate-200 shrink-0"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="text-xs font-medium text-slate-900 truncate">
+                              {item.title}
+                            </div>
+                            <div className="text-[11px] text-slate-500 truncate">
+                              {item.organizationName} • Rp {(item.currentAmount / 1000000).toFixed(1)}M / {(item.targetAmount / 1000000).toFixed(1)}M
                             </div>
                           </div>
                         </Link>
