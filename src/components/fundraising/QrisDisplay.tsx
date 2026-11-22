@@ -98,7 +98,7 @@ export const QrisDisplay: React.FC<QrisDisplayProps> = ({
       <div className="bg-slate-50 p-2 rounded-lg border border-slate-200">
         <span className="text-[10px] text-slate-500 block">Donation Amount:</span>
         <span className="text-sm font-bold text-slate-900">
-          Rp {amount.toLocaleString()}
+          Rp {amount.toLocaleString('id-ID')}
         </span>
       </div>
 

@@ -9,6 +9,9 @@ import {
   ReviewItem,
   OrganizationMembership,
   EventParticipation,
+  UserConnection,
+  OrganizationFollow,
+  UserFollow,
 } from './types';
 
 export const INITIAL_PERSONAS: Persona[] = [
@@ -22,6 +25,15 @@ export const INITIAL_PERSONAS: Persona[] = [
     email: 'sarah.chen@student.ac.id',
     bio: 'Passionate about AI, UI engineering, and organizing community hackathons. Always eager to collaborate on meaningful projects.',
     institutionAffiliation: 'Universitas Nusantara',
+    isInstitutionVerified: true,
+    academicYear: 'Year 3 (Junior)',
+    skills: ['TypeScript', 'React', 'Artificial Intelligence', 'UI/UX Design'],
+    eventPreferences: ['Hackathon', 'Artificial Intelligence', 'Robotics', 'Open Source'],
+    socialLinks: {
+      github: 'https://github.com/sarahchen',
+      linkedin: 'https://linkedin.com/in/sarahchen',
+      website: 'https://sarahchen.dev',
+    },
   },
   {
     id: 'user-david',
@@ -35,6 +47,10 @@ export const INITIAL_PERSONAS: Persona[] = [
     organizationId: 'org-tech-innovators',
     organizationName: 'Tech Innovators Nusantara',
     institutionAffiliation: 'Universitas Nusantara',
+    isInstitutionVerified: true,
+    academicYear: 'Year 4 (Senior)',
+    skills: ['Leadership', 'Cloud Architecture', 'Product Strategy', 'Public Speaking'],
+    eventPreferences: ['Hackathon', 'Data Science', 'Entrepreneurship'],
   },
   {
     id: 'user-maya',
@@ -204,6 +220,7 @@ export const INITIAL_EVENTS: EventItem[] = [
     registeredCount: 312,
     registeredUserIds: ['user-sarah'],
     tags: ['Artificial Intelligence', 'Hackathon', 'Cash Prize', 'Mentorship'],
+    views: 4280,
   },
   {
     id: 'evt-olympiad-math',
@@ -227,6 +244,7 @@ export const INITIAL_EVENTS: EventItem[] = [
     registeredCount: 420,
     registeredUserIds: [],
     tags: ['Data Science', 'Machine Learning', 'National Contest'],
+    views: 3150,
   },
   {
     id: 'evt-green-mangrove',
@@ -249,6 +267,7 @@ export const INITIAL_EVENTS: EventItem[] = [
     registeredCount: 188,
     registeredUserIds: ['user-sarah'],
     tags: ['Volunteering', 'Ecology', 'Certificate', 'Free Lunch'],
+    views: 1940,
   },
   {
     id: 'evt-campus-fest',
@@ -271,6 +290,7 @@ export const INITIAL_EVENTS: EventItem[] = [
     registeredCount: 1890,
     registeredUserIds: [],
     tags: ['Music Festival', 'Bazaar', 'Concert', 'Live Music'],
+    views: 6840,
   },
 ];
 
@@ -346,6 +366,39 @@ export const INITIAL_CAMPAIGNS: CampaignItem[] = [
         date: '2026-10-12',
         title: 'First Batch of 3,500 Seedlings Inspected',
         content: 'Forestry department inspected our nursery lot. All saplings are healthy and ready for planting on Nov 21.',
+      },
+    ],
+  },
+  {
+    id: 'camp-community-care',
+    organizationId: 'org-nusantara-bem',
+    organizationName: 'BEM Universitas Nusantara',
+    organizationLogo: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=200&h=200&fit=crop',
+    isOrganizerVerified: true,
+    title: 'Community Care & Student Scholarship Fund',
+    slug: 'community-care-scholarship-fund',
+    description: 'Supporting underprivileged students and local community study centers with tuition micro-grants, laptops, and digital learning kits.',
+    category: 'Community Welfare',
+    targetAmount: 15000000,
+    currentAmount: 5200000,
+    donorCount: 58,
+    deadline: '2026-12-15',
+    status: 'ACTIVE',
+    bankInfo: {
+      bankName: 'Bank Negara Indonesia (BNI)',
+      accountNumber: '091-882736-5',
+      accountHolder: 'BEM Universitas Nusantara',
+      qrisImageUrl: 'https://images.unsplash.com/photo-1556742049-0a67c5574f73?w=400&h=400&fit=crop',
+    },
+    budgetItems: [
+      { item: 'Student Laptop & Study Grants', plannedAmount: 10000000, spentAmount: 3500000, notes: 'Disbursed to 7 scholarship recipients' },
+      { item: 'Community Reading Room Kits', plannedAmount: 5000000, spentAmount: 1700000, notes: 'Books and stationery delivered' },
+    ],
+    updates: [
+      {
+        date: '2026-10-20',
+        title: 'First 7 Study Grants Awarded',
+        content: 'Our student welfare committee completed interviews and distributed the first batch of study grants.',
       },
     ],
   },
@@ -465,11 +518,13 @@ export const INITIAL_POSTS: PostItem[] = [
     ],
     type: 'EVENT',
     eventId: 'evt-hackathon-2026',
+    tags: ['hackathon', 'artificial-intelligence', 'mentorship'],
+    views: 3420,
     likes: 184,
     isLiked: false,
     commentsCount: 29,
     sharesCount: 52,
-    createdAt: '2 hours ago',
+    createdAt: '2026-10-22T10:00:00Z',
     comments: [
       {
         id: 'c-01',
@@ -501,11 +556,13 @@ export const INITIAL_POSTS: PostItem[] = [
     ],
     type: 'CAMPAIGN',
     campaignId: 'camp-mangrove-seedlings',
+    tags: ['ecology', 'volunteering', 'transparency'],
+    views: 4120,
     likes: 245,
     isLiked: true,
     commentsCount: 14,
     sharesCount: 38,
-    createdAt: '5 hours ago',
+    createdAt: '2026-10-22T07:00:00Z',
   },
   {
     id: 'post-03',
@@ -517,11 +574,51 @@ export const INITIAL_POSTS: PostItem[] = [
     isVerifiedOrg: false,
     content: 'Looking for a UI/UX designer and a backend engineer to team up for Nusantara HackFest 2026. We are building an open-source decentralized micro-grant tracker for student clubs. DM me or comment if interested!',
     type: 'ANNOUNCEMENT',
+    tags: ['hackathon', 'open-source', 'ui-ux-design'],
+    views: 1290,
     likes: 42,
     isLiked: false,
     commentsCount: 7,
     sharesCount: 12,
-    createdAt: '1 day ago',
+    createdAt: '2026-10-21T12:00:00Z',
+  },
+  {
+    id: 'post-04',
+    authorId: 'org-robotics-lab',
+    organizationId: 'org-robotics-lab',
+    authorName: 'Autonomous Robotics Society',
+    authorHandle: '@robotics_lab',
+    authorAvatar: 'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=200&h=200&fit=crop',
+    authorRole: 'Student Engineering Collective',
+    isVerifiedOrg: false,
+    content: 'Open lab session this Saturday at the Mechatronics Workshop! We are testing ROS2 navigation stacks on our RoboCup 2026 autonomous rover prototype. Students from all faculties are welcome to observe or join our perception sub-team. #robotics #engineering',
+    type: 'EVENT',
+    eventId: 'evt-robotics-workshop',
+    tags: ['robotics', 'engineering'],
+    views: 980,
+    likes: 31,
+    isLiked: false,
+    commentsCount: 4,
+    sharesCount: 6,
+    createdAt: '2026-10-20T12:00:00Z',
+  },
+  {
+    id: 'post-05',
+    authorId: 'user-david',
+    authorName: 'David Prasetyo',
+    authorHandle: '@davidp_tech',
+    authorAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop&crop=faces',
+    authorRole: 'President @ Tech Innovators Guild',
+    isVerifiedOrg: true,
+    content: 'We just published our complete post-event retrospective and financial audit from last semester. All 82 student project repositories and sponsor disbursements are documented for future committee leads. #open-source #transparency',
+    type: 'RECAP',
+    tags: ['open-source', 'transparency', 'hackathon'],
+    views: 1840,
+    likes: 64,
+    isLiked: false,
+    commentsCount: 9,
+    sharesCount: 15,
+    createdAt: '2026-10-19T12:00:00Z',
   },
 ];
 
@@ -580,9 +677,17 @@ export const INITIAL_MEMBERSHIPS: OrganizationMembership[] = [
     id: 'mem-sarah-green',
     organizationId: 'org-green-earth',
     userId: 'user-sarah',
-    role: 'Volunteer Coordinator',
+    role: 'Treasurer',
     status: 'ACTIVE',
     joinedAt: '2026-01-15',
+  },
+  {
+    id: 'mem-sarah-creative',
+    organizationId: 'org-creative-lens',
+    userId: 'user-sarah',
+    role: 'Member',
+    status: 'PENDING',
+    joinedAt: '2026-10-12',
   },
   // David Prasetyo (President)
   {
@@ -665,5 +770,53 @@ export const INITIAL_EVENT_PARTICIPATIONS: EventParticipation[] = [
     role: 'Judge',
     status: 'UPCOMING',
     registeredAt: '2026-09-10',
+  },
+];
+
+export const INITIAL_CONNECTIONS: UserConnection[] = [
+  {
+    id: 'conn-sarah-david',
+    userId: 'user-sarah',
+    targetUserId: 'user-david',
+    status: 'CONNECTED',
+    createdAt: '2026-09-01T08:00:00Z',
+  },
+  {
+    id: 'conn-sarah-maya',
+    userId: 'user-sarah',
+    targetUserId: 'user-maya',
+    status: 'CONNECTED',
+    createdAt: '2026-09-05T09:30:00Z',
+  },
+  {
+    id: 'conn-david-maya',
+    userId: 'user-david',
+    targetUserId: 'user-maya',
+    status: 'CONNECTED',
+    createdAt: '2026-08-15T10:00:00Z',
+  },
+];
+
+export const INITIAL_FOLLOWS: OrganizationFollow[] = [
+  {
+    id: 'fol-sarah-tech',
+    userId: 'user-sarah',
+    organizationId: 'org-tech-innovators',
+    createdAt: '2026-08-20T11:00:00Z',
+  },
+  {
+    id: 'fol-sarah-green',
+    userId: 'user-sarah',
+    organizationId: 'org-green-earth',
+    createdAt: '2026-08-22T14:15:00Z',
+  },
+];
+
+export const INITIAL_USER_FOLLOWS: UserFollow[] = [
+  {
+    id: 'ufol-sarah-david',
+    userId: 'user-sarah',
+    targetUserId: 'user-david',
+    createdAt: '2026-08-25T10:00:00Z',
   },
 ];

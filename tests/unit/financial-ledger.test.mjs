@@ -1,5 +1,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { loadTypescript } from '../helpers/load-typescript.mjs';
+
+const { createDeterministicProofHash, processEscrowDonation } = loadTypescript('src/lib/donations.ts');
 
 describe('Financial Dual-Tracking & Donations', () => {
   const donations = [
@@ -34,5 +37,55 @@ describe('Financial Dual-Tracking & Donations', () => {
     const percentage = Math.min(100, Math.round((currentAmount / targetAmount) * 100));
 
     assert.equal(percentage, 60);
+  });
+
+  test('generates deterministic SHA-256 proof hashes and idempotent sandbox escrow receipts', () => {
+    const first = createDeterministicProofHash({
+      campaignId: 'camp-robotics-national',
+      amount: 150000,
+      donorName: 'Sarah Chen',
+      method: 'QRIS_MANUAL',
+      idempotencyKey: 'idem-key-001',
+    });
+    const second = createDeterministicProofHash({
+      campaignId: 'camp-robotics-national',
+      amount: 150000,
+      donorName: 'Sarah Chen',
+      method: 'QRIS_MANUAL',
+      idempotencyKey: 'idem-key-001',
+    });
+
+    assert.equal(first.transactionId, second.transactionId);
+    assert.equal(first.proofHash, second.proofHash);
+    assert.match(first.transactionId, /^#TX-\d{4}$/);
+    assert.match(first.proofHash, /^SHA-256: [0-9a-f]{4}\.\.\.[0-9a-f]{4}$/);
+
+    const receiptA = processEscrowDonation({
+      campaignId: 'camp-robotics-national',
+      amount: 150000,
+      method: 'QRIS_MANUAL',
+      donorName: 'Sarah Chen',
+      idempotencyKey: 'idem-escrow-9941',
+    });
+    const receiptB = processEscrowDonation({
+      campaignId: 'camp-robotics-national',
+      amount: 150000,
+      method: 'QRIS_MANUAL',
+      donorName: 'Sarah Chen',
+      idempotencyKey: 'idem-escrow-9941',
+    });
+
+    assert.equal(receiptA.status, 200);
+    assert.equal(receiptB.status, 200);
+    assert.deepEqual(receiptA.body, receiptB.body);
+    assert.equal(receiptA.body.mode, 'SANDBOX_ESCROW');
+
+    const cardBlocked = processEscrowDonation({
+      campaignId: 'camp-robotics-national',
+      amount: 150000,
+      method: 'GATEWAY_CARD',
+    });
+    assert.equal(cardBlocked.status, 503);
+    assert.equal(cardBlocked.body.success, false);
   });
 });

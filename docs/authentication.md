@@ -1,0 +1,98 @@
+# Account integration and data modes
+
+The default `NEXT_PUBLIC_DATA_MODE=demo` uses the existing interactive workspace. `/login` and `/register` offer explicitly labelled student/organization demo entry. They do not accept pretend passwords or simulate Google authentication. The local persona store is never an authority for a real account.
+
+`NEXT_PUBLIC_DATA_MODE=live` enables the Supabase integration. It exposes accounts, profile/customization/privacy settings, live network discovery/connections/private follows, organization discovery/profile editing/recruitment/membership management, live event discovery/publication/participation, organizer attendance, participant reviews and journal draft/edit/preview/publication/archive routes. Other community routes show an integration notice until their repositories and mutations are connected. Missing or placeholder configuration produces an unavailable state, never sample account data. Public configuration is fixed at Next.js build time: rebuild when changing it.
+
+## Setup for an authorized environment
+
+1. Use Node.js 22 or later and install the checked-in pnpm lockfile.
+2. Have an authorized database operator apply the ordered forward migrations. The bootstrap snapshot is for a fresh database, not an upgrade script. This work did not modify a hosted database.
+3. Set `NEXT_PUBLIC_DATA_MODE=live`, a real public Supabase URL/key, and `NEXT_PUBLIC_APP_URL` to the application's exact origin. HTTPS is required except on loopback development hosts. A service-role key is rejected in the public-key slot; no application auth client uses a service-role key.
+4. Configure Supabase email delivery and the allowed redirect URL `<app-origin>/auth/callback`. Keep email confirmation enabled for deployed environments. New profiles are created with `GENERAL_USER`, regardless of signup metadata.
+5. For Google, configure that provider in Supabase and its provider callback, allow the application's callback URL, then set `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=true`. The button stays absent otherwise.
+6. Verify sign-in, confirmation, refresh, logout and allowed/denied access with separate hosted accounts before enabling production traffic. Local protocol fixtures do not establish this acceptance.
+
+## Boundaries
+
+- Browser/server clients use `@supabase/ssr`. The Next.js 16 session proxy refreshes cookies and prevents caching of personalized responses. Sensitive rendering and API mutations call `getUser()`; local storage, session user metadata and client-selected roles grant no permissions. Server cookie access is asynchronous.
+- Public repositories use `getServerReadClient()`: a validated account client when Auth accepts the session, otherwise a cookie-free anonymous client. Revocation can precede access-token expiry, so an Auth-rejected JWT must not retain database membership permissions through a public page. This follows the [Supabase SSR session guidance](https://supabase.com/docs/guides/auth/server-side/advanced-guide).
+- Server actions validate credentials with Zod. Next.js supplies server-action origin protection. Cookie-authenticated mutations additionally require the configured origin and strict bounded input. JSON is limited to 8KB by default; profile settings allow 16KB, organization profiles 24KB and journal saves 64KB, with field/section validation. Responses are private/no-store.
+- `/auth/callback` exchanges a PKCE code and accepts only an internal return path. Email confirmation feedback survives navigation and cookie refresh. Logout clears the current session.
+- `/account` queries the authenticated owner's profile through the typed server client. Public profile access must use `visible_profiles()`; direct reads are owner-only. The SQL projection removes hidden email, institution, skills, social links and preferences before returning records.
+- Organization privileges come from active scoped memberships. The account's organization list is filtered by the verified user, bounded to 100 recent memberships, and excludes other members' contact/financial details. Organization creation and initial ownership are atomic; neither that action nor institutional email grants a platform role or verification badge.
+
+## Transaction endpoints
+
+| Endpoint | Authorized operation |
+| --- | --- |
+| `POST /api/profile` | Verified owner saves a strict settings document with an expected revision; cannot assign identity or permission fields |
+| `POST /api/connections` | Verified account requests or answers a connection; existing transitions require the exact connection ID and expected status |
+| `POST /api/follows` | Verified account sets its own person/organization follow; no actor IDs accepted and no membership/privacy privileges granted |
+| `POST /api/organizations` | Create an unverified organization and its first owner together |
+| `PATCH /api/organizations/:id` | Active owner/admin changes public visibility; verified representation remains public |
+| `POST /api/organizations/:id/profile` | Active owner/admin saves a strict organization document with an expected revision; cannot assign creator, verification or publication fields |
+| `POST /api/organizations/:id/membership` | Session user requests regular membership, withdraws a pending request or leaves; protects the last active owner |
+| `PATCH /api/organizations/:id/membership` | Active owner/admin reviews a versioned request or removes a member; only owners assign scoped roles or manage privileged memberships |
+| `POST /api/events` | Active scoped owner/admin/event manager publishes validated event details |
+| `GET /api/events/:id/calendar` | Download an event only when visible to this viewer; responses are not cached |
+| `POST /api/events/:id/registrations` | Register the session user for an offered public role; enforce deadline/capacity |
+| `DELETE /api/events/:id/registrations` | Withdraw the session user's upcoming registration |
+| `POST /api/events/:id/attendance` | Active scoped owner/admin/event manager confirms an actual registration after event start |
+| `POST /api/events/:id/reviews` | Completed participant submits one scored review with session-derived identity |
+| `POST /api/events/:id/journal` | Active scoped manager saves a validated journal using the expected revision |
+| `POST /api/partners/:id/response` | Invited organization's owner/admin accepts or declines |
+| `POST /api/verification/:id/decision` | Platform reviewer records a decision, badge and immutable audit entry together |
+
+Organization creation is connected through the live account form. It refreshes the server's list after success, keeps new organizations private/unverified, and reports duplicate addresses. Owners/admins can explicitly publish an organization and its events without changing financial access or claiming verification. Live event publishing requires an active role in the selected organization; the server/RLS do not trust client-selected roles or actor IDs.
+
+`/organizations` uses URL search/category/verification/recruitment filters and bounded name/UUID pagination. Category choices include visible custom categories without exposing private organizations. `/org/:slug` accepts a slug or UUID and returns a real 404 when absent or unauthorized. Its explicit projection exposes aggregate membership counts and the viewer's own membership, with organization-filtered event pagination. Public pages never serialize a raw roster, contact details or private event links.
+
+`/dashboard/org` selects an actual workspace from the verified account's active owner/admin memberships. `/org/:slug/manage` provides profile editing, recruitment, status-filtered membership pages and append-only membership history. Profile conflicts preserve input for JSON download before reload. Roster and history cursors advance independently. Undiscoverable people remain labelled private with an opaque membership reference rather than exposing their profile identity or email.
+
+Recruitment requests require an effectively public organization with recruitment enabled; new and existing organizations default to closed recruitment until an owner/admin opts in. Approval grants regular membership. Owners can assign six organization-scoped roles, including another owner; this never changes the protected platform role. Administrators manage regular memberships only. Changes require confirmation and expected revisions. Last owners must hand off ownership before departure. A departed creator loses private access; reapplication after departure or removal returns only a pending regular membership, never former privileges. All transitions retain private audit history.
+
+The public event read model is `visible_events()`: bounded filters, full-text search, date/UUID cursors, aggregate capacity and the viewer's own participation. Raw event rows/internal links and other attendees are not serialized publicly. Private organization events and their published journals require membership. Event detail and calendar lookups return not-found to outsiders. Server reads use no-store fetches; metadata is derived from the same authorized detail repository.
+
+Registration and withdrawal are connected through the live detail page. Public registration can never claim Judge, Promoter or Event Organizer. The role must be explicitly offered by the event's `registration_roles`; the database enforces deadlines and capacity in a transaction. Fees are informational and registration does not confirm payment. Other community forms remain local or unconnected. SQL tests execute actual migrations; API/browser tests exercise validation and session wiring.
+
+`/events/:id/manage` shows a bounded, cursor-paginated attendance list only to scoped active managers. Names follow the profile visibility projection; emails and financial details are omitted. Confirmation records the manager/time, is idempotent, and cannot resurrect withdrawn/cancelled participation. It opens after an exact Jakarta start time, or the next day for legacy schedules without an exact time. Completed participants can submit one review; public summaries show aggregate ratings and feedback without attendee IDs.
+
+`/events/:id/journal` edits the event journal, or a specific authorized journal selected by its ID. Saves preserve the original author and parent event, lock revisions to reject stale writes, and retain unsaved input on conflict. The editor supports public media URLs, metrics, milestones, acknowledgements and lessons. Preview and JSON draft download do not publish. Recap assistance is a labelled local outline template. Publishing/archiving and the parent event link are atomic; drafts/archives stay manager-only, while published journals follow organization visibility. Private cloud upload remains unconnected.
+
+## Evidence and remaining work
+
+`/settings` requires a verified account and uses `POST /api/profile` to save a strict, bounded (16KB) profile document with an expected revision. Identity, email, platform role and verification cannot be assigned through this document. It saves name/handle, display headline, bio, public image URLs, institution/year, skills/topics, social URLs, discoverability, notification preference and all seven field-visibility choices. Headlines grant no permissions. A stale edit returns 409 and retains the form for a real JSON draft download; handle collisions have a separate useful error. Direct database updates also advance revisions. `/onboarding` routes to the same live settings flow; the demo onboarding/settings/profile components remain separate.
+
+`/profile` resolves the verified account. `/profile/:id` uses a bounded UUID lookup through `visible_profile()`, with private fields removed in SQL before HTML, metadata or client props can be produced. Missing/unauthorized/unlisted profiles return real 404s. Unlisted profiles remain accessible to their owner and approved connections. Pending connections grant no visibility. Public-profile email defaults to private; a user's explicit public choices are respected. Owner-only delivery preferences, revision counters and permission-role metadata are not part of this public projection. Header identity refreshes after a successful save. Live profile connection/follow actions are connected to the network workspace; event participation history follows the saved visibility setting, while post/journal/membership profile activity remains a separate integration.
+
+Appearance currently accepts public HTTP(S) image URLs without embedded credentials. Direct cloud uploads remain unconnected, as does notification email delivery; saving those preferences does not claim delivery or media storage. Live topics can open matching event discovery while personalized social feeds remain under integration.
+
+`/profile/:id` now renders event participation through `visible_profile_participation()`. The saved Event history visibility choice applies before any activity fields are returned. An approved connection alone unlocks connections-only history; pending requests and one-way follows do not. An unlisted profile must still be visible to the reader. The owner can always read personal records, including withdrawn/cancelled entries, and can open Settings directly from the history section.
+
+Each event also requires current organization visibility or membership. Outsiders never receive hidden event names, IDs, dates, roles or counts through another person's profile. If the owner has lost private-organization access, their own record remains as a private-event placeholder without event details. Shared history includes registered, in-progress and completed records; inactive records stay owner-only. The read projection omits registration IDs, completion-manager IDs, contact details and internal event links.
+
+History has status filters and timestamp/event-ID cursor pages. Undated legacy records sort after dated records, display an unavailable-date label and use their own UUID cursor branch. Non-finite stored dates are not sent to date renderers. Invalid/tampered filters offer a reset without replacing the profile, and unauthorized inactive-status URLs do not silently pretend to show all records. These are read controls; roles and attendance status can only change through their existing scoped event transactions.
+
+`/connections` requires verified Auth and uses bounded people/organization projections with URL-backed views, search, an exact shared-institution filter and UUID cursors. Discover, connected, followed, incoming and sent views all use current server state. Following is directional and does not grant access to connections-only fields or organization membership. Person/organization follow lists are private. Profiles and organization details use the same mutations as the network views.
+
+Connection requests disclose that the recipient sees the sender's name, handle and avatar, even when the sender is unlisted. Pending request cards reveal no hidden institution, skills, contact details or whole-profile access. Only the recipient can accept/decline; approval unlocks explicitly shared fields. Cancel/disconnect/declined-request dismissal require the exact current relationship ID/status, so a stale control cannot affect a new request. Native confirmations restore focus. Refresh transitions disable stale actions until current props arrive. Disconnect immediately removes shared-field access and navigates away if the profile becomes unlisted.
+
+Existing follows remain removable if a target becomes private: the network shows a private placeholder without stale name/category/skills. It does not allow a guessed private UUID to create a new follow/request. Network browser tests use separate account contexts; SQL denial tests independently execute actual policies/functions. Personalized live feeds and message delivery remain separate integrations.
+
+`npm run test:auth-browser` starts an isolated local protocol fixture and app on ports 54329/3101. Its output is `.next-auth-tests`; it never contacts a hosted provider or sends email. It tests account/session isolation, profile/privacy settings, network discovery/private follows/recipient consent/stale decisions, organization discovery/editing/recruitment, cross-account membership/role changes, ownership handoff, roster/history paging, stale drafts, private event denial, event publication/SSR metadata, filters, calendar download, two-account registration/withdrawal, scoped event editing/cancellation and stale draft recovery, attendance/reviews and journal revision/privacy/publication. Long-content event/profile/organization/network layouts cover five widths with scoped Axe checks. SQL roles and policies are tested independently against PostgreSQL, not simulated by the fixture.
+
+`npm run test:auth-browser:production` builds a separate live-mode artifact with the same fake public configuration, then runs that suite with `next start`. The regular demo build remains intact. CI uses this production variant; local production artifacts still do not prove hosted-provider acceptance.
+
+Hosted Auth/email/Google, concurrent cloud acceptance, remaining domain repositories/forms, additional post/journal/membership profile activity, pagination beyond the account's 100-membership summary, shared rate limiting, private document storage/media uploads, messaging/realtime, notification delivery, payment integration and deployment acceptance remain open. Organization following is connected; live organization updates, finance and journal tabs still await integration. The runtime is Next.js 16.4.5 and React 19.3.1. That resolves the supported-major requirement, not the remaining production gates. See the [support policy](https://nextjs.org/support-policy) and [version 16 migration guide](https://nextjs.org/docs/app/guides/upgrading/version-16).
+
+Implementation follows the [Supabase server-client guidance](https://supabase.com/docs/guides/auth/server-side/creating-a-client), [SSR session guidance](https://supabase.com/docs/guides/auth/server-side/advanced-guide), and [Next.js proxy guidance](https://nextjs.org/docs/app/api-reference/file-conventions/proxy). Context7 is not available in this environment; framework migration references were checked against official documentation and installed package types.
+
+
+## Scoped event changes
+
+Active owners, administrators and event managers edit details from /events/:id/manage through PATCH /api/events/:id. The verified session and organization membership determine authority. A bounded strict document cannot select another organization, address, identity, cancellation actor or revision. Stale revisions return a conflict; the editor retains a downloadable draft. Direct authenticated updates/deletion are denied, while publication and manager reads remain available.
+
+Capacity cannot fall below active registrations, and fees cannot change with active registrations. Started/completed participation cannot be rescheduled; the registration deadline cannot follow the start. Existing contribution roles stay recorded when future registration choices change. The editor uses explicit WIB times.
+
+Cancellation requires a public reason and native confirmation dialog. The transaction records the server-derived actor/time, cancels only upcoming/ongoing registrations and retains completed/withdrawn records, reviews and journals. Exact retries preserve attribution. Registration and attendance reject cancelled events. Public notices and calendar snapshots respect the existing event audience; the cancellation actor and internal links are omitted from the public lifecycle projection. Participant notifications and refunds are not performed by this control.

@@ -38,7 +38,9 @@ describe('Organice Improvements: User Profiles & Role Independence', () => {
 
   test('User Profile page implements 4 required tabs and displays distinct roles', () => {
     assert.ok(existsSync(profilePath), 'Profile page must exist');
-    const content = readFileSync(profilePath, 'utf8');
+    const route = readFileSync(profilePath, 'utf8');
+    assert.ok(route.includes('getVisibleProfile') && route.includes('<DemoProfile'), 'Profile route must keep demo and validated live data separate');
+    const content = readFileSync(join(process.cwd(), 'src/components/profile/DemoProfile.tsx'), 'utf8');
 
     // 4 required tabs
     assert.ok(content.includes("'OVERVIEW'"), 'Must implement OVERVIEW tab');
@@ -84,13 +86,13 @@ describe('Organice Improvements: Sidebar & Upper Header Integration', () => {
     assert.ok(existsSync(headerPath), 'Header must exist');
     const content = readFileSync(headerPath, 'utf8');
 
-    assert.ok(content.includes('href="/notifications"'), 'Header must provide Notifications access');
+    assert.ok(content.includes("router.push('/notifications')") && content.includes('NotificationPanel'), 'Header must provide Notifications page access and a working preview');
     assert.ok(content.includes('href="/messages"'), 'Header must provide Messages access');
   });
 });
 
 describe('Organice Improvements: Social Feed De-cluttering', () => {
-  const feedPath = join(process.cwd(), 'src', 'app', 'feed', 'page.tsx');
+  const feedPath = join(process.cwd(), 'src', 'components', 'feed', 'DemoFeed.tsx');
 
   test('Feed removes embedded donation preview cards from posts', () => {
     assert.ok(existsSync(feedPath), 'Feed page must exist');
@@ -106,7 +108,7 @@ describe('Organice Improvements: Social Feed De-cluttering', () => {
     assert.ok(content.includes('Upcoming Competitions') || content.includes('Upcoming Events'), 'Feed right sidebar should show upcoming events/competitions');
 
     // Ensure no duplicate Upcoming Competitions cards
-    const occurrences = (content.match(/<span>Upcoming Competitions<\/span>/g) || []).length;
+    const occurrences = (content.match(/<UpcomingEvents events=\{events\} \/>/g) || []).length;
     assert.equal(occurrences, 1, 'Upcoming Competitions card must only appear once in feed without duplicate');
   });
 

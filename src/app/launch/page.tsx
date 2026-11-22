@@ -645,7 +645,7 @@ export default function LaunchPreviewPage() {
 
                     {/* Likes & Caption Text */}
                     <div className="px-4 py-2 space-y-1 text-xs">
-                      <div className="font-bold text-white">{likeCount.toLocaleString()} likes</div>
+                      <div className="font-bold text-white">{likeCount.toLocaleString('id-ID')} likes</div>
                       <div className="text-slate-300 leading-tight">
                         <span className="font-bold text-white mr-1.5">organice.platform</span>
                         <span>🚀 The official launch of Organice v1.0 is here. Student ambition meets institutional trust...</span>

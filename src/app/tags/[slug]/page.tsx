@@ -1,5 +1,7 @@
 'use client';
 
+import { MediaImage } from '@/components/ui/MediaImage';
+
 // ==========================================
 // src/app/tags/[slug]/page.tsx
 // Dedicated Topic Hub & Taxonomy Aggregator (Requirement R5)
@@ -33,7 +35,10 @@ export default function TagHubPage() {
   const decodedSlug = decodeURIComponent(rawSlug);
   const normalizedSlug = normalizeTag(decodedSlug);
 
-  const { events, journals, organizations, posts, customTags } = useOrganiceStore();
+  const { events, journals, organizations, posts, customTags, activePersona, toggleTopicPreference } = useOrganiceStore();
+  const isTopicFollowed = (activePersona.eventPreferences || []).some(
+    (pref) => normalizeTag(pref) === normalizedSlug
+  );
 
   const [activeTab, setActiveTab] = useState<'ALL' | 'EVENTS' | 'JOURNALS' | 'ORGS' | 'POSTS'>('ALL');
   const [copiedLink, setCopiedLink] = useState(false);
@@ -62,12 +67,14 @@ export default function TagHubPage() {
     return Array.from(eventTags).slice(0, 8);
   }, [customTags, events, normalizedSlug]);
 
-  const handleShare = () => {
-    if (typeof window !== 'undefined') {
-      navigator.clipboard?.writeText(window.location.href);
+  const [shareError, setShareError] = useState('');
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setShareError('');
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2000);
-    }
+    } catch { setShareError('Copying is unavailable. Copy this topic’s URL from the address bar.'); }
   };
 
   if (!normalizedSlug || !hubData) {
@@ -103,6 +110,7 @@ export default function TagHubPage() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
+      {shareError && <p role="status" className="text-sm text-amber-900">{shareError}</p>}
       {/* Breadcrumb Navigation */}
       <nav className="flex items-center space-x-2 text-xs text-slate-500">
         <Link href="/feed" className="hover:text-slate-900 transition-colors">
@@ -151,6 +159,18 @@ export default function TagHubPage() {
 
           {/* Quick Action Buttons */}
           <div className="flex flex-wrap items-center gap-2 self-start md:self-center">
+            <button
+              type="button"
+              onClick={() => toggleTopicPreference(normalizedSlug)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors flex items-center space-x-1.5 ${
+                isTopicFollowed
+                  ? 'bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100'
+                  : 'bg-slate-900 text-white hover:bg-slate-800'
+              }`}
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>{isTopicFollowed ? 'Following Topic' : 'Follow Topic'}</span>
+            </button>
             <button
               onClick={handleShare}
               className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-colors flex items-center space-x-1.5"
@@ -323,8 +343,8 @@ export default function TagHubPage() {
                         key={evt.id}
                         className="bg-white p-4 rounded-2xl border border-slate-200 hover:border-slate-300 shadow-subtle hover:shadow-md transition-all flex flex-col sm:flex-row gap-4 items-start"
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        { }
+                        <MediaImage
                           src={evt.posterUrl}
                           alt={evt.title}
                           className="w-full sm:w-36 h-24 rounded-xl object-cover border border-slate-200 shrink-0"
@@ -371,8 +391,8 @@ export default function TagHubPage() {
                         className="bg-white p-4 rounded-2xl border border-slate-200 hover:border-slate-300 shadow-subtle hover:shadow-md transition-all flex flex-col sm:flex-row gap-4 items-start"
                       >
                         {j.coverUrl ? (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <img
+
+                          <MediaImage
                             src={j.coverUrl}
                             alt={j.title}
                             className="w-full sm:w-36 h-24 rounded-xl object-cover border border-slate-200 shrink-0"
@@ -415,8 +435,8 @@ export default function TagHubPage() {
                           className="bg-white p-4 rounded-2xl border border-slate-200 hover:border-slate-300 shadow-subtle transition-all space-y-2"
                         >
                           <div className="flex items-center gap-3">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
+                            { }
+                            <MediaImage
                               src={org.logo}
                               alt={org.name}
                               className="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0"
@@ -451,8 +471,8 @@ export default function TagHubPage() {
                         className="bg-white p-4 rounded-2xl border border-slate-200 hover:border-slate-300 shadow-subtle transition-all space-y-2"
                       >
                         <div className="flex items-center gap-2.5">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
+                          { }
+                          <MediaImage
                             src={post.authorAvatar}
                             alt={post.authorName}
                             className="w-7 h-7 rounded-full object-cover border border-slate-200"

@@ -3,15 +3,111 @@
 @tailwind utilities;
 
 :root {
-  --background: #F8FAFC;
-  --foreground: #0F172A;
+  /* Exact Botanical Editorial tokens */
+  --canvas-alabaster: #F5F6F1;
+  --surface-elevated: #FFFFFF;
+  --surface-sage: #EBF0EC;
+  --surface-rail: #FAFBF8;
+  --brand-cypress: #043927;
+  --brand-cypress-hover: #064E3B;
+  --trust-emerald: #059669;
+  --ink-primary: #0C1712;
+  --ink-muted: #4B5E54;
+  --border-hairline: rgba(4, 57, 39, 0.12);
+  --status-danger: #BE123C;
+
+  /* Coherent semantic mappings */
+  --background: var(--canvas-alabaster);
+  --foreground: var(--ink-primary);
+  --surface: var(--surface-elevated);
+  --brand-forest: var(--brand-cypress-hover);
+  --brand-emerald: var(--trust-emerald);
+  --brand-leaf: #10B981;
+  --highlight-sage: var(--surface-sage);
+  --highlight-mint: #ECFDF5;
+  --text-charcoal: var(--ink-primary);
+  --text-slate: var(--ink-muted);
+  --accent-amber: #D97706;
+  --accent-blue: #0284C7;
+  --accent-coral: var(--status-danger);
+  --primary-brand: var(--brand-cypress);
+  --primary-brand-hover: var(--brand-cypress-hover);
+  --trust: var(--trust-emerald);
+  --border-subtle: var(--border-hairline);
+  --hype-slide-duration: 400ms;
+  --hype-slide-easing: cubic-bezier(.22, 1, .36, 1);
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: var(--ink-primary);
+  background-color: var(--canvas-alabaster);
+  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Numeric tabular styles for financial/data UI and disciplined typography */
+.tabular-nums,
+[data-tabular-nums] {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "cv02" 1, "cv03" 1, "cv04" 1, "cv11" 1;
+}
+
+@layer components {
+  .transition-editorial {
+    transition: all 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .btn-tactile {
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .btn-tactile:active {
+    transform: scale(0.98);
+  }
+
+  .btn-tactile:focus-visible {
+    outline: 2px solid var(--brand-cypress);
+    outline-offset: 2px;
+  }
+
+  .editorial-card {
+    background-color: var(--surface-elevated);
+    border: 1px solid var(--border-hairline);
+    transition: border-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .editorial-card:hover {
+    border-color: rgba(4, 57, 39, 0.24);
+  }
+
+  .skeleton-editorial {
+    background: linear-gradient(90deg, #EBF0EC 25%, #F5F6F1 50%, #EBF0EC 75%);
+    background-size: 200% 100%;
+    animation: editorial-shimmer 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes editorial-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 /* Custom subtle scrollbar */
@@ -31,4 +127,65 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
+}
+
+/* Focus styles for keyboard accessibility */
+:focus-visible {
+  outline: 2px solid var(--brand-cypress);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: fixed;
+  left: 1rem;
+  top: 1rem;
+  z-index: 100;
+  transform: translateY(-200%);
+  background: var(--surface-elevated);
+  color: var(--brand-cypress);
+  padding: .75rem 1rem;
+  border: 2px solid var(--brand-cypress);
+  border-radius: .5rem;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+.mobile-sidebar > aside {
+  position: static;
+  width: 100%;
+  height: calc(100dvh - 4.5rem);
+  overflow-y: auto;
+}
+
+/* Full-width continuity, including the last-to-first automatic preview. */
+@keyframes hype-slide-enter { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes hype-slide-exit { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+@keyframes hype-slide-enter-previous { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@keyframes hype-slide-exit-previous { from { transform: translateX(0); } to { transform: translateX(100%); } }
+.hype-slide-enter { animation: hype-slide-enter var(--hype-slide-duration) var(--hype-slide-easing) both; }
+.hype-slide-exit { animation: hype-slide-exit var(--hype-slide-duration) var(--hype-slide-easing) both; }
+.hype-slide-enter[data-direction="previous"] { animation-name: hype-slide-enter-previous; }
+.hype-slide-exit[data-direction="previous"] { animation-name: hype-slide-exit-previous; }
+@media (min-width: 1024px) {
+  .feed-shell { position: fixed; inset: 0; height: 100dvh; }
+  .feed-shell > p[role="note"] { flex-shrink: 0; }
+  .feed-shell .desktop-navigation > aside { height: 100%; overflow-y: auto; }
+}
+
+/* Scroll anchors remain visible below the mobile header. */
+#compose, [data-post-id] { scroll-margin-top: 5rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hype-slide-enter { animation: none !important; transform: none; }
+  .hype-slide-exit { display: none; }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

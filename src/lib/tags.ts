@@ -193,23 +193,26 @@ export function getTagHubContent(
 
   // 2. Matched Journals (by title, summary, content)
   const matchedJournals = (state.journals || []).filter((j) => {
-    const titleMatch = j.title ? j.title.toLowerCase().includes(norm) : false;
-    const summaryMatch = j.summary ? j.summary.toLowerCase().includes(norm) : false;
-    const contentMatch = (j as any).content ? (j as any).content.toLowerCase().includes(norm) : false;
-    return titleMatch || summaryMatch || contentMatch;
+    if (j.status !== 'PUBLISHED') return false;
+    const titleMatch = j.title ? normalizeTag(j.title).includes(norm) : false;
+    const summaryMatch = j.summary ? normalizeTag(j.summary).includes(norm) : false;
+    const contentMatch = j.content ? normalizeTag(j.content).includes(norm) : false;
+    return titleMatch || summaryMatch || contentMatch || j.tags?.some(tag => normalizeTag(tag) === norm) || matchedEvents.some(event => event.id === j.eventId);
   });
 
   // 3. Matched Organizations (by category or name)
   const matchedOrgs = (state.organizations || []).filter((o) => {
-    const catMatch = o.category ? o.category.toLowerCase().includes(norm) : false;
-    const nameMatch = o.name ? o.name.toLowerCase().includes(norm) : false;
-    return catMatch || nameMatch;
+    const catMatch = o.category ? normalizeTag(o.category).includes(norm) : false;
+    const nameMatch = o.name ? normalizeTag(o.name).includes(norm) : false;
+    const publicPostMatch = state.posts.some(post => (!post.audience || post.audience === 'CAMPUS') && post.organizationId === o.id && [...(post.tags || []), ...extractHashtags(post.content)].some(tag => normalizeTag(tag) === norm));
+    return catMatch || nameMatch || publicPostMatch || matchedEvents.some(event => event.organizerId === o.id);
   });
 
   // 4. Matched Posts (by content or tags)
   const matchedPosts = (state.posts || []).filter((p) => {
-    if (p.content && p.content.toLowerCase().includes(norm)) return true;
-    const postTags = (p as any).tags || extractHashtags(p.content);
+    if (p.audience && p.audience !== 'CAMPUS') return false;
+    if (p.content && normalizeTag(p.content).includes(norm)) return true;
+    const postTags = [...(p.tags || []), ...extractHashtags(p.content)];
     return postTags.some((t: string) => normalizeTag(t) === norm);
   });
 

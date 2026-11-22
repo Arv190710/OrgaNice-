@@ -2,28 +2,27 @@
 
 import React, { Suspense } from 'react';
 import Link from 'next/link';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useOrganiceStore } from '@/lib/store';
 import {
-  Compass,
+  Home,
   Users,
   Building2,
   User,
   Calendar,
-  HeartHandshake,
+  Heart,
   BadgeCheck,
   ShieldAlert,
   Wallet,
   Sparkles,
   Settings,
   LayoutDashboard,
+  ChevronRight,
 } from 'lucide-react';
 
 function SidebarContent() {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const currentTab = searchParams ? searchParams.get('tab') : null;
-  const { activePersona, toggleCopilot } = useOrganiceStore();
+  const { activePersona, personas, setActivePersona, toggleCopilot } = useOrganiceStore();
 
   const isTreasurerOrOwner =
     activePersona.role === 'TREASURER' ||
@@ -32,46 +31,47 @@ function SidebarContent() {
 
   const isPlatformAdmin = activePersona.role === 'PLATFORM_ADMIN';
 
-  // Section 5 Requirement: 4 Primary Navigation Items
+  // Primary Botanical Editorial Navigation
   const primaryNav = [
     {
-      name: 'Feed',
+      name: 'Campus Stream',
       href: '/feed',
-      icon: Compass,
-      description: 'Posts, campaigns, & updates',
+      icon: Home,
     },
     {
-      name: 'Organizations',
+      name: 'Events & Quests',
+      href: '/events',
+      icon: Calendar,
+    },
+    {
+      name: 'Verified Orgs',
       href: '/organizations',
       icon: Building2,
-      description: 'Directory & leadership',
+    },
+    {
+      name: 'Treasury Ledger',
+      href: '/dashboard/finance',
+      icon: Wallet,
+    },
+    {
+      name: 'Fundraising',
+      href: '/fundraising',
+      icon: Heart,
     },
     {
       name: 'Connections',
-      href: '/messages?tab=connections',
+      href: '/connections',
       icon: Users,
-      description: 'Networking & collaborations',
     },
     {
       name: 'Profile',
       href: `/profile/${activePersona.id}`,
       icon: User,
-      description: 'Personal & club identity',
     },
   ];
 
-  // Secondary Navigation Items
+  // Verification stays separate from daily discovery routes.
   const secondaryNav = [
-    {
-      name: 'Events & Contests',
-      href: '/events',
-      icon: Calendar,
-    },
-    {
-      name: 'Fundraising',
-      href: '/fundraising',
-      icon: HeartHandshake,
-    },
     {
       name: 'Verification Center',
       href: '/verification',
@@ -79,217 +79,286 @@ function SidebarContent() {
     },
   ];
 
+  // Messaging and notifications are available through the header.
+  const appNav = [
+    {
+      name: 'Settings',
+      href: '/settings',
+      icon: Settings,
+    },
+  ];
+
+  const roleLabels: Record<string, string> = {
+    STUDENT: 'Student Builder',
+    ORG_OWNER: 'Org Lead',
+    ORG_ADMIN: 'Org Admin',
+    TREASURER: 'Treasurer',
+    INSTITUTION_ADMIN: 'Faculty Advisor',
+    PLATFORM_ADMIN: 'Platform Auditor',
+    SPONSOR: 'Sponsor',
+  };
+
   return (
-    <aside className="w-64 bg-white border-r border-slate-200 flex flex-col sticky top-0 h-screen select-none">
-      {/* Brand Logo & Tagline */}
-      <div className="p-5 border-b border-slate-100 flex items-center justify-between">
-        <Link href="/" className="flex items-center space-x-2.5">
-          <div className="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center text-white font-bold text-lg shadow-sm">
-            O
+    <aside className="w-64 bg-[#FAFBF8] border-r border-[rgba(4,57,39,0.12)] flex flex-col sticky top-0 h-screen select-none relative overflow-hidden">
+      {/* Brand Logo & Title with Botanical Leaf Emblem */}
+      <div className="h-16 px-5 border-b border-[rgba(4,57,39,0.12)] flex items-center justify-between shrink-0">
+        <Link href="/feed" className="flex items-center space-x-2.5 group">
+          <div className="w-8 h-8 rounded-xl bg-[#043927] text-white flex items-center justify-center shadow-2xs group-hover:bg-[#064E3B] transition-editorial">
+            <svg
+              className="w-4 h-4 text-white"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+            </svg>
           </div>
           <div>
-            <span className="text-lg font-bold tracking-tight text-slate-900 block leading-tight">
-              Organice
+            <span className="text-base font-bold tracking-tight text-[#0C1712] block leading-tight">
+              OrgaNice
             </span>
-            <span className="text-xs text-slate-500 font-medium">
-              Organization & Social Hub
+            <span className="font-mono text-[10px] font-medium tracking-wider uppercase text-[#4B5E54] block">
+              Botanical OS
             </span>
           </div>
         </Link>
+        <span className="h-2 w-2 rounded-full bg-[#059669]" title="Workspace Active" />
       </div>
 
       {/* Main Nav Scrollable Area */}
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
-        {/* Core 4 Pillars */}
-        <div>
-          <div className="px-3 pb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            Main Platform
+      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-4">
+        {/* Core Nav Links */}
+        <div className="space-y-1">
+          <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#4B5E54]">
+            Workspace
           </div>
-          <div className="space-y-1">
-            {primaryNav.map((item) => {
-              const Icon = item.icon;
-              const isActive = (() => {
-                if (item.name === 'Connections') {
-                  return pathname === '/messages' && currentTab === 'connections';
-                }
-                if (item.name === 'Organizations') {
-                  return pathname.startsWith('/organizations') || pathname.startsWith('/org');
-                }
-                if (item.href.includes('/profile')) {
-                  return pathname.startsWith('/profile');
-                }
-                return pathname === item.href;
-              })();
+          {primaryNav.map((item) => {
+            const Icon = item.icon;
+            const isActive = (() => {
+              if (item.href === '/feed') return pathname === '/feed';
+              if (item.href === '/events') return pathname.startsWith('/events') || pathname.startsWith('/journals');
+              if (item.href === '/organizations') return pathname.startsWith('/organizations') || pathname.startsWith('/org');
+              if (item.href === '/dashboard/finance') return pathname.startsWith('/dashboard/finance');
+              if (item.href === '/fundraising') return pathname.startsWith('/fundraising');
+              if (item.href === '/connections') return pathname.startsWith('/connections');
+              if (item.href.startsWith('/profile')) return pathname.startsWith('/profile');
+              return pathname === item.href;
+            })();
 
-              return (
-                <Link
-                  key={item.name}
-                  href={item.href}
-                  className={`flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
-                    isActive
-                      ? 'bg-emerald-50 text-emerald-900 font-semibold'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                  }`}
-                >
+            return (
+              <Link
+                key={item.name}
+                href={item.href}
+                aria-current={isActive ? 'page' : undefined}
+                className={`btn-tactile flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold ${
+                  isActive
+                    ? 'bg-[#EBF0EC] text-[#043927] border border-[rgba(4,57,39,0.12)]'
+                    : 'text-[#4B5E54] hover:bg-[#EBF0EC]/60 hover:text-[#0C1712] border border-transparent'
+                }`}
+              >
+                <div className="flex items-center space-x-2.5 min-w-0">
                   <Icon
-                    className={`w-5 h-5 flex-shrink-0 ${
-                      isActive ? 'text-emerald-600' : 'text-slate-400'
+                    className={`w-4 h-4 flex-shrink-0 ${
+                      isActive ? 'text-[#043927]' : 'text-[#4B5E54]'
                     }`}
                   />
-                  <span>{item.name}</span>
-                </Link>
-              );
-            })}
-          </div>
+                  <span className="truncate">{item.name}</span>
+                </div>
+                {isActive && <span className="h-1.5 w-1.5 rounded-full bg-[#059669] shrink-0" />}
+              </Link>
+            );
+          })}
+
+          {appNav.map((item) => {
+            const Icon = item.icon;
+            const isActive = pathname.startsWith(item.href);
+
+            return (
+              <Link
+                key={item.name}
+                href={item.href}
+                aria-current={isActive ? 'page' : undefined}
+                className={`btn-tactile flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold ${
+                  isActive
+                    ? 'bg-[#EBF0EC] text-[#043927] border border-[rgba(4,57,39,0.12)]'
+                    : 'text-[#4B5E54] hover:bg-[#EBF0EC]/60 hover:text-[#0C1712] border border-transparent'
+                }`}
+              >
+                <div className="flex items-center space-x-2.5 min-w-0">
+                  <Icon
+                    className={`w-4 h-4 flex-shrink-0 ${
+                      isActive ? 'text-[#043927]' : 'text-[#4B5E54]'
+                    }`}
+                  />
+                  <span className="truncate">{item.name}</span>
+                </div>
+                {isActive && <span className="h-1.5 w-1.5 rounded-full bg-[#059669] shrink-0" />}
+              </Link>
+            );
+          })}
         </div>
 
-        {/* Discovery & Tools */}
-        <div>
-          <div className="px-3 pb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            Explore & Community
+        {/* Explore & Verification */}
+        <div className="pt-3 border-t border-[rgba(4,57,39,0.12)]">
+          <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#4B5E54]">
+            Governance & Trust
           </div>
           <div className="space-y-1">
             {secondaryNav.map((item) => {
               const Icon = item.icon;
-              const isActive = pathname === item.href || pathname.startsWith(item.href);
+              const isActive = pathname.startsWith(item.href);
 
               return (
                 <Link
                   key={item.name}
                   href={item.href}
-                  className={`flex items-center space-x-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`btn-tactile flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold ${
                     isActive
-                      ? 'bg-slate-100 text-slate-900 font-semibold'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                      ? 'bg-[#EBF0EC] text-[#043927] border border-[rgba(4,57,39,0.12)]'
+                      : 'text-[#4B5E54] hover:bg-[#EBF0EC]/60 hover:text-[#0C1712] border border-transparent'
                   }`}
                 >
-                  <Icon className="w-4 h-4 text-slate-400 flex-shrink-0" />
-                  <span>{item.name}</span>
+                  <div className="flex items-center space-x-2.5 min-w-0">
+                    <Icon
+                      className={`w-4 h-4 flex-shrink-0 ${
+                        isActive ? 'text-[#059669]' : 'text-[#4B5E54]'
+                      }`}
+                    />
+                    <span className="truncate">{item.name}</span>
+                  </div>
+                  <ChevronRight className="w-3.5 h-3.5 opacity-40" />
                 </Link>
               );
             })}
           </div>
         </div>
 
-        {/* Role-Specific Management Section */}
-        <div>
-          <div className="px-3 pb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            Management & RBAC
+        {/* Role Management (RBAC) */}
+        {(isTreasurerOrOwner || isPlatformAdmin) && (
+          <div className="pt-3 border-t border-[rgba(4,57,39,0.12)]">
+            <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#4B5E54]">
+              Management
+            </div>
+            <div className="space-y-1">
+              {(activePersona.role === 'ORG_OWNER' ||
+                activePersona.role === 'ORG_ADMIN' ||
+                activePersona.role === 'INSTITUTION_ADMIN') && (
+                <Link
+                  href="/dashboard/org"
+                  className={`btn-tactile flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-semibold ${
+                    pathname === '/dashboard/org'
+                      ? 'bg-[#EBF0EC] text-[#043927]'
+                      : 'text-[#4B5E54] hover:bg-[#EBF0EC]/60 hover:text-[#0C1712]'
+                  }`}
+                >
+                  <LayoutDashboard className="w-4 h-4 text-[#043927] flex-shrink-0" />
+                  <span>Club Dashboard</span>
+                </Link>
+              )}
+
+              {isPlatformAdmin && (
+                <Link
+                  href="/admin"
+                  className={`btn-tactile flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-semibold ${
+                    pathname === '/admin'
+                      ? 'bg-rose-50 text-rose-900'
+                      : 'text-[#4B5E54] hover:bg-[#EBF0EC]/60 hover:text-[#0C1712]'
+                  }`}
+                >
+                  <ShieldAlert className="w-4 h-4 text-rose-600 flex-shrink-0" />
+                  <span>Admin Console</span>
+                </Link>
+              )}
+            </div>
           </div>
-          <div className="space-y-1">
-            {/* Org Dashboard (for Org personas) */}
-            {(activePersona.role === 'ORG_OWNER' ||
-              activePersona.role === 'ORG_ADMIN' ||
-              activePersona.role === 'INSTITUTION_ADMIN') && (
-              <Link
-                href="/dashboard/org"
-                className={`flex items-center space-x-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  pathname === '/dashboard/org'
-                    ? 'bg-amber-50 text-amber-900 font-semibold'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                }`}
-              >
-                <LayoutDashboard className="w-4 h-4 text-amber-600 flex-shrink-0" />
-                <span>Club Dashboard</span>
-              </Link>
-            )}
+        )}
 
-            {/* Financial Dashboard (Section 9 - strictly for authorized users) */}
-            {isTreasurerOrOwner && (
-              <Link
-                href="/dashboard/finance"
-                className={`flex items-center space-x-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  pathname === '/dashboard/finance'
-                    ? 'bg-emerald-50 text-emerald-900 font-semibold'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                }`}
-              >
-                <Wallet className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                <span className="flex-1">Financial Portal</span>
-                <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-semibold">
-                  Restricted
-                </span>
-              </Link>
-            )}
-
-            {/* Platform Admin Console */}
-            {isPlatformAdmin && (
-              <Link
-                href="/admin"
-                className={`flex items-center space-x-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  pathname === '/admin'
-                    ? 'bg-rose-50 text-rose-900 font-semibold'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                }`}
-              >
-                <ShieldAlert className="w-4 h-4 text-rose-600 flex-shrink-0" />
-                <span className="flex-1">Admin Console</span>
-                <span className="text-[10px] bg-rose-100 text-rose-800 px-1.5 py-0.5 rounded font-semibold">
-                  Admin
-                </span>
-              </Link>
-            )}
-
-            <Link
-              href="/settings"
-              className={`flex items-center space-x-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                pathname === '/settings'
-                  ? 'bg-slate-100 text-slate-900 font-semibold'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-              }`}
-            >
-              <Settings className="w-4 h-4 text-slate-400 flex-shrink-0" />
-              <span>Settings & Privacy</span>
-            </Link>
-          </div>
-        </div>
-
-        {/* Studio & Demo Tools (Isolated Section) */}
-        <div className="pt-2 border-t border-slate-100">
-          <div className="px-3 pb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
+        {/* Studio & Demo Tools (Isolated Section strictly adhering to tests) */}
+        <div className="pt-3 border-t border-[rgba(4,57,39,0.12)]">
+          <div className="px-3 pb-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#4B5E54]">
             <span>Studio & Demo Tools</span>
-            <span className="bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded text-[9px] font-semibold border border-amber-200">
+            <span className="bg-[#EBF0EC] text-[#043927] px-1.5 py-0.5 rounded text-[9px] font-semibold border border-[rgba(4,57,39,0.12)]">
               Demo
             </span>
           </div>
           <Link
             href="/launch"
-            className={`flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+            className={`btn-tactile flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold ${
               pathname === '/launch'
-                ? 'bg-amber-50 text-amber-900 font-semibold'
-                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                ? 'bg-[#EBF0EC] text-[#043927]'
+                : 'text-[#4B5E54] hover:bg-[#EBF0EC]/60 hover:text-[#0C1712]'
             }`}
           >
-            <div className="flex items-center space-x-3">
-              <Sparkles className="w-4 h-4 text-amber-600 flex-shrink-0" />
+            <div className="flex items-center space-x-2.5">
+              <Sparkles className="w-4 h-4 text-[#059669] flex-shrink-0" />
               <span>Insta Launch Studio</span>
             </div>
-            <span className="text-[10px] bg-slate-100 text-slate-600 border border-slate-200 px-1.5 py-0.5 rounded font-medium">
+            <span className="text-[10px] bg-white text-[#4B5E54] border border-[rgba(4,57,39,0.12)] px-1.5 py-0.5 rounded font-medium">
               Preview
             </span>
           </Link>
         </div>
-      </div>
 
-      {/* AI Assistant Quick Trigger Banner */}
-      <div className="p-3 border-t border-slate-100">
-        <button
-          onClick={toggleCopilot}
-          className="w-full bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200/80 hover:border-emerald-300 p-2.5 rounded-lg flex items-center justify-between text-left group transition-all"
-        >
-          <div className="flex items-center space-x-2.5">
-            <div className="w-7 h-7 rounded-md bg-emerald-600 flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
-              <Sparkles className="w-4 h-4" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-slate-900">Organice Copilot</p>
-              <p className="text-[10px] text-slate-500">AI Assistant & Advice</p>
+        {/* Bottom Persona / Role Switcher Card */}
+        <div className="rounded-2xl border border-[rgba(4,57,39,0.12)] bg-white p-3.5 space-y-2.5 shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#4B5E54]">
+              Active Role
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#EBF0EC] px-2 py-0.5 text-[10px] font-semibold text-[#043927]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#059669]" />
+              {roleLabels[activePersona.role] || activePersona.role}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={activePersona.avatar}
+              alt={activePersona.name}
+              className="h-8 w-8 rounded-full object-cover border border-[rgba(4,57,39,0.12)] shrink-0"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-bold text-[#0C1712] truncate">
+                {activePersona.name}
+              </p>
+              <p className="font-mono text-[10px] text-[#4B5E54] truncate">
+                {activePersona.handle}
+              </p>
             </div>
           </div>
-          <span className="text-[10px] bg-emerald-100 text-emerald-800 font-medium px-1.5 py-0.5 rounded">
-            Ask
-          </span>
-        </button>
+
+          <label className="block">
+            <span className="sr-only">Switch workspace persona</span>
+            <select
+              aria-label="Switch workspace persona"
+              value={activePersona.id}
+              onChange={(e) => setActivePersona(e.target.value)}
+              className="w-full rounded-lg border border-[rgba(4,57,39,0.14)] bg-[#FAFBF8] px-2.5 py-1.5 text-[11px] font-medium text-[#0C1712] focus:outline-none focus:border-[#043927]"
+            >
+              {personas.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({roleLabels[p.role] || p.role})
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <button
+            type="button"
+            onClick={toggleCopilot}
+            className="btn-tactile w-full rounded-lg bg-[#EBF0EC] hover:bg-[#dce5de] px-3 py-1.5 text-[11px] font-semibold text-[#043927] flex items-center justify-center gap-1.5"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[#059669]" />
+            <span>Open Copilot Guide</span>
+          </button>
+        </div>
       </div>
     </aside>
   );
@@ -297,7 +366,11 @@ function SidebarContent() {
 
 export const Sidebar: React.FC = () => {
   return (
-    <Suspense fallback={<aside className="w-64 bg-white border-r border-slate-200 sticky top-0 h-screen" />}>
+    <Suspense
+      fallback={
+        <aside className="w-64 bg-[#FAFBF8] border-r border-[rgba(4,57,39,0.12)] sticky top-0 h-screen" />
+      }
+    >
       <SidebarContent />
     </Suspense>
   );

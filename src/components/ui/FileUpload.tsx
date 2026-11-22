@@ -1,5 +1,7 @@
 'use client';
 
+import { MediaImage } from '@/components/ui/MediaImage';
+
 import React, { useState, useRef, useCallback } from 'react';
 import {
   Upload,
@@ -291,8 +293,8 @@ export const FileUpload: React.FC<FileUploadProps> = ({
             </div>
           ) : (
             <div className="relative w-full h-48 bg-slate-900/5 flex items-center justify-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              { }
+              <MediaImage
                 src={value}
                 alt={currentFileName || 'Uploaded preview'}
                 className="w-full h-full object-cover"

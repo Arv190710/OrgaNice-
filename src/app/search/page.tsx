@@ -1,11 +1,13 @@
 'use client';
 
+import { MediaImage } from '@/components/ui/MediaImage';
+
 // ==========================================
 // src/app/search/page.tsx
 // Global Database-Backed Search & Filtering (Requirement R2)
 // ==========================================
 
-import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import React, { useState, useMemo, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { useOrganiceStore } from '@/lib/store';
@@ -65,11 +67,17 @@ function SearchPageSkeleton() {
 }
 
 function SearchPageContent() {
+  const searchParams = useSearchParams();
+  const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
+  return <SearchResults key={searchParams.toString()} isMobileFilterOpen={isMobileFilterOpen} setIsMobileFilterOpen={setIsMobileFilterOpen} />;
+}
+
+function SearchResults({ isMobileFilterOpen, setIsMobileFilterOpen }: { isMobileFilterOpen: boolean; setIsMobileFilterOpen: (open: boolean) => void }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const { events, organizations, personas, posts, journals, campaigns } = useOrganiceStore();
+  const { events, organizations, personas, posts, journals, campaigns, customTags, activePersona } = useOrganiceStore();
 
   // Read URL params
   const initialQuery = searchParams.get('q') || '';
@@ -90,19 +98,6 @@ function SearchPageContent() {
   const [categoryDomain, setCategoryDomain] = useState<string>(initialCategory);
   const [selectedTag, setSelectedTag] = useState<string>(initialTag);
   const [dateFilter, setDateFilter] = useState<SearchDateFilter>(initialDate);
-  const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
-
-  // Sync state when URL search params change externally
-  useEffect(() => {
-    setQueryInput(initialQuery);
-    setActiveTab(initialTab);
-    setFormatFilter(initialFormat);
-    setFeeFilter(initialFee);
-    setVerifiedOnly(initialVerified);
-    setCategoryDomain(initialCategory);
-    setSelectedTag(initialTag);
-    setDateFilter(initialDate);
-  }, [initialQuery, initialTab, initialFormat, initialFee, initialVerified, initialCategory, initialTag, initialDate]);
 
   // Update URL search parameters
   const updateUrl = (updates: {
@@ -177,7 +172,7 @@ function SearchPageContent() {
   // Compute filtered search results
   const results = useMemo(() => {
     return searchPage(
-      { events, organizations, personas, posts, journals, campaigns },
+      { events, organizations, personas, posts, journals, campaigns, customTags },
       {
         query: queryInput,
         categoryTab: activeTab,
@@ -196,6 +191,7 @@ function SearchPageContent() {
     posts,
     journals,
     campaigns,
+    customTags,
     queryInput,
     activeTab,
     formatFilter,
@@ -230,7 +226,7 @@ function SearchPageContent() {
     let total = 0;
     tabs.forEach((tab) => {
       const tabItems = searchPage(
-        { events, organizations, personas, posts, journals, campaigns },
+        { events, organizations, personas, posts, journals, campaigns, customTags },
         {
           query: queryInput,
           categoryTab: tab,
@@ -255,6 +251,7 @@ function SearchPageContent() {
     posts,
     journals,
     campaigns,
+    customTags,
     queryInput,
     formatFilter,
     feeFilter,
@@ -264,14 +261,31 @@ function SearchPageContent() {
     dateFilter,
   ]);
 
-  // Extract unique tags from events
+  // Extract unique tags from events, posts, customTags, and user preferences
   const availableTags = useMemo(() => {
-    const set = new Set<string>();
-    events.forEach((e) => {
-      if (e.tags) e.tags.forEach((t) => set.add(t));
+    const map = new Map<string, string>();
+    (activePersona?.eventPreferences || []).forEach((t) => {
+      const n = normalizeTag(t);
+      if (n && !map.has(n)) map.set(n, t);
     });
-    return Array.from(set).slice(0, 14);
-  }, [events]);
+    events.forEach((e) => {
+      if (e.tags) e.tags.forEach((t) => {
+        const n = normalizeTag(t);
+        if (n && !map.has(n)) map.set(n, t);
+      });
+    });
+    posts.forEach((p) => {
+      if (p.tags) p.tags.forEach((t) => {
+        const n = normalizeTag(t);
+        if (n && !map.has(n)) map.set(n, t);
+      });
+    });
+    (customTags || []).forEach((t) => {
+      const n = normalizeTag(t);
+      if (n && !map.has(n)) map.set(n, t);
+    });
+    return Array.from(map.values()).slice(0, 18);
+  }, [events, posts, customTags, activePersona]);
 
   const hasActiveFilters =
     formatFilter !== 'ALL' ||
@@ -565,6 +579,34 @@ function SearchPageContent() {
 
         {/* Results Stream */}
         <main className="lg:col-span-3 space-y-4">
+          {selectedTag && (
+            <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 text-emerald-950 font-medium">
+                <span>Filtering all results by tag:</span>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-950 text-white font-bold">
+                  #{normalizeTag(selectedTag)}
+                </span>
+              </div>
+              <div className="flex items-center gap-3">
+                <Link
+                  href={`/tags/${normalizeTag(selectedTag)}`}
+                  className="font-semibold text-emerald-800 hover:underline"
+                >
+                  Open #{normalizeTag(selectedTag)} Topic Hub →
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedTag('');
+                    updateUrl({ tag: '' });
+                  }}
+                  className="text-slate-500 hover:text-slate-800 font-semibold"
+                >
+                  Clear tag ×
+                </button>
+              </div>
+            </div>
+          )}
           {/* Results Summary Bar */}
           <div className="flex items-center justify-between text-xs text-slate-500 px-1">
             <span>
@@ -625,8 +667,8 @@ function SearchResultCard({ item }: { item: SearchResultItem }) {
   if (item.entityType === 'Event') {
     return (
       <div className="bg-white p-4 rounded-2xl border border-slate-200 hover:border-slate-300 shadow-subtle hover:shadow-md transition-all flex flex-col sm:flex-row gap-4 items-start">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        { }
+        <MediaImage
           src={item.posterUrl}
           alt={item.title}
           className="w-full sm:w-44 h-28 rounded-xl object-cover border border-slate-200 shrink-0"
@@ -675,6 +717,15 @@ function SearchResultCard({ item }: { item: SearchResultItem }) {
             </div>
           )}
         </div>
+        <div className="self-end sm:self-center shrink-0">
+          <Link
+            href={`/events/${item.id}`}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-950 hover:bg-emerald-900 text-white text-xs font-semibold transition-colors"
+          >
+            <span>Register</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
       </div>
     );
   }
@@ -682,8 +733,8 @@ function SearchResultCard({ item }: { item: SearchResultItem }) {
   if (item.entityType === 'Organization') {
     return (
       <div className="bg-white p-4 rounded-2xl border border-slate-200 hover:border-slate-300 shadow-subtle hover:shadow-md transition-all flex items-start gap-4">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        { }
+        <MediaImage
           src={item.logo}
           alt={item.name}
           className="w-14 h-14 rounded-2xl object-cover border border-slate-200 shrink-0"
@@ -716,15 +767,29 @@ function SearchResultCard({ item }: { item: SearchResultItem }) {
             )}
           </div>
         </div>
+        <div className="self-center shrink-0">
+          <Link
+            href={`/org/${item.slug || item.id}`}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition-colors"
+          >
+            <span>View organization</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
       </div>
     );
   }
 
   if (item.entityType === 'People') {
+    const canViewInstitution =
+      (item.fieldVisibility?.institutionAffiliation ?? 'PUBLIC') === 'PUBLIC';
+    const canViewSkills =
+      (item.fieldVisibility?.skills ?? 'PUBLIC') === 'PUBLIC';
+
     return (
       <div className="bg-white p-4 rounded-2xl border border-slate-200 hover:border-slate-300 shadow-subtle hover:shadow-md transition-all flex items-start gap-4">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        { }
+        <MediaImage
           src={item.avatar}
           alt={item.name}
           className="w-12 h-12 rounded-full object-cover border border-slate-200 shrink-0"
@@ -747,9 +812,11 @@ function SearchResultCard({ item }: { item: SearchResultItem }) {
           </div>
           <p className="text-xs text-slate-600">
             {item.roleTitle || 'Member'}
-            {item.institutionAffiliation && ` • ${item.institutionAffiliation}`}
+            {canViewInstitution &&
+              item.institutionAffiliation &&
+              ` • ${item.institutionAffiliation}`}
           </p>
-          {item.skills && item.skills.length > 0 && (
+          {canViewSkills && item.skills && item.skills.length > 0 && (
             <div className="flex flex-wrap gap-1 pt-1">
               {item.skills.map((skill) => (
                 <span
@@ -762,6 +829,15 @@ function SearchResultCard({ item }: { item: SearchResultItem }) {
             </div>
           )}
         </div>
+        <div className="self-center shrink-0">
+          <Link
+            href={`/profile/${item.id}`}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition-colors"
+          >
+            <span>View profile</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
       </div>
     );
   }
@@ -770,8 +846,8 @@ function SearchResultCard({ item }: { item: SearchResultItem }) {
     return (
       <div className="bg-white p-4 rounded-2xl border border-slate-200 hover:border-slate-300 shadow-subtle hover:shadow-md transition-all space-y-2">
         <div className="flex items-center gap-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          { }
+          <MediaImage
             src={item.authorAvatar}
             alt={item.authorName}
             className="w-8 h-8 rounded-full object-cover border border-slate-200 shrink-0"
@@ -806,8 +882,8 @@ function SearchResultCard({ item }: { item: SearchResultItem }) {
     return (
       <div className="bg-white p-4 rounded-2xl border border-slate-200 hover:border-slate-300 shadow-subtle hover:shadow-md transition-all flex flex-col sm:flex-row gap-4 items-start">
         {item.coverUrl ? (
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img
+
+          <MediaImage
             src={item.coverUrl}
             alt={item.title}
             className="w-full sm:w-40 h-24 rounded-xl object-cover border border-slate-200 shrink-0"
@@ -836,6 +912,15 @@ function SearchResultCard({ item }: { item: SearchResultItem }) {
             <span>{item.publishedAt}</span>
           </div>
         </div>
+        <div className="self-end sm:self-center shrink-0">
+          <Link
+            href={`/journals/${item.id}`}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition-colors"
+          >
+            <span>Read journal</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
       </div>
     );
   }
@@ -858,9 +943,17 @@ function SearchResultCard({ item }: { item: SearchResultItem }) {
           {item.title}
         </Link>
         <p className="text-xs text-slate-500 line-clamp-2">{item.description}</p>
-        <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
-          <span>By {item.organizationName}</span>
-          <span>{item.donorCount} donors</span>
+        <div className="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-100">
+          <span>
+            By {item.organizationName} • {item.donorCount} donors
+          </span>
+          <Link
+            href={`/fundraising/${item.id}`}
+            className="inline-flex items-center gap-1 text-emerald-800 font-semibold hover:underline"
+          >
+            <span>View campaign</span>
+            <ArrowRight className="w-3 h-3" />
+          </Link>
         </div>
       </div>
     );

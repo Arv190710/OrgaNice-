@@ -35,6 +35,8 @@ service-account*.json
 
 # --- [NEXT.JS COMPILATION & BUILD OUTPUT] ---
 /.next/
+/.next-auth-tests/
+/.next-browser-tests/
 /out/
 /build
 /dist
@@ -52,6 +54,8 @@ lerna-debug.log*
 
 # --- [TESTING & CODE COVERAGE] ---
 /coverage
+/test-results/
+/playwright-report/
 /.nyc_output
 *.lcov
 

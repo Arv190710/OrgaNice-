@@ -1,24 +1,11 @@
-'use client';
+import { redirect } from 'next/navigation';
+import { getDataMode } from '@/lib/auth/config';
+import { getVerifiedIdentity } from '@/lib/auth/identity';
+import DemoProfileRedirect from '@/components/profile/DemoProfileRedirect';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useOrganiceStore } from '@/lib/store';
-
-export default function ProfileRedirectPage() {
-  const router = useRouter();
-  const { activePersona } = useOrganiceStore();
-
-  useEffect(() => {
-    if (activePersona?.id) {
-      router.replace(`/profile/${activePersona.id}`);
-    } else {
-      router.replace('/login');
-    }
-  }, [router, activePersona]);
-
-  return (
-    <div className="min-h-[50vh] flex items-center justify-center text-xs text-slate-500">
-      Loading profile...
-    </div>
-  );
+export default async function ProfilePage() {
+  if (getDataMode() === 'demo') return <DemoProfileRedirect/>;
+  const identity = await getVerifiedIdentity();
+  if (!identity) redirect('/login?next=%2Fprofile');
+  redirect(`/profile/${identity.userId}`);
 }

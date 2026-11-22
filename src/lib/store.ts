@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { engagementCount, recordDemoView } from './demo-engagement';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import {
   Persona,
@@ -18,7 +19,14 @@ import {
   EventParticipation,
   EventParticipationRole,
   EventParticipationStatus,
+  UserConnection,
+  OrganizationFollow,
+  UserFollow,
+  DirectMessage,
 } from './types';
+import { areConnected, canManageOrganizationFinance, canPublishAsOrganization, getConnection, getDirectThreadKey } from './relationships';
+import { hasCampaignDeadlinePassed, validateDonationRequest } from './donations';
+import { getDemoRegistrationRoles, isDemoRegistrationClosed } from './demo-event-participation';
 import {
   INITIAL_PERSONAS,
   INITIAL_ORGANIZATIONS,
@@ -30,106 +38,18 @@ import {
   INITIAL_REVIEWS,
   INITIAL_MEMBERSHIPS,
   INITIAL_EVENT_PARTICIPATIONS,
+  INITIAL_CONNECTIONS,
+  INITIAL_FOLLOWS,
+  INITIAL_USER_FOLLOWS,
 } from './data';
+import {
+  INITIAL_JOURNALS,
+  INITIAL_PROMOTER_INVITATIONS,
+  INITIAL_DONATIONS,
+  DEFAULT_CUSTOM_TAGS,
+} from './seed-fixtures';
 
-export const INITIAL_JOURNALS: EventJournal[] = [
-  {
-    id: 'jnl-hackfest-2025',
-    eventId: 'evt-hackathon-2026',
-    organizationId: 'org-tech-innovators',
-    title: 'Nusantara HackFest Retrospective: Engineering Scalable Solutions',
-    summary: 'A 36-hour sprint uniting 450+ student developers across 18 universities, shipping 82 open-source climate and AI solutions.',
-    content: 'Nusantara HackFest brought together the brightest minds in student engineering to tackle urgent real-world challenges. Over 36 intense hours, 82 teams conceptualized, coded, and demonstrated prototypes ranging from automated flood detection systems to community solar grid managers.\n\nOur post-event audit confirmed that 100% of prize funds were disbursed transparently within 7 business days, and two winning projects were accepted into regional university venture incubators.',
-    coverUrl: 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=1200&h=600&fit=crop',
-    galleryUrls: [
-      'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=800&fit=crop',
-      'https://images.unsplash.com/photo-1531482615713-2afd69097998?w=800&fit=crop',
-      'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800&fit=crop',
-    ],
-    metrics: [
-      { label: 'Participants', value: '482', change: '+28%', icon: 'Users' },
-      { label: 'Projects Built', value: '82', change: '+15', icon: 'Cpu' },
-      { label: 'Prize Pool Disbursed', value: 'Rp 75,000,000', icon: 'Award' },
-      { label: 'Incubator Picks', value: '2 Teams', icon: 'Rocket' },
-    ],
-    milestones: [
-      { title: 'Opening Keynote & Team Formation', description: '480+ hackers gathered; 82 teams formed.', achieved: true },
-      { title: 'Mentorship Rounds 1 & 2', description: '24 industry mentors from leading tech firms reviewed codebases.', achieved: true },
-      { title: 'Final Pitch Gala & Winner Announcement', description: 'Top 10 finalists presented live on stage.', achieved: true },
-    ],
-    sponsors: [
-      { name: 'Nusantara Cloud', tier: 'TITLE', logo: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=120&fit=crop' },
-      { name: 'TechVenture Capital', tier: 'PLATINUM', logo: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=120&fit=crop' },
-    ],
-    lessonsLearned: [
-      'Expanding hardware lab access improved IoT project submission rate by 40%.',
-      'Staggered catering queues significantly reduced lunchtime delays for participants.',
-      'Mandating transparent prize disbursement timelines bolstered sponsor confidence.',
-    ],
-    aiRecap: {
-      executiveSummary: 'Nusantara HackFest demonstrated exceptional student innovation with an 88% project completion rate and zero compliance flags.',
-      highlights: [
-        '82 working prototypes submitted across Climate Tech and Generative AI.',
-        'Zero logistical downtime across the 36-hour continuous hackathon period.',
-        'High participant satisfaction (4.9/5 verified rating).',
-      ],
-      sentimentScore: 94,
-      keyTakeaways: [
-        'Strong industry-student alignment drives high project viability.',
-        'Live financial tracking creates institutional trust.',
-      ],
-      generatedAt: '2025-12-05T10:00:00Z',
-    },
-    publishedAt: '2025-12-05',
-    createdAt: '2025-12-02T14:00:00Z',
-    updatedAt: '2025-12-05T10:00:00Z',
-    status: 'PUBLISHED',
-    author: {
-      id: 'user-david',
-      name: 'David Prasetyo',
-      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop&crop=faces',
-      role: 'President & Founder',
-    },
-  },
-];
-
-export const INITIAL_PROMOTER_INVITATIONS: PromoterInvitation[] = [
-  {
-    id: 'inv-01',
-    eventId: 'evt-hackathon-2026',
-    promoterName: 'IndoTech Media Daily',
-    promoterLogo: 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?w=100&h=100&fit=crop',
-    promoterType: 'MEDIA_PARTNER',
-    status: 'CONFIRMED',
-    invitedAt: '2026-10-10T08:00:00Z',
-    respondedAt: '2026-10-12T10:30:00Z',
-    tier: 'Platinum Media Partner',
-    contactEmail: 'press@indotechmedia.id',
-  },
-  {
-    id: 'inv-02',
-    eventId: 'evt-hackathon-2026',
-    promoterName: 'Nusantara Developer Circle',
-    promoterLogo: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=100&h=100&fit=crop',
-    promoterType: 'COMMUNITY_PARTNER',
-    status: 'CONFIRMED',
-    invitedAt: '2026-10-11T09:00:00Z',
-    respondedAt: '2026-10-13T14:15:00Z',
-    tier: 'Community Outreach',
-    contactEmail: 'partnerships@devcircle.or.id',
-  },
-  {
-    id: 'inv-03',
-    eventId: 'evt-hackathon-2026',
-    promoterName: 'Apex Cloud Innovations',
-    promoterLogo: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=100&h=100&fit=crop',
-    promoterType: 'SPONSOR',
-    status: 'UNCONFIRMED',
-    invitedAt: '2026-10-20T11:00:00Z',
-    tier: 'Gold Sponsor',
-    contactEmail: 'sponsorship@apexcloud.io',
-  },
-];
+export { INITIAL_JOURNALS, INITIAL_PROMOTER_INVITATIONS };
 
 // SSR-safe storage factory
 const getSafeLocalStorage = () => {
@@ -164,6 +84,31 @@ export interface OrganiceStore {
   bookmarkedPostIds: string[];
   memberships: OrganizationMembership[];
   eventParticipations: EventParticipation[];
+  connections: UserConnection[];
+  follows: OrganizationFollow[];
+  userFollows: UserFollow[];
+  directMessages: Record<string, DirectMessage[]>;
+  legacyDirectMessages?: Record<string, unknown>;
+  readNotificationIds: Record<string, string[]>;
+  messageReadAt: Record<string, Record<string, string>>;
+  markNotificationsRead: (notificationIds: string[]) => void;
+  markThreadRead: (recipientId: string) => void;
+  sendDirectMessage: (recipientId: string, text: string) => void;
+  updateMembershipRole: (
+    membershipId: string,
+    role: string,
+    status?: OrganizationMembership['status']
+  ) => void;
+  connectUser: (targetUserId: string) => void;
+  respondConnection: (connectionId: string, response: 'CONNECTED' | 'REJECTED') => void;
+  disconnectUser: (targetUserId: string) => void;
+  followUser: (targetUserId: string) => void;
+  unfollowUser: (targetUserId: string) => void;
+  isUserFollowed: (targetUserId: string) => boolean;
+  followOrganization: (organizationId: string) => void;
+  unfollowOrganization: (organizationId: string) => void;
+  isUserConnected: (targetUserId: string) => boolean;
+  isOrganizationFollowed: (organizationId: string) => boolean;
   _hasHydrated: boolean;
 
   // Hydration Actions
@@ -176,6 +121,7 @@ export interface OrganiceStore {
 
   // Event Actions
   registerForEvent: (eventId: string) => { success: boolean; message: string };
+  withdrawFromEvent: (eventId: string) => { success: boolean; message: string };
   registerForEventWithRole: (
     eventId: string,
     role?: EventParticipationRole
@@ -191,7 +137,7 @@ export interface OrganiceStore {
   ) => string;
 
   // Review Actions
-  addReview: (review: Omit<ReviewItem, 'id' | 'createdAt' | 'userId' | 'userName' | 'userAvatar'>) => void;
+  addReview: (review: Omit<ReviewItem, 'id' | 'createdAt' | 'userId' | 'userName' | 'userAvatar'>) => { success: boolean; message: string };
 
   // Feed & Post Lifecycle Actions
   createPost: (
@@ -212,6 +158,10 @@ export interface OrganiceStore {
     parentId?: string
   ) => void;
   bookmarkPost: (postId: string, personaId?: string) => void;
+  sharePost: (postId: string) => void;
+  incrementPostViews: (postId: string) => void;
+  incrementEventViews: (eventId: string) => void;
+  toggleTopicPreference: (tag: string) => void;
 
   // Journal Retrospective Actions
   createJournal: (journal: Omit<EventJournal, 'id' | 'createdAt'>) => string;
@@ -268,21 +218,6 @@ export interface OrganiceStore {
   ) => void;
 }
 
-const DEFAULT_CUSTOM_TAGS = [
-  'hackathon',
-  'ai',
-  'robotics',
-  'sustainability',
-  'design',
-  'workshop',
-  'open-source',
-  'climate',
-  'social-impact',
-  'technology',
-  'athletics',
-  'entrepreneurship',
-];
-
 export const useOrganiceStore = create<OrganiceStore>()(
   persist(
     (set, get): OrganiceStore => ({
@@ -301,47 +236,7 @@ export const useOrganiceStore = create<OrganiceStore>()(
         return evt;
       }),
       campaigns: INITIAL_CAMPAIGNS,
-      donations: [
-        {
-          id: 'don-01',
-          campaignId: 'camp-robotics-national',
-          campaignTitle: 'Funding the Student Autonomous Rover for RoboCup 2026',
-          donorName: 'Sarah Chen',
-          donorEmail: 'sarah.chen@student.ac.id',
-          amount: 150000,
-          method: 'QRIS_MANUAL',
-          status: 'CONFIRMED',
-          referenceCode: 'QRIS-89218',
-          createdAt: '2026-10-18T11:20:00Z',
-          message: 'Go team RoboCup! Excited to see the autonomous rover run.',
-        },
-        {
-          id: 'don-02',
-          campaignId: 'camp-robotics-national',
-          campaignTitle: 'Funding the Student Autonomous Rover for RoboCup 2026',
-          donorName: 'Alumni Tech Collective',
-          donorEmail: 'alumni@nusantara.ac.id',
-          amount: 5000000,
-          method: 'GATEWAY_CARD',
-          status: 'CONFIRMED',
-          referenceCode: 'GATEWAY-TX-9901',
-          createdAt: '2026-10-15T09:12:00Z',
-        },
-        {
-          id: 'don-03',
-          campaignId: 'camp-mangrove-seedlings',
-          campaignTitle: 'Sponsor 10,000 Rhizophora Seedlings for Coastal Barrier',
-          donorName: 'Budi Darmawan',
-          donorEmail: 'budi.d@gmail.com',
-          amount: 250000,
-          method: 'QRIS_MANUAL',
-          status: 'PENDING_CONFIRMATION',
-          receiptUrl: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=600&fit=crop',
-          referenceCode: 'QRIS-MANUAL-7712',
-          createdAt: '2026-10-21T14:45:00Z',
-          message: 'Plant 25 seedlings on my behalf!',
-        },
-      ],
+      donations: INITIAL_DONATIONS,
       financialRecords: INITIAL_FINANCIAL_RECORDS,
       verificationApplications: INITIAL_VERIFICATION_APPLICATIONS,
       posts: INITIAL_POSTS,
@@ -355,6 +250,12 @@ export const useOrganiceStore = create<OrganiceStore>()(
       bookmarkedPostIds: [],
       memberships: INITIAL_MEMBERSHIPS,
       eventParticipations: INITIAL_EVENT_PARTICIPATIONS,
+      connections: INITIAL_CONNECTIONS,
+      follows: INITIAL_FOLLOWS,
+      userFollows: INITIAL_USER_FOLLOWS,
+      directMessages: {},
+      readNotificationIds: {},
+      messageReadAt: {},
       _hasHydrated: false as boolean,
 
       // --- Hydration Action ---
@@ -377,9 +278,51 @@ export const useOrganiceStore = create<OrganiceStore>()(
             state.activePersona.id === personaId
               ? { ...state.activePersona, ...updates }
               : state.activePersona;
+          const targetPersona = updatedPersonas.find((p) => p.id === personaId);
+
+          // Synchronize authored posts, comments, and reviews when profile identity changes
+          const updatedPosts = state.posts.map((post) => {
+            const isPersonalAuthor =
+              post.authorId === personaId && post.authorType !== 'ORGANIZATION';
+            const updatedComments = (post.comments || []).map((c) => {
+              if (c.authorId === personaId) {
+                return {
+                  ...c,
+                  authorId: personaId,
+                  authorName: targetPersona?.name ?? c.authorName,
+                  authorAvatar: targetPersona?.avatar ?? c.authorAvatar,
+                };
+              }
+              return c;
+            });
+            if (!isPersonalAuthor) {
+              return updatedComments !== post.comments ? { ...post, comments: updatedComments } : post;
+            }
+            return {
+              ...post,
+              authorName: targetPersona?.name ?? post.authorName,
+              authorHandle: targetPersona?.handle ?? post.authorHandle,
+              authorAvatar: targetPersona?.avatar ?? post.authorAvatar,
+              authorRole: targetPersona?.roleTitle ?? post.authorRole,
+              comments: updatedComments,
+            };
+          });
+
+          const updatedReviews = state.reviews.map((rev) =>
+            rev.userId === personaId
+              ? {
+                  ...rev,
+                  userName: targetPersona?.name ?? rev.userName,
+                  userAvatar: targetPersona?.avatar ?? rev.userAvatar,
+                }
+              : rev
+          );
+
           return {
             personas: updatedPersonas,
             activePersona: updatedActive,
+            posts: updatedPosts,
+            reviews: updatedReviews,
           };
         });
       },
@@ -397,9 +340,13 @@ export const useOrganiceStore = create<OrganiceStore>()(
         const event = events.find((e) => e.id === eventId);
         if (!event) return { success: false, message: 'Event not found' };
 
-        if (event.registeredUserIds.includes(activePersona.id)) {
+        const previousParticipation = eventParticipations.find(record => record.eventId === eventId && record.userId === activePersona.id);
+        if (event.registeredUserIds.includes(activePersona.id) || (previousParticipation && !['WITHDRAWN','CANCELLED'].includes(previousParticipation.status))) {
           return { success: false, message: 'You are already registered for this event!' };
         }
+
+        if (isDemoRegistrationClosed(event.registrationDeadline, Date.now())) return { success: false, message: 'Registration has closed.' };
+        if (!getDemoRegistrationRoles(event).includes(role as 'Participant' | 'Competitor' | 'Volunteer')) return { success: false, message: 'Choose a public registration role offered by this event.' };
 
         if (event.registeredCount >= event.maxParticipants) {
           return { success: false, message: 'This event has reached maximum capacity.' };
@@ -417,7 +364,7 @@ export const useOrganiceStore = create<OrganiceStore>()(
         });
 
         const newParticipation: EventParticipation = {
-          id: `ep-${Date.now()}`,
+          id: previousParticipation?.id || `ep-${crypto.randomUUID()}`,
           eventId,
           userId: activePersona.id,
           role,
@@ -427,9 +374,25 @@ export const useOrganiceStore = create<OrganiceStore>()(
 
         set({
           events: updatedEvents,
-          eventParticipations: [newParticipation, ...eventParticipations],
+          eventParticipations: [newParticipation, ...eventParticipations.filter(record => record.id !== previousParticipation?.id)],
         });
         return { success: true, message: `Successfully registered for ${event.title}!` };
+      },
+
+      withdrawFromEvent: (eventId) => {
+        const { activePersona, events, eventParticipations } = get();
+        const participation = eventParticipations.find(record => record.eventId === eventId && record.userId === activePersona.id);
+        if (!participation) return { success: false, message: 'Your registration was not found.' };
+        if (participation.status === 'WITHDRAWN') return { success: true, message: 'Your registration was withdrawn.' };
+        if (participation.status !== 'UPCOMING') return { success: false, message: 'Only upcoming registrations can be withdrawn.' };
+        set({
+          events: events.map(event => event.id !== eventId ? event : { ...event,
+            registeredCount: event.registeredUserIds.includes(activePersona.id) ? Math.max(0,event.registeredCount - 1) : event.registeredCount,
+            registeredUserIds: event.registeredUserIds.filter(id => id !== activePersona.id),
+          }),
+          eventParticipations: eventParticipations.map(record => record.id === participation.id ? { ...record, status: 'WITHDRAWN' } : record),
+        });
+        return { success: true, message: 'Your registration was withdrawn.' };
       },
 
       addOrganizationMembership: (membershipData) => {
@@ -496,15 +459,20 @@ export const useOrganiceStore = create<OrganiceStore>()(
 
       // --- Review Actions ---
       addReview: (reviewData) => {
-        const { activePersona, reviews, events, organizations } = get();
+        const { activePersona, reviews, events, organizations, eventParticipations } = get();
         const event = events.find((e) => e.id === reviewData.eventId);
-        const isVerifiedParticipant = event
-          ? event.registeredUserIds.includes(activePersona.id)
-          : false;
+        if (!event || event.organizerId !== reviewData.organizationId) return { success: false, message: 'Choose the event and its actual organizer.' };
+        const isVerifiedParticipant = eventParticipations.some(record => record.eventId === event.id && record.userId === activePersona.id && record.status === 'COMPLETED');
+        if (!isVerifiedParticipant) return { success: false, message: 'Reviews open after your participation is marked completed.' };
+        if (reviews.some(review => review.eventId === event.id && review.userId === activePersona.id)) return { success: false, message: 'You have already reviewed this event.' };
+        const scores = [reviewData.rating, ...['organization','communication','experience','transparency'].map(key => reviewData.categories?.[key as keyof ReviewItem['categories']])];
+        if (!scores.every(score => typeof score === 'number' && Number.isInteger(score) && score >= 1 && score <= 5) || !reviewData.comment.trim() || reviewData.comment.trim().length > 3000) return { success: false, message: 'Use ratings from 1 to 5 and feedback of up to 3,000 characters.' };
 
         const newReview: ReviewItem = {
           ...reviewData,
-          id: `rev-${Date.now()}`,
+          id: `rev-${crypto.randomUUID()}`,
+          eventTitle: event.title,
+          comment: reviewData.comment.trim(),
           userId: activePersona.id,
           userName: activePersona.name,
           userAvatar: activePersona.avatar,
@@ -532,11 +500,19 @@ export const useOrganiceStore = create<OrganiceStore>()(
         });
 
         set({ reviews: updatedReviews, organizations: updatedOrgs });
+        return { success: true, message: 'Your participant review was saved.' };
       },
 
       // --- Feed & Post Lifecycle Actions ---
       createPost: (contentOrPost, type, mediaUrls, eventId, campaignId) => {
         const { activePersona, posts } = get();
+        const content = typeof contentOrPost === 'string' ? contentOrPost : contentOrPost.content;
+        if (!content?.trim()) return;
+        if (typeof contentOrPost === 'object') {
+          if (contentOrPost.authorId !== activePersona.id) return;
+          if (contentOrPost.organizationId && !canPublishAsOrganization(activePersona, get().memberships, contentOrPost.organizationId)) return;
+          if (contentOrPost.audience === 'MEMBERS' && !contentOrPost.organizationId) return;
+        }
 
         // Object parameter format
         if (typeof contentOrPost === 'object') {
@@ -553,7 +529,7 @@ export const useOrganiceStore = create<OrganiceStore>()(
           } = contentOrPost;
 
           const newPost: PostItem = {
-            id: `post-${Date.now()}`,
+            id: `post-${crypto.randomUUID()}`,
             ...rest,
             content: content || '',
             authorId: authorId || activePersona.id,
@@ -567,7 +543,7 @@ export const useOrganiceStore = create<OrganiceStore>()(
             isLiked: false,
             commentsCount: 0,
             sharesCount: 0,
-            createdAt: 'Just now',
+            createdAt: new Date().toISOString(),
             comments: [],
           };
           set({ posts: [newPost, ...posts] });
@@ -581,7 +557,7 @@ export const useOrganiceStore = create<OrganiceStore>()(
           activePersona.role === 'INSTITUTION_ADMIN';
 
         const newPost: PostItem = {
-          id: `post-${Date.now()}`,
+          id: `post-${crypto.randomUUID()}`,
           authorId: activePersona.id,
           authorName: isOrg && activePersona.organizationName
             ? activePersona.organizationName
@@ -599,7 +575,7 @@ export const useOrganiceStore = create<OrganiceStore>()(
           isLiked: false,
           commentsCount: 0,
           sharesCount: 0,
-          createdAt: 'Just now',
+          createdAt: new Date().toISOString(),
           comments: [],
         };
 
@@ -697,13 +673,13 @@ export const useOrganiceStore = create<OrganiceStore>()(
           posts: state.posts.map((p) => {
             if (p.id === postId) {
               const newComment: PostComment = {
-                id: `c-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+                id: `c-${crypto.randomUUID()}`,
                 postId,
                 authorId: authorInfo.id,
                 authorName: authorInfo.name,
                 authorAvatar: authorInfo.avatar,
                 content: contentOrText,
-                createdAt: 'Just now',
+                createdAt: new Date().toISOString(),
                 parentId,
               };
               return {
@@ -733,6 +709,49 @@ export const useOrganiceStore = create<OrganiceStore>()(
             posts: nextPosts,
           };
         });
+      },
+
+      sharePost: (postId: string) => {
+        set((state) => ({
+          posts: state.posts.map((p) =>
+            p.id === postId ? { ...p, sharesCount: (p.sharesCount || 0) + 1 } : p
+          ),
+        }));
+      },
+
+      incrementPostViews: (postId: string) => {
+        if (!get().posts.some(post => post.id === postId) || !recordDemoView('post', get().activePersona.id, postId)) return;
+        set((state) => ({
+          posts: state.posts.map((p) =>
+            p.id === postId ? { ...p, views: engagementCount(p.views) + 1 } : p
+          ),
+        }));
+      },
+
+      incrementEventViews: (eventId: string) => {
+        if (!get().events.some(event => event.id === eventId) || !recordDemoView('event', get().activePersona.id, eventId)) return;
+        set((state) => ({
+          events: state.events.map((e) =>
+            e.id === eventId ? { ...e, views: engagementCount(e.views) + 1 } : e
+          ),
+        }));
+      },
+
+      toggleTopicPreference: (tag: string) => {
+        const clean = tag.trim().replace(/^#+/, '');
+        if (!clean) return;
+        const { activePersona, updateProfile } = get();
+        const current = activePersona.eventPreferences || [];
+        const normClean = clean.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        const exists = current.some(
+          (item) => item.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') === normClean
+        );
+        const nextPrefs = exists
+          ? current.filter(
+              (item) => item.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') !== normClean
+            )
+          : [...current, clean];
+        updateProfile(activePersona.id, { eventPreferences: nextPrefs });
       },
 
       // --- Event Journal Retrospective Actions ---
@@ -773,7 +792,7 @@ export const useOrganiceStore = create<OrganiceStore>()(
       invitePromoter: (eventId, promoter) => {
         const newInvite: PromoterInvitation = {
           ...promoter,
-          id: `inv-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          id: `inv-${crypto.randomUUID()}`,
           eventId,
           status: 'UNCONFIRMED',
           invitedAt: new Date().toISOString(),
@@ -841,21 +860,23 @@ export const useOrganiceStore = create<OrganiceStore>()(
 
       // --- Donation Actions (Preserved) ---
       submitDonation: (data) => {
-        const refCode = `${data.method === 'GATEWAY_CARD' ? 'GW' : 'QRIS'}-${Math.floor(100000 + Math.random() * 900000)}`;
-        const status: DonationRecord['status'] =
-          data.method === 'GATEWAY_CARD' ? 'CONFIRMED' : 'PENDING_CONFIRMATION';
-
+        validateDonationRequest(data);
+        if (data.method === 'GATEWAY_CARD') throw new Error('Card payments are unavailable until a payment provider is connected.');
         const campaign = get().campaigns.find((c) => c.id === data.campaignId);
+        if (!campaign || campaign.status !== 'ACTIVE') throw new Error('This campaign is not accepting contributions.');
+        if (hasCampaignDeadlinePassed(campaign.deadline)) throw new Error('This campaign has ended.');
+        if (!data.donorName.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.donorEmail)) throw new Error('Enter your name and a valid email.');
+        const refCode = `MANUAL-${crypto.randomUUID()}`;
 
         const newDonation: DonationRecord = {
-          id: `don-${Date.now()}`,
+          id: `don-${crypto.randomUUID()}`,
           campaignId: data.campaignId,
           campaignTitle: campaign?.title || 'Fundraising Initiative',
-          donorName: data.isAnonymous ? 'Generous Supporter' : data.donorName,
+          donorName: data.donorName.trim(),
           donorEmail: data.donorEmail,
           amount: data.amount,
           method: data.method,
-          status,
+          status: 'PENDING_CONFIRMATION',
           receiptUrl: data.receiptUrl,
           referenceCode: refCode,
           createdAt: new Date().toISOString(),
@@ -863,36 +884,24 @@ export const useOrganiceStore = create<OrganiceStore>()(
           message: data.message,
         };
 
-        let updatedCampaigns = get().campaigns;
-        if (status === 'CONFIRMED') {
-          updatedCampaigns = updatedCampaigns.map((c) => {
-            if (c.id === data.campaignId) {
-              return {
-                ...c,
-                currentAmount: c.currentAmount + data.amount,
-                donorCount: c.donorCount + 1,
-              };
-            }
-            return c;
-          });
-        }
-
         set((state) => ({
           donations: [newDonation, ...state.donations],
-          campaigns: updatedCampaigns,
         }));
 
         return newDonation;
       },
 
       reconcileDonation: (donationId, status) => {
+        if (status !== 'CONFIRMED' && status !== 'REJECTED') return;
         const { donations, campaigns, activePersona } = get();
         const donation = donations.find((d) => d.id === donationId);
-        if (!donation) return;
+        if (!donation || donation.status !== 'PENDING_CONFIRMATION' || donation.method === 'GATEWAY_CARD') return;
+        const campaign = campaigns.find((c) => c.id === donation.campaignId);
+        if (!campaign || !canManageOrganizationFinance(activePersona, get().memberships, campaign.organizationId)) return;
 
         const updatedDonations = donations.map((d) => {
           if (d.id === donationId) {
-            return { ...d, status };
+            return { ...d, status, reviewedBy: activePersona.id, reviewedAt: new Date().toISOString() };
           }
           return d;
         });
@@ -900,7 +909,7 @@ export const useOrganiceStore = create<OrganiceStore>()(
         let updatedCampaigns = campaigns;
         let updatedFinRecords = get().financialRecords;
 
-        if (status === 'CONFIRMED' && donation.status !== 'CONFIRMED') {
+        if (status === 'CONFIRMED') {
           updatedCampaigns = campaigns.map((c) => {
             if (c.id === donation.campaignId) {
               return {
@@ -913,8 +922,8 @@ export const useOrganiceStore = create<OrganiceStore>()(
           });
 
           const newRecord: FinancialRecord = {
-            id: `fin-${Date.now()}`,
-            organizationId: activePersona.organizationId || 'org-tech-innovators',
+            id: `fin-${crypto.randomUUID()}`,
+            organizationId: campaign.organizationId,
             campaignId: donation.campaignId,
             type: 'INCOME',
             category: 'Donations (Reconciled QRIS)',
@@ -937,9 +946,12 @@ export const useOrganiceStore = create<OrganiceStore>()(
       // --- Financial Records (Preserved) ---
       addFinancialRecord: (record) => {
         const { activePersona, financialRecords } = get();
+        if (!canManageOrganizationFinance(activePersona, get().memberships, record.organizationId)) throw new Error('You cannot manage this organization’s ledger.');
+        if (!Number.isSafeInteger(record.amount) || record.amount <= 0 || !record.description.trim()) throw new Error('Enter a description and a positive whole Rupiah amount.');
+        if (record.campaignId && !get().campaigns.some((campaign) => campaign.id === record.campaignId && campaign.organizationId === record.organizationId)) throw new Error('The campaign belongs to another organization.');
         const newRecord: FinancialRecord = {
           ...record,
-          id: `fin-${Date.now()}`,
+          id: `fin-${crypto.randomUUID()}`,
           date: new Date().toISOString().split('T')[0],
           recordedBy: `${activePersona.name} (${activePersona.roleTitle})`,
         };
@@ -1015,10 +1027,171 @@ export const useOrganiceStore = create<OrganiceStore>()(
           organizations: updatedOrgs,
         });
       },
+      connectUser: (targetUserId: string) => {
+        const { activePersona, connections, personas } = get();
+        if (targetUserId === activePersona.id || !personas.some((p) => p.id === targetUserId)) return;
+        const existing = getConnection(connections, activePersona.id, targetUserId);
+        if (existing && existing.status !== 'REJECTED') return;
+
+        const newConn: UserConnection = {
+          id: `conn-${crypto.randomUUID()}`,
+          userId: activePersona.id,
+          targetUserId,
+          status: 'PENDING',
+          createdAt: new Date().toISOString(),
+        };
+        set({ connections: [...connections.filter((c) => c.id !== existing?.id), newConn] });
+      },
+
+      respondConnection: (connectionId, response) => {
+        if (response !== 'CONNECTED' && response !== 'REJECTED') return;
+        const { activePersona, connections } = get();
+        set({ connections: connections.map((connection) =>
+          connection.id === connectionId &&
+          connection.targetUserId === activePersona.id &&
+          connection.status === 'PENDING'
+            ? { ...connection, status: response }
+            : connection
+        ) });
+      },
+
+      disconnectUser: (targetUserId: string) => {
+        const { activePersona, connections } = get();
+        const updated = connections.filter(
+          (c) =>
+            !(
+              (c.userId === activePersona.id && c.targetUserId === targetUserId) ||
+              (c.userId === targetUserId && c.targetUserId === activePersona.id)
+            )
+        );
+        set({ connections: updated });
+      },
+
+      followOrganization: (organizationId: string) => {
+        const { activePersona, follows } = get();
+        const exists = follows.some(
+          (f) => f.userId === activePersona.id && f.organizationId === organizationId
+        );
+        if (exists) return;
+
+        const newFollow: OrganizationFollow = {
+          id: `fol-${Date.now()}`,
+          userId: activePersona.id,
+          organizationId,
+          createdAt: new Date().toISOString(),
+        };
+        set({ follows: [...follows, newFollow] });
+      },
+
+      unfollowOrganization: (organizationId: string) => {
+        const { activePersona, follows } = get();
+        const updated = follows.filter(
+          (f) => !(f.userId === activePersona.id && f.organizationId === organizationId)
+        );
+        set({ follows: updated });
+      },
+
+      isUserConnected: (targetUserId: string) => {
+        const { activePersona, connections } = get();
+        return areConnected(connections, activePersona.id, targetUserId);
+      },
+
+      isOrganizationFollowed: (organizationId: string) => {
+        const { activePersona, follows } = get();
+        return follows.some(
+          (f) => f.userId === activePersona.id && f.organizationId === organizationId
+        );
+      },
+
+      followUser: (targetUserId: string) => {
+        const { activePersona, userFollows } = get();
+        if (targetUserId === activePersona.id) return;
+        const exists = userFollows.some(
+          (f) => f.userId === activePersona.id && f.targetUserId === targetUserId
+        );
+        if (exists) return;
+
+        const newFollow: UserFollow = {
+          id: `ufol-${Date.now()}`,
+          userId: activePersona.id,
+          targetUserId,
+          createdAt: new Date().toISOString(),
+        };
+        set({ userFollows: [...userFollows, newFollow] });
+      },
+
+      unfollowUser: (targetUserId: string) => {
+        const { activePersona, userFollows } = get();
+        const updated = userFollows.filter(
+          (f) => !(f.userId === activePersona.id && f.targetUserId === targetUserId)
+        );
+        set({ userFollows: updated });
+      },
+
+      isUserFollowed: (targetUserId: string) => {
+        const { activePersona, userFollows } = get();
+        return userFollows.some(
+          (f) => f.userId === activePersona.id && f.targetUserId === targetUserId
+        );
+      },
+
+      sendDirectMessage: (recipientId: string, text: string) => {
+        const trimmed = text.trim();
+        const { activePersona, personas } = get();
+        if (!trimmed || trimmed.length > 4000 || recipientId === activePersona.id ||
+          !personas.some((p) => p.id === recipientId)) return;
+        const threadKey = getDirectThreadKey(activePersona.id, recipientId);
+        const message: DirectMessage = {
+          id: crypto.randomUUID(), senderId: activePersona.id, recipientId,
+          text: trimmed, createdAt: new Date().toISOString(),
+        };
+        set((state) => {
+          const existing = state.directMessages[threadKey] || [];
+          return {
+            directMessages: {
+              ...state.directMessages,
+              [threadKey]: [...existing, message],
+            },
+          };
+        });
+      },
+
+      markNotificationsRead: (notificationIds) => {
+        set((state) => ({ readNotificationIds: { ...state.readNotificationIds,
+          [state.activePersona.id]: Array.from(new Set([...(state.readNotificationIds[state.activePersona.id] || []), ...notificationIds])),
+        } }));
+      },
+
+      markThreadRead: (recipientId) => {
+        const { activePersona, directMessages } = get();
+        const key = getDirectThreadKey(activePersona.id, recipientId);
+        const received = (directMessages[key] || []).filter((message) => message.recipientId === activePersona.id);
+        const last = received[received.length - 1];
+        if (!last || get().messageReadAt[key]?.[activePersona.id] === last.createdAt) return;
+        set((state) => ({ messageReadAt: { ...state.messageReadAt,
+          [key]: { ...state.messageReadAt[key], [activePersona.id]: last.createdAt },
+        } }));
+      },
+
+      updateMembershipRole: (
+        membershipId: string,
+        role: string,
+        status?: OrganizationMembership['status']
+      ) => {
+        set((state) => ({
+          memberships: state.memberships.map((m) =>
+            m.id === membershipId
+              ? { ...m, role, ...(status ? { status } : {}) }
+              : m
+          ),
+        }));
+      },
+
     }),
     {
       name: 'organice-storage-v1',
       version: 1,
+      skipHydration: true,
       storage: createJSONStorage(getSafeLocalStorage),
       partialize: (state) => ({
         activePersona: state.activePersona,
@@ -1035,16 +1208,62 @@ export const useOrganiceStore = create<OrganiceStore>()(
         promoterInvitations: state.promoterInvitations,
         customTags: state.customTags,
         bookmarkedPostIds: state.bookmarkedPostIds,
+        memberships: state.memberships,
+        eventParticipations: state.eventParticipations,
+        connections: state.connections,
+        follows: state.follows,
+        userFollows: state.userFollows,
+        directMessages: state.directMessages,
+        legacyDirectMessages: state.legacyDirectMessages,
+        readNotificationIds: state.readNotificationIds,
+        messageReadAt: state.messageReadAt,
       }),
-      merge: (persistedState: any, currentState: OrganiceStore) => ({
-        ...currentState,
-        ...(persistedState as Partial<OrganiceStore>),
-        journals: persistedState?.journals ?? currentState.journals ?? [],
-        promoterInvitations: persistedState?.promoterInvitations ?? currentState.promoterInvitations ?? [],
-        customTags: persistedState?.customTags ?? currentState.customTags ?? [],
-        bookmarkedPostIds: persistedState?.bookmarkedPostIds ?? currentState.bookmarkedPostIds ?? [],
-        _hasHydrated: false,
-      }),
+      merge: (persistedState: any, currentState: OrganiceStore) => {
+        const mergedCampaigns: CampaignItem[] = Array.isArray(persistedState?.campaigns)
+          ? [
+              ...persistedState.campaigns,
+              ...currentState.campaigns.filter(
+                (seed) => !persistedState.campaigns.some((p: CampaignItem) => p.id === seed.id)
+              ),
+            ]
+          : currentState.campaigns ?? [];
+
+        const mergedMemberships: OrganizationMembership[] = Array.isArray(persistedState?.memberships)
+          ? [
+              ...persistedState.memberships,
+              ...currentState.memberships.filter(
+                (seed) =>
+                  !persistedState.memberships.some((p: OrganizationMembership) => p.id === seed.id)
+              ),
+            ]
+          : currentState.memberships ?? [];
+
+        // Previous conversations had no sender identity and could mix multiple personas.
+        // Retain that data for recovery, but never assign it to an arbitrary participant.
+        const savedMessages = persistedState?.directMessages;
+        const legacyMessages = savedMessages && Object.keys(savedMessages).some((key) => !key.startsWith('['));
+
+        return {
+          ...currentState,
+          ...(persistedState as Partial<OrganiceStore>),
+          campaigns: mergedCampaigns,
+          journals: persistedState?.journals ?? currentState.journals ?? [],
+          promoterInvitations:
+            persistedState?.promoterInvitations ?? currentState.promoterInvitations ?? [],
+          customTags: persistedState?.customTags ?? currentState.customTags ?? [],
+          bookmarkedPostIds:
+            persistedState?.bookmarkedPostIds ?? currentState.bookmarkedPostIds ?? [],
+          memberships: mergedMemberships,
+          eventParticipations:
+            persistedState?.eventParticipations ?? currentState.eventParticipations ?? [],
+          connections: persistedState?.connections ?? currentState.connections ?? [],
+          follows: persistedState?.follows ?? currentState.follows ?? [],
+          userFollows: persistedState?.userFollows ?? currentState.userFollows ?? [],
+          directMessages: legacyMessages ? {} : savedMessages ?? currentState.directMessages ?? {},
+          legacyDirectMessages: legacyMessages ? savedMessages : persistedState?.legacyDirectMessages,
+          _hasHydrated: false,
+        };
+      },
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);
       },

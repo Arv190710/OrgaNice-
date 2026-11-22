@@ -1,210 +1,28 @@
-'use client';
-
-import React, { useState } from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
-import { useOrganiceStore } from '@/lib/store';
-import {
-  Building2,
-  ShieldCheck,
-  Search,
-  Users,
-  Star,
-  ExternalLink,
-  ArrowRight,
-  Filter,
-  CheckCircle,
-} from 'lucide-react';
+import { getDataMode, getPublicSupabaseConfig } from '@/lib/auth/config';
+import { organizationCategories, organizationFiltersSchema } from '@/lib/organizations';
+import { decodeOrganizationCursor, listVisibleOrganizations } from '@/lib/server/organizations';
+import DemoOrganizations from '@/components/organizations/DemoOrganizations';
+import { MediaImage } from '@/components/ui/MediaImage';
 
-export default function OrganizationsDirectoryPage() {
-  const { organizations } = useOrganiceStore();
-  const [search, setSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('ALL');
-  const [verifiedOnly, setVerifiedOnly] = useState(false);
-
-  const categories = [
-    'ALL',
-    'Technology & Engineering',
-    'Student Government & Council',
-    'Environment & Social Impact',
-    'Technology & Robotics',
-    'Arts & Culture',
-  ];
-
-  const filtered = organizations.filter((org) => {
-    const matchesSearch =
-      org.name.toLowerCase().includes(search.toLowerCase()) ||
-      org.category.toLowerCase().includes(search.toLowerCase()) ||
-      org.mission.toLowerCase().includes(search.toLowerCase());
-
-    const matchesCat =
-      selectedCategory === 'ALL' || org.category === selectedCategory;
-
-    const matchesVerif = verifiedOnly
-      ? org.verifiedStatus === 'VERIFIED'
-      : true;
-
-    return matchesSearch && matchesCat && matchesVerif;
-  });
-
-  return (
-    <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
-      {/* Title & Introduction */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Organization Directory
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Explore verified student councils, engineering clubs, and non-profits
-          </p>
-        </div>
-
-        <Link
-          href="/verification"
-          className="inline-flex items-center space-x-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors self-start"
-        >
-          <ShieldCheck className="w-4 h-4" />
-          <span>Apply for Organization Verification</span>
-        </Link>
-      </div>
-
-      {/* Filters & Search Toolbar */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-subtle space-y-3">
-        <div className="flex flex-col sm:flex-row items-center gap-3">
-          <div className="relative flex-1 w-full">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by organization name, university, or mission..."
-              className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-3 py-2 text-xs focus:outline-none focus:bg-white focus:border-emerald-500"
-            />
-          </div>
-
-          <label className="flex items-center space-x-2 text-xs font-medium text-slate-700 cursor-pointer self-start sm:self-center">
-            <input
-              type="checkbox"
-              checked={verifiedOnly}
-              onChange={(e) => setVerifiedOnly(e.target.checked)}
-              className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-            />
-            <span>Verified Organizations Only</span>
-          </label>
-        </div>
-
-        {/* Category Pills */}
-        <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
-              className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-colors ${
-                selectedCategory === cat
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              {cat === 'ALL' ? 'All Categories' : cat}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Organization Cards Grid */}
-      {filtered.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-500 space-y-3">
-          <Building2 className="w-8 h-8 text-slate-300 mx-auto" />
-          <h3 className="text-sm font-bold text-slate-900">No Organizations Found</h3>
-          <p className="text-xs text-slate-400 max-w-sm mx-auto">
-            No campus clubs or student societies matched your search criteria. Try clearing filters or searching with a different term.
-          </p>
-          <div className="pt-1">
-            <button
-              onClick={() => {
-                setSearch('');
-                setSelectedCategory('ALL');
-                setVerifiedOnly(false);
-              }}
-              className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors"
-            >
-              Reset Filters
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {filtered.map((org) => (
-          <div
-            key={org.id}
-            className="bg-white rounded-2xl border border-slate-200 shadow-subtle hover:shadow-card transition-shadow flex flex-col overflow-hidden"
-          >
-            {/* Cover image banner */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={org.coverImage}
-              alt={org.name}
-              className="w-full h-28 object-cover border-b border-slate-100"
-            />
-
-            <div className="p-5 flex-1 flex flex-col justify-between">
-              <div>
-                <div className="flex items-start justify-between -mt-10 mb-3">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={org.logo}
-                    alt={org.name}
-                    className="w-14 h-14 rounded-xl object-cover border-2 border-white shadow-md bg-white"
-                  />
-                  {org.verifiedStatus === 'VERIFIED' ? (
-                    <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                      <ShieldCheck className="w-3 h-3 text-emerald-600" />
-                      <span>Verified</span>
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">
-                      <span>{org.verificationBadgeLabel}</span>
-                    </span>
-                  )}
-                </div>
-
-                <h3 className="text-sm font-bold text-slate-900 leading-snug">
-                  {org.name}
-                </h3>
-                <p className="text-[11px] font-medium text-emerald-700 mt-0.5">
-                  {org.category}
-                </p>
-
-                <p className="text-xs text-slate-600 mt-2 line-clamp-2 leading-relaxed">
-                  {org.description}
-                </p>
-              </div>
-
-              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                <div className="flex items-center space-x-3 text-slate-500 text-[11px]">
-                  <span className="flex items-center space-x-1">
-                    <Users className="w-3.5 h-3.5 text-slate-400" />
-                    <span>{org.memberCount} members</span>
-                  </span>
-                  <span className="flex items-center space-x-1 text-amber-600 font-semibold">
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                    <span>{org.rating} ({org.reviewCount})</span>
-                  </span>
-                </div>
-
-                <Link
-                  href={`/org/${org.slug}`}
-                  className="font-bold text-emerald-700 hover:text-emerald-800 flex items-center space-x-1"
-                >
-                  <span>Profile</span>
-                  <ArrowRight className="w-3 h-3" />
-                </Link>
-              </div>
-            </div>
-          </div>
-        ))}
-        </div>
-      )}
-    </div>
-  );
+export const metadata: Metadata = { title: 'Organizations', description: 'Find campus organizations, learn about their purpose, and request membership when recruitment is open.' };
+export default async function OrganizationsPage({ searchParams }: { searchParams: Promise<Record<string,string|string[]|undefined>> }) {
+  if (getDataMode() === 'demo') return <DemoOrganizations/>;
+  if (!getPublicSupabaseConfig()) return <div className="mx-auto max-w-xl space-y-3 p-8"><h1 className="text-2xl font-bold">Organization discovery is unavailable</h1><p className="text-sm text-slate-600">The live service is not configured. Please contact the site operator.</p></div>;
+  const parsed = organizationFiltersSchema.safeParse(await searchParams);
+  let valid = parsed.success;
+  if (parsed.success) { try { decodeOrganizationCursor(parsed.data.cursor); } catch { valid = false; } }
+  if (!parsed.success || !valid) return <div className="mx-auto max-w-xl space-y-4 p-8"><h1 className="text-2xl font-bold">Check your organization filters</h1><p className="text-sm text-slate-600">Use a supported search, category or page filter.</p><Link href="/organizations" className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline">Clear filters</Link></div>;
+  const filters = parsed.data, { organizations, nextCursor, categories:visibleCategories } = await listVisibleOrganizations(filters);
+  const categories = [...new Set([...organizationCategories, ...visibleCategories, ...(filters.category === 'ALL' ? [] : [filters.category])])];
+  const next = new URLSearchParams();
+  for (const key of ['q','category','verified','recruitment'] as const) if (filters[key] && filters[key] !== 'ALL') next.set(key, filters[key]);
+  if (nextCursor) next.set('cursor', nextCursor);
+  return <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6"><div className="flex flex-wrap items-start justify-between gap-4"><div><h1 className="text-2xl font-bold">Organizations</h1><p className="mt-2 max-w-prose text-sm text-slate-600">Find communities, explore their activities and request a regular membership. Organization roles stay separate from your platform account.</p></div><Link href="/account" className="inline-flex min-h-11 items-center rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white">Create an organization</Link></div>
+    <form key={JSON.stringify(filters)} action="/organizations" className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5"><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 [&>label]:min-w-0"><label className="text-sm font-semibold">Search organizations<input type="search" name="q" defaultValue={filters.q} maxLength={100} className="mt-1 min-h-11 min-w-0 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/></label><label className="text-sm font-semibold">Category<select name="category" defaultValue={filters.category} className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="ALL">All categories</option>{categories.map(category => <option key={category}>{category}</option>)}</select></label><label className="text-sm font-semibold">Representation<select name="verified" defaultValue={filters.verified} className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="ALL">All organizations</option><option value="VERIFIED">Verified representation</option></select></label><label className="text-sm font-semibold">Recruitment<select name="recruitment" defaultValue={filters.recruitment} className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="ALL">Any status</option><option value="OPEN">Open recruitment</option></select></label></div><div className="flex flex-wrap gap-4"><button type="submit" className="min-h-11 rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white">Apply organization filters</button><Link href="/organizations" className="inline-flex min-h-11 items-center text-sm font-semibold text-slate-700 underline">Clear filters</Link></div></form>
+    {organizations.length ? <div className="grid gap-4 md:grid-cols-2">{organizations.map(organization => <article key={organization.id} className="flex min-w-0 flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5"><div className="flex min-w-0 items-start gap-3"><MediaImage src={organization.logoUrl || undefined} alt="" className="size-14 shrink-0 rounded-xl border border-slate-200 object-cover"/><div className="min-w-0"><h2 className="break-words text-lg font-bold"><Link href={`/org/${organization.id}`} className="hover:text-emerald-800">{organization.name}</Link></h2><p className="mt-1 break-words text-sm text-slate-600">{organization.category}</p></div></div><p className="line-clamp-3 break-words text-sm leading-relaxed text-slate-700">{organization.mission || organization.description || 'Open this organization to learn about its community.'}</p><div className="flex flex-wrap gap-2 text-xs text-slate-700"><span>{organization.memberCount} active members</span><span>· {organization.openRecruitment && organization.isPublic ? 'Recruitment open' : organization.openRecruitment ? 'Recruitment awaits public visibility' : 'Recruitment closed'}</span><span>· {organization.isPublic ? 'Public' : 'Private workspace'}</span></div>{organization.verifiedStatus === 'VERIFIED' && <p className="text-sm font-semibold text-emerald-800">Verified representation</p>}<Link href={`/org/${organization.id}`} className="mt-auto inline-flex min-h-11 items-center self-start rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-emerald-900">View organization</Link></article>)}</div> : <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-8"><h2 className="text-lg font-bold">No organizations found</h2><p className="text-sm text-slate-600">Try a different topic or category. Private organizations appear only for active members.</p><Link href="/organizations" className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline">Browse all organizations</Link></div>}
+    {nextCursor && <Link href={`/organizations?${next}`} className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-emerald-900">Next organizations</Link>}
+    <p className="text-sm text-slate-600">Verification confirms institutional representation. It does not audit finances or guarantee activity quality.</p>
+  </div>;
 }

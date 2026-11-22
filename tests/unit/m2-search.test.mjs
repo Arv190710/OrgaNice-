@@ -264,7 +264,7 @@ describe('Milestone 2: UI Components & Route Implementations', () => {
   const headerPath = join(process.cwd(), 'src', 'components', 'layout', 'Header.tsx');
   const searchPagePath = join(process.cwd(), 'src', 'app', 'search', 'page.tsx');
   const tagHubPagePath = join(process.cwd(), 'src', 'app', 'tags', '[slug]', 'page.tsx');
-  const eventDetailPath = join(process.cwd(), 'src', 'app', 'events', '[id]', 'page.tsx');
+  const eventDetailPath = join(process.cwd(), 'src', 'components', 'events', 'DemoEventDetail.tsx');
 
   test('TagChip.tsx exists and implements interactive contracts', () => {
     assert.ok(existsSync(tagChipPath), 'TagChip.tsx must exist');
@@ -313,8 +313,8 @@ describe('Milestone 2: UI Components & Route Implementations', () => {
     assert.ok(content.includes('matchedPosts'), 'Tag hub page must aggregate matched posts');
   });
 
-  test('src/app/events/[id]/page.tsx integrates TagChip for tags', () => {
-    assert.ok(existsSync(eventDetailPath), 'src/app/events/[id]/page.tsx must exist');
+  test('demo event detail integrates TagChip for tags', () => {
+    assert.ok(existsSync(eventDetailPath), 'DemoEventDetail.tsx must exist');
     const content = readFileSync(eventDetailPath, 'utf8');
 
     assert.ok(content.includes('TagChip'), 'Event detail page must import TagChip');

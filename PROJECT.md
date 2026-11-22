@@ -1,7 +1,11 @@
 # Project: Organice Platform Upgrade
 
+## Current revamp execution
+
+The preserved-layout revamp is in progress. [docs/revamp-plan.md](docs/revamp-plan.md) combines both supplied source documents and tracks the full scope. [docs/architecture.md](docs/architecture.md) describes current implementation; historical milestones below are not completion claims. The default workspace remains a browser-local demo. Supabase accounts, profile/customization/privacy settings and participation history, organization discovery/editing/recruitment and audited memberships, live connections/private follows, live events/attendance/reviews, journal lifecycle, identity/RLS hardening and transactional APIs are implemented locally. Remaining domain integration and hosted acceptance are open. See [docs/authentication.md](docs/authentication.md).
+
 ## Architecture
-Organice is a Next.js 14 App Router web application with TypeScript, Tailwind CSS, Lucide React, and Zustand state management, designed to unite institutions, student organizations, communities, event organizers, sponsors, and general users.
+Organice is a Next.js 16 App Router application with React 19, TypeScript, Tailwind CSS, Lucide and Zustand, designed to unite institutions, student organizations, communities, event organizers, sponsors, and general users.
 
 ### High-Level Layers
 1. **Presentation Layer (`src/app/`, `src/components/`)**:
@@ -11,9 +15,9 @@ Organice is a Next.js 14 App Router web application with TypeScript, Tailwind CS
    - Component system: `src/components/layout/` (Header, Sidebar), `src/components/ui/` (buttons, badges, inputs, FileUpload, modal), domain components (`feed/`, `events/`, `journals/`, `tags/`, `trust/`, `profile/`).
 2. **State & Persistence Layer (`src/lib/store.ts`, `src/lib/useHydratedStore.ts`)**:
    - Dual-mode persistence: Zustand store enhanced with `persist` middleware storing state in `localStorage` with offline resilience.
-   - Safe Next.js 14 SSR hydration via `useHydratedStore` hook preventing hydration mismatches.
+   - Explicit store hydration and hydration-aware editors; `useHydratedStore` uses React's server/client snapshot boundary.
    - Client-side media handling: `FileUpload` with `FileReader.readAsDataURL` and HTML5 canvas downscaling (max dimension 1200px, 0.82 quality) to safely store images in localStorage without exceeding browser quota.
-   - Optional PostgreSQL synchronization via Supabase when credentials exist.
+   - Explicit demo/live separation. Credentials alone never enable live synchronization; live community repositories and UI integration remain incomplete.
 3. **Domain & Data Model Layer (`src/lib/types.ts`, `src/lib/data.ts`, `src/supabase/schema.sql`)**:
    - Extended TypeScript models: `Persona` (with privacy & profile fields), `PostItem` (with authorType, reactions, nested comments), `EventItem` (with organizer and promoter links), `EventJournal` (retrospectives, milestones, sponsors, AI recaps), `CategoryDefinition` & `TagDefinition` (hierarchical taxonomy), `PromoterInvitation` (trust & confirmation workflow).
    - Supabase SQL schema migrations defining relational tables, foreign keys, and RLS policies.

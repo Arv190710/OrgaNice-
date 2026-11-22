@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <rect width="640" height="360" fill="#f1f5f9"/>
+  <g fill="none" stroke="#64748b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="295" y="128" width="50" height="48" rx="6"/>
+    <path d="M307 122v12m26-12v12m-38 10h50m-37 12h6m12 0h6m-24 10h6"/>
+  </g>
+  <text x="320" y="216" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#475569">No poster provided</text>
+</svg>

@@ -1,5 +1,7 @@
 'use client';
 
+import { MediaImage } from '@/components/ui/MediaImage';
+
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useOrganiceStore } from '@/lib/store';
@@ -31,24 +33,12 @@ export default function FundraisingPage() {
     createCampaign,
   } = useOrganiceStore();
 
-  // Determine initial organization:
-  // User's managed organization if leader/treasurer, or first affiliated org, or premier verified org
-  const initialOrgId = useMemo(() => {
-    if (activePersona.organizationId) {
-      return activePersona.organizationId;
-    }
-    const userMembership = memberships.find((m) => m.userId === activePersona.id);
-    if (userMembership) {
-      return userMembership.organizationId;
-    }
-    const verifiedOrg = organizations.find((o) => o.verifiedStatus === 'VERIFIED');
-    return verifiedOrg ? verifiedOrg.id : organizations[0]?.id || '';
-  }, [activePersona, memberships, organizations]);
-
-  const [selectedOrgId, setSelectedOrgId] = useState<string>(initialOrgId);
+  // Allow viewing all organizations by default or switching to a specific organization
+  const [selectedOrgId, setSelectedOrgId] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'COMPLETED' | 'PAUSED'>('ALL');
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
 
   // New campaign form state
   const [newTitle, setNewTitle] = useState('');
@@ -57,9 +47,17 @@ export default function FundraisingPage() {
   const [newTarget, setNewTarget] = useState<number>(20000000);
   const [newDeadline, setNewDeadline] = useState('2026-12-31');
 
-  const selectedOrg = organizations.find((o) => o.id === selectedOrgId) || organizations[0];
+  const managedOrgId = useMemo(() => {
+    if (selectedOrgId !== 'ALL') return selectedOrgId;
+    if (activePersona.organizationId) return activePersona.organizationId;
+    const userMembership = memberships.find((m) => m.userId === activePersona.id);
+    if (userMembership) return userMembership.organizationId;
+    return organizations[0]?.id || '';
+  }, [selectedOrgId, activePersona, memberships, organizations]);
 
-  // RBAC permissions check for the currently selected organization
+  const selectedOrg = organizations.find((o) => o.id === managedOrgId) || organizations[0];
+
+  // RBAC permissions check for the currently selected/managed organization
   const canManageSelectedOrg = useMemo(() => {
     if (
       activePersona.role === 'PLATFORM_ADMIN' ||
@@ -67,9 +65,8 @@ export default function FundraisingPage() {
     ) {
       return true;
     }
-    // Check if user is owner/admin/treasurer of this organization
     const membership = memberships.find(
-      (m) => m.organizationId === selectedOrgId && m.userId === activePersona.id
+      (m) => m.organizationId === managedOrgId && m.userId === activePersona.id
     );
     if (membership) {
       const lowerRole = membership.role.toLowerCase();
@@ -83,7 +80,7 @@ export default function FundraisingPage() {
       }
     }
     if (
-      activePersona.organizationId === selectedOrgId &&
+      activePersona.organizationId === managedOrgId &&
       (activePersona.role === 'ORG_OWNER' ||
         activePersona.role === 'ORG_ADMIN' ||
         activePersona.role === 'TREASURER')
@@ -91,10 +88,11 @@ export default function FundraisingPage() {
       return true;
     }
     return false;
-  }, [activePersona, memberships, selectedOrgId]);
+  }, [activePersona, memberships, managedOrgId]);
 
-  // Strictly filter campaigns by selected organization only
+  // Filter campaigns by selected organization when a specific organization is chosen
   const orgCampaigns = useMemo(() => {
+    if (selectedOrgId === 'ALL') return campaigns;
     return campaigns.filter((c) => c.organizationId === selectedOrgId);
   }, [campaigns, selectedOrgId]);
 
@@ -104,7 +102,8 @@ export default function FundraisingPage() {
       const matchesSearch =
         c.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         c.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        c.category.toLowerCase().includes(searchQuery.toLowerCase());
+        c.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        c.organizationName.toLowerCase().includes(searchQuery.toLowerCase());
 
       const matchesStatus =
         statusFilter === 'ALL' || c.status === statusFilter;
@@ -113,11 +112,22 @@ export default function FundraisingPage() {
     });
   }, [orgCampaigns, searchQuery, statusFilter]);
 
+  const getCampaignCoverImage = (camp: CampaignItem) => {
+    if (camp.category.toLowerCase().includes('ecology') || camp.category.toLowerCase().includes('social')) {
+      return 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=800&auto=format&fit=crop&q=80';
+    }
+    if (camp.category.toLowerCase().includes('community') || camp.category.toLowerCase().includes('welfare')) {
+      return 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?w=800&auto=format&fit=crop&q=80';
+    }
+    return 'https://images.unsplash.com/photo-1509062522246-3755977927d7?w=800&auto=format&fit=crop&q=80';
+  };
+
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim() || !newDescription.trim() || !selectedOrg) return;
 
     try {
+      setCreateError(null);
       createCampaign({
         organizationId: selectedOrg.id,
         organizationName: selectedOrg.name,
@@ -141,151 +151,105 @@ export default function FundraisingPage() {
       setNewTitle('');
       setNewDescription('');
     } catch (err: any) {
-      alert(err.message);
+      setCreateError(err.message);
     }
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
-      {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-6">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      {/* Page Header matching Mockup Screen 6 */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center space-x-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-              Transparent Grants & Fundraising
-            </span>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-2">
-            Organization-Specific Campaigns
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+            Fundraising
           </h1>
-          <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-            Browse and support verified university initiatives. Every campaign features
-            independent audit logs, verified bank disbursements, and line-item budget allocations.
+          <p className="text-xs text-slate-500 mt-1">
+            Support meaningful causes from trusted organizations.
           </p>
         </div>
 
-        {/* Leadership Management Actions */}
-        <div className="flex items-center space-x-2 self-start md:self-auto">
+        {/* Action Button */}
+        <div className="flex items-center space-x-2 self-start sm:self-auto">
           {canManageSelectedOrg ? (
-            <>
-              <button
-                onClick={() => setCreateModalOpen(true)}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors flex items-center space-x-1.5"
-              >
-                <PlusCircle className="w-4 h-4" />
-                <span>Launch Campaign</span>
-              </button>
-              <Link
-                href="/dashboard/finance"
-                className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors flex items-center space-x-1.5"
-                title="Inspect Dual-Track Ledger"
-              >
-                <Wallet className="w-4 h-4" />
-                <span>Ledger</span>
-              </Link>
-            </>
+            <button
+              onClick={() => setCreateModalOpen(true)}
+              className="px-5 py-2 bg-emerald-950 hover:bg-emerald-900 text-white rounded-full text-xs font-semibold shadow-xs transition-colors flex items-center space-x-1.5"
+            >
+              <PlusCircle className="w-3.5 h-3.5" />
+              <span>Launch Campaign</span>
+            </button>
           ) : (
-            <div className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-medium flex items-center space-x-1.5 border border-slate-200">
-              <Lock className="w-3.5 h-3.5 text-slate-400" />
-              <span>Public Donor Mode</span>
-            </div>
+            <Link
+              href="/dashboard/finance"
+              className="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-full text-xs font-semibold shadow-2xs transition-colors flex items-center space-x-1.5"
+            >
+              <Wallet className="w-3.5 h-3.5 text-emerald-700" />
+              <span>Public Ledgers</span>
+            </Link>
           )}
         </div>
       </div>
 
-      {/* Organization Selector Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-subtle space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <label className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center space-x-1.5">
-            <Building2 className="w-4 h-4 text-emerald-600" />
-            <span>Select Organization:</span>
-          </label>
-
-          <div className="flex-1 max-w-md">
+      {/* Filter and Search Bar matching Mockup Screen 6 */}
+      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 pt-1">
+        {/* Left: Organization Selector & Campaign Search */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 max-w-xl">
+          {/* Organization Dropdown */}
+          <div className="relative min-w-[200px]">
+            <label className="sr-only">Select Organization:</label>
             <select
               value={selectedOrgId}
               onChange={(e) => setSelectedOrgId(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all cursor-pointer"
+              className="w-full appearance-none bg-white hover:bg-slate-50 border border-slate-200 rounded-full pl-4 pr-9 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600 transition-colors shadow-2xs cursor-pointer"
             >
+              <option value="ALL">All Organizations</option>
               {organizations.map((org) => (
                 <option key={org.id} value={org.id}>
-                  {org.name} {org.verifiedStatus === 'VERIFIED' ? '✓ (Verified)' : ''}
+                  {org.name}
                 </option>
               ))}
             </select>
+            <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
+              ▾
+            </span>
+          </div>
+
+          {/* Search campaigns... */}
+          <div className="relative flex-1">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Search campaigns..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full bg-white border border-slate-200 rounded-full pl-9 pr-4 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600 transition-colors shadow-2xs"
+            />
           </div>
         </div>
 
-        {/* Active Organization Context Summary */}
-        {selectedOrg && (
-          <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center space-x-3.5">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={selectedOrg.logo}
-                alt={selectedOrg.name}
-                className="w-12 h-12 rounded-xl object-cover border border-slate-200 bg-white shadow-sm flex-shrink-0"
-              />
-              <div>
-                <div className="flex items-center space-x-2">
-                  <h2 className="text-sm font-bold text-slate-900">
-                    {selectedOrg.name}
-                  </h2>
-                  {selectedOrg.verifiedStatus === 'VERIFIED' && (
-                    <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                      <ShieldCheck className="w-3 h-3 text-emerald-600" />
-                      <span>{selectedOrg.verificationBadgeLabel}</span>
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-slate-500 mt-0.5 line-clamp-1 max-w-xl">
-                  {selectedOrg.mission}
-                </p>
-              </div>
-            </div>
-
-            <Link
-              href={`/org/${selectedOrg.slug}`}
-              className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 inline-flex items-center space-x-1 whitespace-nowrap self-start sm:self-auto"
-            >
-              <span>View Club Profile</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        )}
-      </div>
-
-      {/* Search and Filters */}
-      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder={`Search ${selectedOrg?.name || 'organization'} campaigns...`}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all"
-          />
-        </div>
-
-        <div className="flex items-center space-x-1.5 bg-white p-1 rounded-xl border border-slate-200 self-start sm:self-auto">
-          {(['ALL', 'ACTIVE', 'COMPLETED', 'PAUSED'] as const).map((status) => (
-            <button
-              key={status}
-              onClick={() => setStatusFilter(status)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                statusFilter === status
-                  ? 'bg-slate-900 text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-              }`}
-            >
-              {status === 'ALL' ? 'All Statuses' : status.charAt(0) + status.slice(1).toLowerCase()}
-            </button>
-          ))}
+        {/* Right: Status Tabs: All, Active, Ended */}
+        <div className="flex items-center gap-1.5 self-start sm:self-auto">
+          {(['ALL', 'ACTIVE', 'COMPLETED'] as const).map((status) => {
+            const isSelected = statusFilter === status;
+            const label = status === 'ALL' ? 'All' : status === 'ACTIVE' ? 'Active' : 'Ended';
+            return (
+              <button
+                key={status}
+                onClick={() => setStatusFilter(status)}
+                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                  isSelected
+                    ? 'bg-emerald-950 text-white shadow-2xs'
+                    : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Campaign Cards Grid */}
+      {/* Campaign Cards Grid (3 across matching Mockup Screen 6) */}
       {filteredCampaigns.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredCampaigns.map((camp) => {
@@ -297,87 +261,72 @@ export default function FundraisingPage() {
             return (
               <div
                 key={camp.id}
-                className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-subtle hover:shadow-md transition-shadow flex flex-col"
+                className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-2xs hover:shadow-md transition-all flex flex-col justify-between group"
               >
-                {/* Campaign Image */}
-                <div className="relative h-44 bg-slate-100 overflow-hidden">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={
-                      camp.bankInfo?.qrisImageUrl ||
-                      'https://images.unsplash.com/photo-1556742049-0a67c5574f73?w=600&fit=crop'
-                    }
-                    alt={camp.title}
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute top-3 right-3">
-                    <span
-                      className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border shadow-sm ${
-                        camp.status === 'ACTIVE'
-                          ? 'bg-emerald-500 text-white border-emerald-600'
-                          : camp.status === 'COMPLETED'
-                          ? 'bg-blue-600 text-white border-blue-700'
-                          : 'bg-amber-500 text-white border-amber-600'
-                      }`}
-                    >
-                      {camp.status}
-                    </span>
+                <div>
+                  {/* Campaign Image */}
+                  <div className="relative aspect-[16/10] w-full bg-slate-100 overflow-hidden">
+                    { }
+                    <MediaImage
+                      src={getCampaignCoverImage(camp)}
+                      alt={camp.title}
+                      className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
+                    />
                   </div>
-                  <div className="absolute bottom-3 left-3">
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-900/80 backdrop-blur-sm text-white">
-                      {camp.category}
-                    </span>
+
+                  {/* Campaign Body */}
+                  <div className="p-4 space-y-3">
+                    {/* Header row: Org logo + Title + Org name + Active badge */}
+                    <div className="flex items-start gap-2.5">
+                      { }
+                      <MediaImage
+                        src={camp.organizationLogo || selectedOrg?.logo}
+                        alt=""
+                        className="w-8 h-8 rounded-lg object-cover border border-slate-200 shrink-0 mt-0.5"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-1">
+                          <h3 className="text-sm font-bold text-slate-900 group-hover:text-emerald-950 truncate">
+                            {camp.title}
+                          </h3>
+                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full shrink-0">
+                            {camp.status === 'ACTIVE' ? 'Active' : camp.status}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500 font-medium truncate mt-0.5">
+                          {camp.organizationName}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Financial Progress Bar */}
+                    <div className="space-y-1.5 pt-1">
+                      <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                        <div
+                          className="bg-emerald-600 h-2 rounded-full transition-all duration-500"
+                          style={{ width: `${percent}%` }}
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
+                        <span>Rp {camp.currentAmount.toLocaleString('id-ID')}</span>
+                        <span className="text-slate-400 font-normal">/ Rp {camp.targetAmount.toLocaleString('id-ID')}</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                {/* Campaign Body */}
-                <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-900 line-clamp-2 leading-snug">
-                      {camp.title}
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-2 line-clamp-2 leading-relaxed">
-                      {camp.description}
-                    </p>
-                  </div>
+                {/* Bottom row: Ends in X days + View Details → */}
+                <div className="p-4 pt-1 flex items-center justify-between border-t border-slate-100 text-xs">
+                  <span className="text-slate-500 font-medium">
+                    ⏰ Deadline: {camp.deadline}
+                  </span>
 
-                  {/* Financial Progress Metrics */}
-                  <div className="space-y-2 pt-3 border-t border-slate-100">
-                    <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                      <div
-                        className="bg-emerald-600 h-2 rounded-full transition-all duration-500"
-                        style={{ width: `${percent}%` }}
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between text-xs">
-                      <div>
-                        <span className="text-[10px] text-slate-500 block">Raised</span>
-                        <span className="font-bold text-emerald-700">
-                          Rp {camp.currentAmount.toLocaleString()}
-                        </span>
-                      </div>
-                      <div className="text-right">
-                        <span className="text-[10px] text-slate-500 block">Goal</span>
-                        <span className="font-bold text-slate-900">
-                          Rp {camp.targetAmount.toLocaleString()}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
-                      <span>{camp.donorCount} verified donors</span>
-                      <span>Deadline: {camp.deadline}</span>
-                    </div>
-                  </div>
-
-                  {/* CTA Link */}
                   <Link
                     href={`/fundraising/${camp.id}`}
-                    className="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition-colors flex items-center justify-center space-x-1.5 shadow-sm"
+                    className="py-1.5 px-4 rounded-full border border-slate-200 hover:border-emerald-700 hover:text-emerald-950 hover:bg-emerald-50/40 text-xs font-semibold text-slate-700 transition-colors"
                   >
-                    <span>Inspect & Donate</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    View Details →
                   </Link>
                 </div>
               </div>
@@ -392,31 +341,35 @@ export default function FundraisingPage() {
           </div>
           <div>
             <h3 className="text-sm font-bold text-slate-900">
-              No Campaigns Found for {selectedOrg?.name}
+              No Campaigns Found
             </h3>
             <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
               {searchQuery
                 ? `No campaigns matched the query "${searchQuery}". Try adjusting your keywords or clearing the filter.`
-                : `${selectedOrg?.name} does not currently have any active fundraising drives under this filter.`}
+                : `No active fundraising drives match your current organization or status filter.`}
             </p>
           </div>
 
           <div className="flex items-center justify-center gap-3 pt-2">
-            {searchQuery && (
+            {(searchQuery || selectedOrgId !== 'ALL' || statusFilter !== 'ALL') && (
               <button
-                onClick={() => setSearchQuery('')}
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedOrgId('ALL');
+                  setStatusFilter('ALL');
+                }}
                 className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-semibold transition-colors"
               >
-                Clear Search
+                Reset Filters
               </button>
             )}
             {canManageSelectedOrg && (
               <button
                 onClick={() => setCreateModalOpen(true)}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition-colors flex items-center space-x-1.5"
+                className="px-4 py-2 bg-emerald-950 hover:bg-emerald-900 text-white rounded-xl text-xs font-semibold transition-colors flex items-center space-x-1.5"
               >
                 <PlusCircle className="w-4 h-4" />
-                <span>Launch New Campaign</span>
+                <span>Create campaign</span>
               </button>
             )}
           </div>
@@ -455,7 +408,7 @@ export default function FundraisingPage() {
                   placeholder="e.g. Funding Student Autonomous Rover for RoboCup 2026"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-emerald-500"
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-brand-600"
                 />
               </div>
 
@@ -467,7 +420,7 @@ export default function FundraisingPage() {
                   <select
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-emerald-500"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-brand-600"
                   >
                     <option value="STEM & Robotics">STEM & Robotics</option>
                     <option value="Social Impact">Social Impact & Ecology</option>
@@ -487,7 +440,7 @@ export default function FundraisingPage() {
                     required
                     value={newTarget}
                     onChange={(e) => setNewTarget(Number(e.target.value))}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-emerald-500"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-brand-600"
                   />
                 </div>
               </div>
@@ -501,7 +454,7 @@ export default function FundraisingPage() {
                   required
                   value={newDeadline}
                   onChange={(e) => setNewDeadline(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-emerald-500"
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-brand-600"
                 />
               </div>
 
@@ -515,7 +468,7 @@ export default function FundraisingPage() {
                   placeholder="Detail what equipment or materials will be purchased with donor contributions..."
                   value={newDescription}
                   onChange={(e) => setNewDescription(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-emerald-500"
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-brand-600"
                 />
               </div>
 

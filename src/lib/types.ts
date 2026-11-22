@@ -1,3 +1,5 @@
+import type { EventCategory } from './event-categories';
+
 export type Role =
   | 'PLATFORM_ADMIN'
   | 'INSTITUTION_ADMIN'
@@ -46,6 +48,7 @@ export interface Persona {
   skills?: string[];
   socialLinks?: PersonaSocialLinks;
   eventPreferences?: string[];
+  emailNotifications?: boolean;
   fieldVisibility?: Partial<PersonaFieldVisibility>;
 }
 
@@ -118,15 +121,7 @@ export interface Organization {
   openRecruitment?: boolean;
 }
 
-export type EventCategory =
-  | 'COMPETITION'
-  | 'CONCERT'
-  | 'ACADEMIC'
-  | 'SPORTS'
-  | 'VOLUNTEER'
-  | 'WORKSHOP'
-  | 'COMMUNITY'
-  | 'RECRUITMENT';
+export type { EventCategory } from './event-categories';
 
 export interface EventItem {
   id: string;
@@ -145,11 +140,13 @@ export interface EventItem {
   isOnline: boolean;
   onlineLink?: string;
   registrationDeadline: string;
+  registrationRoles?: Extract<EventParticipationRole, 'Participant' | 'Competitor' | 'Volunteer'>[];
   fee: number; // 0 = free
   maxParticipants: number;
   registeredCount: number;
   registeredUserIds: string[];
   tags: string[];
+  views?: number;
   journalId?: string;
   promoterInvitations?: PromoterInvitation[];
 }
@@ -225,6 +222,8 @@ export interface DonationRecord {
   receiptUrl?: string;
   referenceCode: string;
   createdAt: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
   isAnonymous?: boolean;
   message?: string;
 }
@@ -301,6 +300,7 @@ export interface EventJournal {
   organizationId: string;
   title: string;
   summary: string;
+  tags?: string[];
   content: string;
   coverUrl: string;
   galleryUrls: string[];
@@ -444,6 +444,8 @@ export interface PostItem {
   organizationId?: string;
   isVerifiedOrg: boolean;
   content: string;
+  audience?: 'CAMPUS' | 'CONNECTIONS' | 'MEMBERS';
+  tags?: string[];
   mediaUrls?: string[];
   type: PostType;
   eventId?: string;
@@ -455,6 +457,7 @@ export interface PostItem {
   userReaction?: ReactionType | string;
   commentsCount: number;
   sharesCount: number;
+  views?: number;
   isBookmarked?: boolean;
   createdAt: string;
   updatedAt?: string;
@@ -471,4 +474,37 @@ export interface MessageItem {
   content: string;
   timestamp: string;
   isCollaboration?: boolean;
+}
+
+
+export type ConnectionStatus = 'CONNECTED' | 'PENDING' | 'REJECTED';
+
+export interface DirectMessage {
+  id: string;
+  senderId: string;
+  recipientId: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface UserConnection {
+  id: string;
+  userId: string;
+  targetUserId: string;
+  status: ConnectionStatus;
+  createdAt: string;
+}
+
+export interface OrganizationFollow {
+  id: string;
+  userId: string;
+  organizationId: string;
+  createdAt: string;
+}
+
+export interface UserFollow {
+  id: string;
+  userId: string;
+  targetUserId: string;
+  createdAt: string;
 }

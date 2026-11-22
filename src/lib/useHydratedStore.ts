@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useSyncExternalStore } from 'react';
 import { useOrganiceStore, OrganiceStore } from './store';
 
 /**
@@ -26,24 +26,19 @@ export function useHydratedStore<T>(
   fallback?: T
 ): T | undefined {
   const storeValue = useOrganiceStore(selector);
-  const [isHydrated, setIsHydrated] = useState(false);
-
-  useEffect(() => {
-    setIsHydrated(true);
-  }, []);
+  const isHydrated = useIsHydrated();
 
   return isHydrated ? storeValue : fallback;
 }
 
 /**
- * Returns true once the component has mounted in the browser and rehydrated from localStorage.
+ * Returns true after React hydrates in the browser. Persisted store readiness is
+ * tracked separately by the store's _hasHydrated flag.
  */
 export function useIsHydrated(): boolean {
-  const [isHydrated, setIsHydrated] = useState(false);
-
-  useEffect(() => {
-    setIsHydrated(true);
-  }, []);
-
-  return isHydrated;
+  return useSyncExternalStore(subscribeHydration, clientSnapshot, serverSnapshot);
 }
+
+const subscribeHydration = () => () => {};
+const clientSnapshot = () => true;
+const serverSnapshot = () => false;

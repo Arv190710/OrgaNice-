@@ -1,0 +1,6 @@
+interface:
+  display_name: "Astra Gemini Orchestrator"
+  short_description: "Astra coordinates Gemini Flash workers and review"
+  default_prompt: "Use $astra-gemini-orchestrator to coordinate bounded Gemini 3.8 Flash work with Astra planning and independent review."
+policy:
+  allow_implicit_invocation: true

@@ -1,5 +1,7 @@
 'use client';
 
+import { MediaImage } from '@/components/ui/MediaImage';
+
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useOrganiceStore } from '@/lib/store';
@@ -114,8 +116,8 @@ export default function VerificationCenterPage() {
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-subtle space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center space-x-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            { }
+            <MediaImage
               src={currentOrg.logo}
               alt={currentOrg.name}
               className="w-12 h-12 rounded-xl object-cover border border-slate-200"

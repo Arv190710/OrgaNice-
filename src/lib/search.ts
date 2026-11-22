@@ -11,7 +11,7 @@ import {
   EventJournal,
   CampaignItem,
 } from './types';
-import { normalizeTag } from './tags';
+import { normalizeTag, extractHashtags } from './tags';
 
 export type SearchEntityType =
   | 'Event'
@@ -41,6 +41,7 @@ export interface GlobalSearchSuggestions {
   posts: PostItem[];
   journals: EventJournal[];
   campaigns: CampaignItem[];
+  tags?: string[];
 }
 
 export interface SearchPageOptions {
@@ -69,6 +70,32 @@ export interface SearchDataPool {
   posts: PostItem[];
   journals: EventJournal[];
   campaigns?: CampaignItem[];
+  customTags?: string[];
+}
+
+/** Only public fields and public posts can contribute discoverable topic names. */
+function buildTopicIndex(pool: SearchDataPool) {
+  const index = new Map<string, string[]>();
+  const put = (kind: SearchEntityType, id: string, values: string[]) => {
+    index.set(`${kind}:${id}`, Array.from(new Set(values.map(normalizeTag).filter(Boolean))));
+  };
+  for (const event of pool.events || []) put('Event', event.id, [...(event.tags || []), event.category]);
+  const publicPosts = (pool.posts || []).filter(post => !post.audience || post.audience === 'CAMPUS');
+  for (const post of publicPosts) put('Post', post.id, [...(post.tags || []), ...extractHashtags(post.content || '')]);
+  for (const org of pool.organizations || []) put('Organization', org.id, [org.category,
+    ...(pool.events || []).filter(event => event.organizerId === org.id).flatMap(event => index.get(`Event:${event.id}`) || []),
+    ...publicPosts.filter(post => post.organizationId === org.id || (post.authorType === 'ORGANIZATION' && post.authorId === org.id)).flatMap(post => index.get(`Post:${post.id}`) || []),
+  ]);
+  for (const person of pool.personas || []) {
+    if (isPersonaPrivate(person)) continue;
+    put('People', person.id, [
+      ...((person.fieldVisibility?.skills ?? 'PUBLIC') === 'PUBLIC' ? person.skills || [] : []),
+      ...((person.fieldVisibility?.eventPreferences ?? 'PUBLIC') === 'PUBLIC' ? person.eventPreferences || [] : []),
+    ]);
+  }
+  for (const journal of pool.journals || []) if (journal.status === 'PUBLISHED') put('Journal', journal.id, [...(journal.tags || []), ...(index.get(`Event:${journal.eventId}`) || [])]);
+  for (const campaign of pool.campaigns || []) put('Fundraising', campaign.id, [campaign.category]);
+  return index;
 }
 
 /**
@@ -93,67 +120,123 @@ export function searchGlobal(
   query: string
 ): GlobalSearchSuggestions {
   if (!query || typeof query !== 'string' || !query.trim()) {
-    return { events: [], organizations: [], people: [], posts: [], journals: [], campaigns: [] };
+    return { events: [], organizations: [], people: [], posts: [], journals: [], campaigns: [], tags: [] };
   }
 
-  const q = query.trim().toLowerCase();
+  const rawTrimmed = query.trim();
+  const q = rawTrimmed.replace(/^#+/, '').trim().toLowerCase();
+  const rawLower = rawTrimmed.toLowerCase();
+  const normTag = rawTrimmed.length <= 120 ? normalizeTag(rawTrimmed) : '';
+  const topicIndex = buildTopicIndex(pool);
+
+  const matchesTagString = (tagValue: string): boolean => {
+    if (!tagValue) return false;
+    const lower = tagValue.toLowerCase();
+    if (q && lower.includes(q)) return true;
+    if (lower.includes(rawLower)) return true;
+    if (normTag && normalizeTag(tagValue).includes(normTag)) return true;
+    return false;
+  };
 
   const matchedEvents = (pool.events || []).filter((e) => {
     return (
-      (e.title && e.title.toLowerCase().includes(q)) ||
-      (e.category && e.category.toLowerCase().includes(q)) ||
-      ((e as any).subCategory && (e as any).subCategory.toLowerCase().includes(q)) ||
-      (e.description && e.description.toLowerCase().includes(q)) ||
-      (e.organizerName && e.organizerName.toLowerCase().includes(q)) ||
-      (e.tags && e.tags.some((t) => t.toLowerCase().includes(q)))
+      (q && e.title && e.title.toLowerCase().includes(q)) ||
+      (q && e.category && e.category.toLowerCase().includes(q)) ||
+      (q && (e as any).subCategory && (e as any).subCategory.toLowerCase().includes(q)) ||
+      (q && e.description && e.description.toLowerCase().includes(q)) ||
+      (q && e.organizerName && e.organizerName.toLowerCase().includes(q)) ||
+      (e.tags && e.tags.some((t) => matchesTagString(t)))
     );
   });
 
   const matchedOrgs = (pool.organizations || []).filter((o) => {
     return (
-      (o.name && o.name.toLowerCase().includes(q)) ||
-      (o.category && o.category.toLowerCase().includes(q)) ||
-      (o.mission && o.mission.toLowerCase().includes(q)) ||
-      (o.description && o.description.toLowerCase().includes(q)) ||
-      (o.institutionAffiliation && o.institutionAffiliation.toLowerCase().includes(q))
+      (topicIndex.get(`Organization:${o.id}`) || []).some(matchesTagString) ||
+      (q && o.name && o.name.toLowerCase().includes(q)) ||
+      (q && o.category && o.category.toLowerCase().includes(q)) ||
+      (normTag && o.category && normalizeTag(o.category).includes(normTag)) ||
+      (q && o.mission && o.mission.toLowerCase().includes(q)) ||
+      (q && o.description && o.description.toLowerCase().includes(q)) ||
+      (q && o.institutionAffiliation && o.institutionAffiliation.toLowerCase().includes(q))
     );
   });
 
   const matchedPeople = (pool.personas || []).filter((p) => {
     if (isPersonaPrivate(p)) return false;
+    const canSearchInst = (p.fieldVisibility?.institutionAffiliation ?? 'PUBLIC') === 'PUBLIC';
+    const canSearchSkills = (p.fieldVisibility?.skills ?? 'PUBLIC') === 'PUBLIC';
+    const canSearchPrefs = (p.fieldVisibility?.eventPreferences ?? 'PUBLIC') === 'PUBLIC';
     return (
-      (p.name && p.name.toLowerCase().includes(q)) ||
-      (p.handle && p.handle.toLowerCase().includes(q)) ||
-      (p.roleTitle && p.roleTitle.toLowerCase().includes(q)) ||
-      (p.institutionAffiliation && p.institutionAffiliation.toLowerCase().includes(q)) ||
-      (p.skills && p.skills.some((s) => s.toLowerCase().includes(q)))
+      (q && p.name && p.name.toLowerCase().includes(q)) ||
+      (q && p.handle && p.handle.toLowerCase().includes(q)) ||
+      (q && p.roleTitle && p.roleTitle.toLowerCase().includes(q)) ||
+      (q && canSearchInst && p.institutionAffiliation && p.institutionAffiliation.toLowerCase().includes(q)) ||
+      (canSearchSkills && p.skills && p.skills.some((s) => matchesTagString(s))) ||
+      (canSearchPrefs && p.eventPreferences && p.eventPreferences.some((pref) => matchesTagString(pref)))
     );
   });
 
   const matchedPosts = (pool.posts || []).filter((p) => {
+    if (p.audience && p.audience !== 'CAMPUS') return false;
+    const hashtags = p.content ? extractHashtags(p.content) : [];
     return (
-      (p.content && p.content.toLowerCase().includes(q)) ||
-      (p.authorName && p.authorName.toLowerCase().includes(q)) ||
-      (p.authorHandle && p.authorHandle.toLowerCase().includes(q))
+      (q && p.content && p.content.toLowerCase().includes(q)) ||
+      (q && p.authorName && p.authorName.toLowerCase().includes(q)) ||
+      (q && p.authorHandle && p.authorHandle.toLowerCase().includes(q)) ||
+      (p.tags && p.tags.some((t) => matchesTagString(t))) ||
+      hashtags.some((h) => matchesTagString(h))
     );
   });
 
   const matchedJournals = (pool.journals || []).filter((j) => {
+    if (j.status !== 'PUBLISHED') return false;
     return (
-      (j.title && j.title.toLowerCase().includes(q)) ||
-      (j.summary && j.summary.toLowerCase().includes(q)) ||
-      ((j as any).content && (j as any).content.toLowerCase().includes(q))
+      (topicIndex.get(`Journal:${j.id}`) || []).some(matchesTagString) ||
+      (q && j.title && j.title.toLowerCase().includes(q)) ||
+      (q && j.summary && j.summary.toLowerCase().includes(q)) ||
+      (q && (j as any).content && (j as any).content.toLowerCase().includes(q))
     );
   });
 
   const matchedCampaigns = (pool.campaigns || []).filter((c) => {
     return (
-      (c.title && c.title.toLowerCase().includes(q)) ||
-      (c.description && c.description.toLowerCase().includes(q)) ||
-      (c.category && c.category.toLowerCase().includes(q)) ||
-      (c.organizationName && c.organizationName.toLowerCase().includes(q))
+      (q && c.title && c.title.toLowerCase().includes(q)) ||
+      (q && c.description && c.description.toLowerCase().includes(q)) ||
+      (q && c.category && c.category.toLowerCase().includes(q)) ||
+      (normTag && c.category && normalizeTag(c.category).includes(normTag)) ||
+      (q && c.organizationName && c.organizationName.toLowerCase().includes(q))
     );
   });
+
+  // Collect matching canonical tags across events, posts, customTags, and skills
+  const tagPool = new Set<string>();
+  for (const tags of topicIndex.values()) for (const tag of tags) tagPool.add(tag);
+  (pool.customTags || []).forEach((t) => {
+    const n = normalizeTag(t);
+    if (n && Array.from(topicIndex.values()).some(tags => tags.includes(n))) tagPool.add(n);
+  });
+  (pool.events || []).forEach((e) => {
+    (e.tags || []).forEach((t) => {
+      const n = normalizeTag(t);
+      if (n) tagPool.add(n);
+    });
+  });
+  (pool.posts || []).forEach((p) => {
+    if (p.audience && p.audience !== 'CAMPUS') return;
+    (p.tags || []).forEach((t) => {
+      const n = normalizeTag(t);
+      if (n) tagPool.add(n);
+    });
+    if (p.content) {
+      extractHashtags(p.content).forEach((t) => {
+        const n = normalizeTag(t);
+        if (n) tagPool.add(n);
+      });
+    }
+  });
+  const matchedTags = normTag
+    ? Array.from(tagPool).filter((slug) => slug.includes(normTag) || (q && slug.includes(q)))
+    : [];
 
   return {
     events: matchedEvents,
@@ -162,6 +245,7 @@ export function searchGlobal(
     posts: matchedPosts,
     journals: matchedJournals,
     campaigns: matchedCampaigns,
+    tags: matchedTags,
   };
 }
 
@@ -186,8 +270,8 @@ export function searchPage(
   let eventsPool = pool.events || [];
   let orgsPool = pool.organizations || [];
   let peoplePool = (pool.personas || []).filter((p) => !isPersonaPrivate(p));
-  let postsPool = pool.posts || [];
-  let journalsPool = pool.journals || [];
+  let postsPool = (pool.posts || []).filter((post) => !post.audience || post.audience === 'CAMPUS');
+  let journalsPool = (pool.journals || []).filter((journal) => journal.status === 'PUBLISHED');
   let campaignsPool = pool.campaigns || [];
 
   if (query && query.trim()) {
@@ -197,16 +281,7 @@ export function searchPage(
     peoplePool = globalMatches.people;
     postsPool = globalMatches.posts;
     journalsPool = globalMatches.journals;
-
-    const q = query.trim().toLowerCase();
-    campaignsPool = (pool.campaigns || []).filter((c) => {
-      return (
-        (c.title && c.title.toLowerCase().includes(q)) ||
-        (c.description && c.description.toLowerCase().includes(q)) ||
-        (c.category && c.category.toLowerCase().includes(q)) ||
-        (c.organizationName && c.organizationName.toLowerCase().includes(q))
-      );
-    });
+    campaignsPool = globalMatches.campaigns;
   }
 
   let results: SearchResultItem[] = [];
@@ -269,12 +344,51 @@ export function searchPage(
     });
   }
 
-  // 4. Tag Filter
-  if (tagFilter && tagFilter.trim()) {
+  // 4. Tag Filter (cross-entity support for Events, Posts, Orgs, People, Journals, Fundraising)
+  if (tagFilter && tagFilter.trim() && tagFilter !== 'ALL') {
     const norm = normalizeTag(tagFilter);
+    const spaced = norm.replace(/-/g, ' ');
+    const topicIndex = buildTopicIndex(pool);
     results = results.filter((item) => {
-      if (item.entityType === 'Event' && item.tags) {
-        return item.tags.map(normalizeTag).includes(norm);
+      if (!norm) return true;
+      if ((topicIndex.get(`${item.entityType}:${item.id}`) || []).includes(norm)) return true;
+      if (item.entityType === 'Event') {
+        const tagMatches = Array.isArray(item.tags) && item.tags.some((t) => normalizeTag(t).includes(norm));
+        const catMatches = Boolean(item.category && normalizeTag(item.category).includes(norm));
+        return tagMatches || catMatches;
+      }
+      if (item.entityType === 'Post') {
+        const explicitMatch = Array.isArray(item.tags) && item.tags.some((t) => normalizeTag(t).includes(norm));
+        const hashtagMatch = Boolean(item.content && extractHashtags(item.content).some((h) => normalizeTag(h).includes(norm)));
+        const textMatch = Boolean(item.content && item.content.toLowerCase().includes(spaced));
+        return explicitMatch || hashtagMatch || textMatch;
+      }
+      if (item.entityType === 'Organization') {
+        return (
+          Boolean(item.category && normalizeTag(item.category).includes(norm)) ||
+          Boolean(item.mission && item.mission.toLowerCase().includes(spaced)) ||
+          Boolean(item.description && item.description.toLowerCase().includes(spaced))
+        );
+      }
+      if (item.entityType === 'People') {
+        const canSkills = (item.fieldVisibility?.skills ?? 'PUBLIC') === 'PUBLIC';
+        const canPrefs = (item.fieldVisibility?.eventPreferences ?? 'PUBLIC') === 'PUBLIC';
+        return (
+          (canSkills && Array.isArray(item.skills) && item.skills.some((s) => normalizeTag(s).includes(norm))) ||
+          (canPrefs && Array.isArray(item.eventPreferences) && item.eventPreferences.some((p) => normalizeTag(p).includes(norm)))
+        );
+      }
+      if (item.entityType === 'Journal') {
+        return (
+          Boolean(item.title && item.title.toLowerCase().includes(spaced)) ||
+          Boolean(item.summary && item.summary.toLowerCase().includes(spaced))
+        );
+      }
+      if (item.entityType === 'Fundraising') {
+        return (
+          Boolean(item.category && normalizeTag(item.category).includes(norm)) ||
+          Boolean(item.title && item.title.toLowerCase().includes(spaced))
+        );
       }
       return true;
     });

@@ -1,0 +1,61 @@
+'use server';
+
+import { redirect } from 'next/navigation';
+import { getServerAuthClient } from '@/lib/auth/server';
+import { getAppOrigin, isGoogleAuthEnabled, safeReturnPath } from '@/lib/auth/config';
+import { credentialsSchema } from '@/lib/auth/validation';
+
+export type AuthResult = { error?: string; message?: string };
+
+export async function authenticateAccount(input: unknown): Promise<AuthResult> {
+  const parsed = credentialsSchema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message || 'Check your account details.' };
+  const client = await getServerAuthClient();
+  if (!client) return { error: 'Live sign-in is not configured. Use the clearly labelled demo entry.' };
+  const { email, password, fullName, kind, next } = parsed.data;
+  let signedIn = false;
+  let awaitingConfirmation = false;
+  try {
+    if (kind === 'register') {
+      const origin = getAppOrigin();
+      if (!origin) return { error: 'The account confirmation address is not configured.' };
+      const { data, error } = await client.auth.signUp({ email, password, options: {
+        data: { full_name: fullName },
+        emailRedirectTo: `${origin}/auth/callback?next=/account`,
+      } });
+      if (error) return { error: 'Unable to create an account. Check your details or try signing in.' };
+      signedIn = Boolean(data.session);
+      awaitingConfirmation = !signedIn;
+    } else {
+      const { data, error } = await client.auth.signInWithPassword({ email, password });
+      if (error || !data.user) return { error: 'Unable to sign in. Check your email, password and account confirmation.' };
+      signedIn = true;
+    }
+  } catch { return { error: 'The sign-in service is unavailable. Please try again.' }; }
+  if (awaitingConfirmation) redirect('/login?notice=confirm-email');
+  if (signedIn) redirect(safeReturnPath(next));
+  return { error: 'Unable to establish your account session.' };
+}
+
+export async function startGoogleSignIn(): Promise<AuthResult> {
+  const client = await getServerAuthClient();
+  const origin = getAppOrigin();
+  if (!client || !origin || !isGoogleAuthEnabled()) return { error: 'Google sign-in is not configured.' };
+  let destination: string | undefined;
+  try {
+    const { data, error } = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${origin}/auth/callback?next=/account` } });
+    if (error || !data.url) return { error: 'Unable to start Google sign-in. Please try again.' };
+    destination = data.url;
+  } catch { return { error: 'The sign-in service is unavailable. Please try again.' }; }
+  redirect(destination);
+}
+
+export async function signOutAccount(): Promise<AuthResult> {
+  const client = await getServerAuthClient();
+  if (!client) return { error: 'Live authentication is not configured.' };
+  try {
+    const { error } = await client.auth.signOut({ scope: 'local' });
+    if (error) return { error: 'Unable to sign out. Please try again.' };
+  } catch { return { error: 'The sign-in service is unavailable. Please try again.' }; }
+  redirect('/login');
+}

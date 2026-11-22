@@ -1,19 +1,18 @@
-// Supabase client helper with graceful fallback to interactive mock store
+import { getDataMode, getPublicSupabaseConfig } from './auth/config';
 
 export const isLiveSupabaseConfigured = (): boolean => {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL &&
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  );
+  return Boolean(getPublicSupabaseConfig());
 };
 
 export const getSupabaseConfigStatus = () => {
   const isConfigured = isLiveSupabaseConfigured();
   return {
     isConfigured,
-    mode: isConfigured ? 'LIVE_DATABASE' : 'INTERACTIVE_DEMO_STORE',
-    message: isConfigured
-      ? 'Connected to live PostgreSQL database'
-      : 'Running on high-fidelity interactive local data store with active persona RBAC',
+    mode: getDataMode() === 'live' ? 'LIVE_ACCOUNT_SERVICE' : 'INTERACTIVE_DEMO_STORE',
+    message: getDataMode() === 'demo'
+      ? 'Interactive demo: sample data and changes are stored in this browser.'
+      : isConfigured
+        ? 'Live account service configured. Community workspace integration is incomplete.'
+        : 'Live account service unavailable: valid public database settings are required.',
   };
 };

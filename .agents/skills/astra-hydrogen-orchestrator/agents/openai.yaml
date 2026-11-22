@@ -1,0 +1,4 @@
+interface:
+  display_name: "Astra / Gemini 4 Hydrogen"
+  short_description: "Astra coordination with Gemini 4 Hydrogen agents"
+  default_prompt: "Use $astra-hydrogen-orchestrator to coordinate this task with Astra and Gemini 4 Hydrogen sub-agents."

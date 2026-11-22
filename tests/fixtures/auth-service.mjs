@@ -1,0 +1,358 @@
+import {handleCommunity,resetCommunity} from './community-service.mjs';
+import { createServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
+
+// Protocol fixture only: real SQL authorization is tested independently in
+// PGlite. This process is never part of the application or deployment bundle.
+const id = '80000000-0000-4000-8000-000000000001';
+const sessions = new Map();
+const organizations = [];
+const memberships = [];
+const events = [];
+const registrations = [];
+const journals = [];
+const reviews = [];
+const membershipAudit = [];
+const connections = [], personFollows = [], organizationFollows = [];
+let membershipAuditId = 0;
+const authRevoked = new Set();
+const user = { id, aud:'authenticated', role:'authenticated', email:'account@example.test', email_confirmed_at:'2026-01-01T00:00:00Z', created_at:'2026-01-01T00:00:00Z', app_metadata:{provider:'email'}, user_metadata:{full_name:'Real Account Fixture',role:'PLATFORM_ADMIN'}, identities:[] };
+const profile = { id, email:user.email, full_name:'Real Account Fixture', handle:'account-fixture', role:'GENERAL_USER', avatar_url:null, cover_photo_url:null, bio:null, institution_affiliation:null, academic_year:null, skills:[], social_links:{}, event_preferences:[], is_institution_verified:false, is_discoverable:true, field_visibility:{email:'PRIVATE'}, created_at:user.created_at, updated_at:user.created_at };
+const otherUser = { ...user, id:'80000000-0000-4000-8000-000000000002', email:'other@example.test', user_metadata:{full_name:'Other Account Fixture',role:'PLATFORM_ADMIN'} };
+const profiles = new Map();
+function resetProfiles(){profiles.clear();for(const account of [user,otherUser])profiles.set(account.id,{...profile,id:account.id,email:account.email,full_name:account.user_metadata.full_name,handle:account.id===id?'account-fixture':'other-fixture',role_title:'',email_notifications:true,profile_revision:1,skills:[],event_preferences:[],social_links:{},field_visibility:{email:'PRIVATE'}});}
+resetProfiles();
+function json(response,status,data){ response.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});response.end(JSON.stringify(data)); }
+async function body(request){ let result='';for await(const chunk of request){result+=chunk;if(result.length>70000)throw new Error('Too large');}return result?JSON.parse(result):{}; }
+const server = createServer(async(request,response)=>{
+  try {
+    const url=new URL(request.url,'http://127.0.0.1:54329');
+    const token=request.headers.authorization?.replace(/^Bearer /,'');
+    if(url.pathname==='/health')return json(response,200,{fixture:true});
+    if(url.pathname==='/__test/revoke'&&request.method==='POST'){sessions.clear();return json(response,200,{revoked:true});}
+    // Model Auth revocation while the old JWT still works at PostgREST.
+    if(url.pathname==='/__test/revoke-auth-only'&&request.method==='POST'){for(const key of sessions.keys())authRevoked.add(key);return json(response,200,{revoked:true});}
+    if(url.pathname==='/__test/finish-event'&&request.method==='POST'){const input=await body(request);const event=events.find(event=>event.id===input.id);if(!event)return json(response,404,{});event.event_date='2000-01-01';return json(response,200,{finished:true});}
+    if(url.pathname==='/__test/reset-organizations'&&request.method==='POST'){resetCommunity();organizations.length=0;memberships.length=0;events.length=0;registrations.length=0;journals.length=0;reviews.length=0;membershipAudit.length=0;connections.length=0;personFollows.length=0;organizationFollows.length=0;membershipAuditId=0;authRevoked.clear();resetProfiles();return json(response,200,{reset:true});}
+    if(url.pathname==='/auth/v1/token'&&request.method==='POST'){
+      const input=await body(request);
+      const account=[user,otherUser].find(candidate=>candidate.email===input.email);
+      if(url.searchParams.get('grant_type')!=='password'||!account||input.password!=='fixture-password')return json(response,400,{code:'invalid_credentials',msg:'Invalid login credentials'});
+      const exp=Math.floor(Date.now()/1000)+3600;
+      const access_token=`eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify({sub:account.id,role:'authenticated',exp,session_id:randomUUID()})).toString('base64url')}.local-test-signature`;
+      sessions.set(access_token,account);
+      return json(response,200,{access_token,refresh_token:randomUUID(),expires_in:3600,expires_at:exp,token_type:'bearer',user:account});
+    }
+    if(url.pathname==='/auth/v1/signup'&&request.method==='POST'){await body(request);return json(response,200,user);}
+    const account=sessions.get(token);
+    const connected=key=>connections.some(row=>row.status==='CONNECTED'&&((row.user_id===account?.id&&row.target_user_id===key)||(row.target_user_id===account?.id&&row.user_id===key)));
+    const visibleProfile=key=>{
+      const row=profiles.get(key);if(!row||(!row.is_discoverable&&account?.id!==key&&!connected(key)))return null;
+      const fieldVisible=(field,fallback='PUBLIC')=>account?.id===key||(row.field_visibility?.[field]||fallback)==='PUBLIC'||((row.field_visibility?.[field]||fallback)==='CONNECTIONS_ONLY'&&connected(key));
+      return {id:row.id,fullName:row.full_name,handle:row.handle,headline:row.role_title,bio:row.bio||'',avatarUrl:row.avatar_url,coverPhotoUrl:row.cover_photo_url,isInstitutionVerified:row.is_institution_verified,
+        institutionAffiliation:fieldVisible('institutionAffiliation')?row.institution_affiliation:null,academicYear:fieldVisible('academicYear')?row.academic_year:null,email:fieldVisible('email','PRIVATE')?row.email:null,
+        skills:fieldVisible('skills')?row.skills:[],eventPreferences:fieldVisible('eventPreferences')?row.event_preferences:[],socialLinks:fieldVisible('socialLinks')?row.social_links:{},canEdit:account?.id===key,isPublic:row.is_discoverable};
+    };
+    if(url.pathname==='/rest/v1/rpc/visible_profile'){const input=await body(request);return json(response,200,visibleProfile(input.profile_key));}
+    const membershipFor=orgId=>memberships.find(membership=>membership.organization_id===orgId&&membership.user_id===account?.id&&membership.status==='ACTIVE');
+    const visible=event=>{const org=organizations.find(org=>org.id===event.organization_id);return Boolean(org&&(org.is_public||org.verified_status==='VERIFIED'||membershipFor(org.id)));};
+    const canManage=event=>event&&['ORG_OWNER','ORG_ADMIN','EVENT_MANAGER'].includes(membershipFor(event.organization_id)?.role);
+    const lifecycleEventProjection=(event,full=false)=>{
+      const {cancelled_by,online_link,...publicEvent}=event;
+      const org=organizations.find(org=>org.id===event.organization_id);
+      const own=registrations.find(row=>row.event_id===event.id&&row.user_id===account?.id);
+      return {...publicEvent,revision:event.revision||1,cancelled_at:event.cancelled_at||null,cancellation_reason:event.cancellation_reason||null,
+        organization_name:org.name,organization_slug:org.slug,organizer_verified:org.verified_status==='VERIFIED',is_public:org.is_public||org.verified_status==='VERIFIED',
+        description:full?event.description:event.description.slice(0,300),
+        registered_count:registrations.filter(row=>row.event_id===event.id&&!['WITHDRAWN','CANCELLED'].includes(row.status)).length,
+        viewer_role:own?.role||null,viewer_status:own?.status||null,can_manage:Boolean(canManage(event)),journal_id:journals.some(journal=>journal.id===event.journal_id&&journal.status==='PUBLISHED')?event.journal_id:null};
+    };
+    const canManageOrg=orgId=>['ORG_OWNER','ORG_ADMIN'].includes(membershipFor(orgId)?.role);
+    const orgVisible=org=>org&&(org.is_public||org.verified_status==='VERIFIED'||membershipFor(org.id));
+    if(await handleCommunity({url,request,response,account,organizations,events,registrations,profiles,membershipFor,orgVisible,connected,visibleProfile,json,body,organizationFollows,personFollows}))return;
+    if(url.pathname==='/__test/seed-profile-participation'&&request.method==='POST'){
+      const publicOrg={id:randomUUID(),name:'Timeline Public Club',slug:'timeline-public-club',category:'Campus',is_public:true,verified_status:'NOT_VERIFIED',created_by:otherUser.id,revision:1,open_recruitment:false};
+      const privateOrg={...publicOrg,id:randomUUID(),name:'Hidden Timeline Organization Marker',slug:'timeline-private-club',is_public:false};organizations.push(publicOrg,privateOrg);
+      for(const org of [publicOrg,privateOrg])memberships.push({id:randomUUID(),organization_id:org.id,user_id:otherUser.id,role:'ORG_OWNER',status:'ACTIVE',revision:1,joined_at:new Date().toISOString()});
+      const statuses=['UPCOMING','ONGOING','COMPLETED','WITHDRAWN','CANCELLED','UPCOMING','COMPLETED','WITHDRAWN'],roles=['PARTICIPANT','VOLUNTEER','COMPETITOR','PARTICIPANT','PARTICIPANT','JUDGE','COMMITTEE_MEMBER','PROMOTER'];
+      for(let index=0;index<18;index++){
+        const event={id:`82000000-0000-4000-8000-${String(index+1).padStart(12,'0')}`,organization_id:index>=5&&index<=7?privateOrg.id:publicOrg.id,title:index===2?'T'.repeat(150):`Profile timeline event ${index+1}`,slug:`profile-timeline-${index+1}`,category:'WORKSHOP',description:'A recorded profile event',event_date:'2099-01-02',event_time:'09:00',location:'Campus',registration_deadline:'2099-01-01T12:00:00Z',fee:0,max_participants:100,registration_roles:['PARTICIPANT'],is_online:false};events.push(event);
+        registrations.push({id:randomUUID(),event_id:event.id,user_id:id,role:roles[index]||'EVENT_ORGANIZER',status:statuses[index]||'UPCOMING',registered_at:null,completed_at:[2,6].includes(index)?'2026-02-01T12:00:00.000Z':null,completed_by:[2,6].includes(index)?otherUser.id:null});
+      }
+      return json(response,200,{seeded:18});
+    }
+    if(url.pathname==='/rest/v1/rpc/visible_profile_participation'){
+      const input=await body(request),row=profiles.get(input.profile_key),own=account?.id===input.profile_key,sharing=row?.field_visibility?.registeredEvents||'CONNECTIONS_ONLY';
+      if(!visibleProfile(input.profile_key)||!(own||sharing==='PUBLIC'||(sharing==='CONNECTIONS_ONLY'&&connected(input.profile_key))))return json(response,200,null);
+      const finite=value=>value&&Number.isFinite(Date.parse(value))?value:null;
+      const entries=registrations.filter(registration=>registration.user_id===input.profile_key).map(registration=>({registration,event:events.find(event=>event.id===registration.event_id),date:finite(registration.registered_at)})).filter(({event,registration,date})=>event&&(!input.status_filter||input.status_filter==='ALL'||registration.status===input.status_filter)&&(own||(['UPCOMING','ONGOING','COMPLETED'].includes(registration.status)&&visible(event)))&&(!input.before_event||(input.before_undated?!date&&event.id<input.before_event:!date||date<input.before_registered||(date===input.before_registered&&event.id<input.before_event))))
+        .sort((a,b)=>(a.date?b.date?b.date.localeCompare(a.date):-1:b.date?1:0)||b.event.id.localeCompare(a.event.id)).slice(0,Math.min(25,Math.max(1,input.page_size??12))).map(({registration,event,date})=>({eventId:event.id,registeredAt:date,role:registration.role,status:registration.status,completedAt:finite(registration.completed_at),available:visible(event),title:visible(event)?event.title:'Private event',eventDate:visible(event)?finite(event.event_date):null,organizationName:visible(event)?organizations.find(org=>org.id===event.organization_id).name:null}));
+      return json(response,200,{entries,visibility:own?sharing:null});
+    }
+    const relationFor=key=>connections.find(row=>(row.user_id===account?.id&&row.target_user_id===key)||(row.target_user_id===account?.id&&row.user_id===key));
+    const networkRelationship=key=>{const relation=relationFor(key),available=Boolean(visibleProfile(key));return {targetId:key,state:relation?.status==='CONNECTED'?'CONNECTED':relation?.status==='REJECTED'?'DECLINED':relation?.status==='PENDING'?relation.user_id===account.id?'OUTGOING':'INCOMING':'NONE',connectionId:relation?.id||null,connectionStatus:relation?.status||null,following:personFollows.some(row=>row.user_id===account.id&&row.target_user_id===key),profileAvailable:available,canRequest:available&&key!==account.id&&!relation};};
+    if(url.pathname==='/__test/seed-network'&&request.method==='POST'){
+      for(let index=0;index<26;index++){const personId=`81000000-0000-4000-8000-${String(index+1).padStart(12,'0')}`;profiles.set(personId,{...profiles.get(id),id:personId,full_name:`Campus Peer ${String(index).padStart(2,'0')}`,handle:`campus-peer-${index}`,email:`seed-peer-${index}@example.test`});}
+      return json(response,200,{seeded:26});
+    }
+    if(['/rest/v1/rpc/network_relationship','/rest/v1/rpc/change_network_connection','/rest/v1/rpc/set_network_follow','/rest/v1/rpc/network_summary','/rest/v1/rpc/network_people','/rest/v1/rpc/network_organizations','/rest/v1/rpc/network_organization_follow'].includes(url.pathname)){
+      if(!account)return json(response,401,{code:'42501'});const input=await body(request);
+      if(url.pathname.endsWith('/network_relationship'))return json(response,200,networkRelationship(input.target_person));
+      if(url.pathname.endsWith('/network_organization_follow'))return json(response,200,organizationFollows.some(row=>row.user_id===account.id&&row.organization_id===input.target_organization));
+      if(url.pathname.endsWith('/network_summary'))return json(response,200,{connections:connections.filter(row=>row.status==='CONNECTED'&&[row.user_id,row.target_user_id].includes(account.id)).length,incoming:connections.filter(row=>row.status==='PENDING'&&row.target_user_id===account.id).length,outgoing:connections.filter(row=>row.status==='PENDING'&&row.user_id===account.id).length,followedPeople:personFollows.filter(row=>row.user_id===account.id).length,followedOrganizations:organizationFollows.filter(row=>row.user_id===account.id).length});
+      if(url.pathname.endsWith('/change_network_connection')){
+        const target=input.target_person,action=input.connection_action,row=relationFor(target);if(target===account.id)return json(response,403,{code:'42501'});
+        if(action==='REQUEST'){if(row)return json(response,200,networkRelationship(target));if(!visibleProfile(target))return json(response,403,{code:'42501'});connections.push({id:randomUUID(),user_id:account.id,target_user_id:target,status:'PENDING'});}
+        else{
+          if(!row||row.id!==input.expected_connection||row.status!==input.expected_status)return json(response,409,{code:'40001'});
+          if(['ACCEPT','DECLINE'].includes(action)&&row.status==='PENDING'&&row.target_user_id===account.id)row.status=action==='ACCEPT'?'CONNECTED':'REJECTED';
+          else if((action==='CANCEL'&&row.status==='PENDING'&&row.user_id===account.id)||(action==='DISCONNECT'&&row.status==='CONNECTED')||(action==='CLEAR'&&row.status==='REJECTED'))connections.splice(connections.indexOf(row),1);
+          else return json(response,403,{code:'42501'});
+        }
+        return json(response,200,networkRelationship(target));
+      }
+      if(url.pathname.endsWith('/set_network_follow')){
+        const person=input.target_kind==='PERSON',rows=person?personFollows:organizationFollows,key=person?'target_user_id':'organization_id',existing=rows.find(row=>row.user_id===account.id&&row[key]===input.target_id);
+        if(input.make_following){if(person?(input.target_id===account.id||!visibleProfile(input.target_id)):!orgVisible(organizations.find(org=>org.id===input.target_id)))return json(response,403,{code:'42501'});if(!existing)rows.push({id:randomUUID(),user_id:account.id,[key]:input.target_id});}
+        else if(existing)rows.splice(rows.indexOf(existing),1);
+        return json(response,200,input.make_following);
+      }
+      if(url.pathname.endsWith('/network_people')){
+        const mode=input.view_filter||'DISCOVER',rows=[...profiles.values()].filter(row=>row.id!==account.id&&(!input.after_id||row.id>input.after_id)).filter(row=>{const relation=relationFor(row.id);return mode==='DISCOVER'?row.is_discoverable||relation?.status==='CONNECTED':mode==='CONNECTIONS'?relation?.status==='CONNECTED':mode==='FOLLOWING'?personFollows.some(follow=>follow.user_id===account.id&&follow.target_user_id===row.id):mode==='SENT'?relation?.status==='PENDING'&&relation?.user_id===account.id:(relation?.status==='PENDING'&&relation?.target_user_id===account.id)||relation?.status==='REJECTED';})
+          .map(row=>{const visible=visibleProfile(row.id),relation=relationFor(row.id),basic=visible||relation?.status==='PENDING';return {id:row.id,name:basic?row.full_name:'Private person',handle:basic?row.handle:'',avatarUrl:basic?row.avatar_url:null,headline:visible?.headline||'',institution:visible?.institutionAffiliation||null,skills:visible?.skills||[],profileAvailable:Boolean(visible),requestIdentity:!visible&&relation?.status==='PENDING',relationship:networkRelationship(row.id)};})
+          .filter(row=>(!input.search_text||`${row.name} ${row.handle} ${row.headline} ${row.institution||''} ${row.skills.join(' ')}`.toLowerCase().includes(input.search_text.toLowerCase()))&&(!input.institution_filter||row.institution===input.institution_filter)).sort((a,b)=>a.id.localeCompare(b.id)).slice(0,input.page_size||12);
+        return json(response,200,rows);
+      }
+      const rows=organizations.map(org=>({id:org.id,name:orgVisible(org)?org.name:'Private organization',category:orgVisible(org)?org.category:'',mission:orgVisible(org)?(org.mission||'').slice(0,300):'',logoUrl:orgVisible(org)?org.logo_url:null,available:Boolean(orgVisible(org)),following:organizationFollows.some(row=>row.user_id===account.id&&row.organization_id===org.id),verified:Boolean(orgVisible(org)&&org.verified_status==='VERIFIED')}))
+        .filter(row=>(row.available||row.following)&&(!input.following_only||row.following)&&(!input.after_id||row.id>input.after_id)&&(!input.search_text||`${row.name} ${row.category} ${row.mission}`.toLowerCase().includes(input.search_text.toLowerCase()))).sort((a,b)=>a.id.localeCompare(b.id)).slice(0,input.page_size||12);
+      return json(response,200,rows);
+    }
+    if(url.pathname==='/__test/seed-memberships'&&request.method==='POST'){
+      const input=await body(request),org=organizations.find(org=>org.id===input.organizationId);if(!org)return json(response,404,{});
+      for(let index=0;index<53;index++){
+        const personId=randomUUID(),member={id:randomUUID(),organization_id:org.id,user_id:personId,role:'ORG_MEMBER',status:'PENDING',revision:1,joined_at:new Date().toISOString()};
+        profiles.set(personId,{...profile,id:personId,email:`seed-${index}@example.test`,full_name:`Roster applicant ${String(index).padStart(2,'0')}`,handle:`seed-${personId}`,role_title:'',email_notifications:true,profile_revision:1});memberships.push(member);
+        membershipAudit.push({id:String(++membershipAuditId),organization_id:org.id,member_id:personId,actor_id:personId,action:'INSERT',previousRole:null,previousStatus:null,role:'ORG_MEMBER',status:'PENDING',occurredAt:new Date().toISOString()});
+      }
+      return json(response,200,{seeded:53});
+    }
+    if(url.pathname==='/rest/v1/rpc/visible_organization_categories')return json(response,200,[...new Set(organizations.filter(orgVisible).map(org=>org.category))].sort().slice(0,100));
+    const recordMembership=(row,previous=null,action='UPDATE')=>membershipAudit.push({id:String(++membershipAuditId),organization_id:row.organization_id,member_id:row.user_id,actor_id:account.id,action,previousRole:previous?.role||null,previousStatus:previous?.status||null,role:row.role,status:row.status,occurredAt:new Date().toISOString()});
+
+    if(url.pathname==='/rest/v1/rpc/visible_organizations'){
+      const input=await body(request),isUuid=value=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
+      const rows=organizations.filter(orgVisible).filter(org=>(!input.organization_key||(isUuid(input.organization_key)?org.id===input.organization_key.toLowerCase():org.slug===input.organization_key))
+        &&(!input.search_text||`${org.name} ${org.category} ${org.mission||''} ${org.description||''} ${org.institution_affiliation||''}`.toLowerCase().includes(input.search_text.toLowerCase()))
+        &&(!input.category_filter||input.category_filter==='ALL'||org.category===input.category_filter)&&(!input.verified_only||org.verified_status==='VERIFIED')&&(!input.recruiting_only||(org.open_recruitment&&(org.is_public||org.verified_status==='VERIFIED')))
+        &&(!input.after_name||org.name.toLowerCase().slice(0,100)>input.after_name.toLowerCase()||(org.name.toLowerCase().slice(0,100)===input.after_name.toLowerCase()&&org.id>input.after_id)))
+        .sort((a,b)=>a.name.toLowerCase().slice(0,100).localeCompare(b.name.toLowerCase().slice(0,100))||a.id.localeCompare(b.id)).slice(0,input.page_size||12);
+      return json(response,200,rows.map(org=>{const own=memberships.find(row=>row.organization_id===org.id&&row.user_id===account?.id),manage=canManageOrg(org.id);return {
+        id:org.id,slug:org.slug,name:org.name,category:org.category,mission:org.mission||'',vision:org.vision||'',description:org.description||'',institutionAffiliation:org.institution_affiliation||'',logoUrl:org.logo_url||'',coverUrl:org.cover_url||'',websiteUrl:org.website_url||'',openRecruitment:org.open_recruitment,verifiedStatus:org.verified_status,isPublic:org.is_public||org.verified_status==='VERIFIED',memberCount:memberships.filter(row=>row.organization_id===org.id&&row.status==='ACTIVE').length,
+        viewerRole:own?.role||null,viewerStatus:own?.status||null,viewerMembershipId:own?.id||null,viewerMembershipRevision:own?.revision||null,canManage:manage,canManageRoles:membershipFor(org.id)?.role==='ORG_OWNER',revision:manage?org.revision:null,activeOwnerCount:manage?memberships.filter(row=>row.organization_id===org.id&&row.status==='ACTIVE'&&row.role==='ORG_OWNER').length:null};}));
+    }
+    if(url.pathname==='/rest/v1/rpc/visible_organization_events'){
+      const input=await body(request);const rows=events.filter(event=>event.organization_id===input.target_organization&&visible(event)&&(!input.after_date||event.event_date>input.after_date||(event.event_date===input.after_date&&event.id>input.after_id))).sort((a,b)=>a.event_date.localeCompare(b.event_date)||a.id.localeCompare(b.id)).slice(0,input.page_size||12);
+      return json(response,200,rows.map(event=>lifecycleEventProjection(event)));
+    }
+    if(url.pathname==='/rest/v1/rpc/event_reviews_page'){
+      const input=await body(request);const event=events.find(event=>event.id===input.target_event&&visible(event));
+      if(!event)return json(response,200,null);
+      const all=reviews.filter(review=>review.event_id===event.id);
+      const rows=all.filter(review=>!input.before_created||review.created_at<input.before_created||(review.created_at===input.before_created&&review.id<input.before_id)).sort((a,b)=>b.created_at.localeCompare(a.created_at)||b.id.localeCompare(a.id));
+      return json(response,200,{reviewCount:all.length,averageRating:all.length?all.reduce((sum,review)=>sum+review.rating,0)/all.length:null,
+        hasReviewed:all.some(review=>review.user_id===account?.id),canReview:registrations.some(row=>row.event_id===event.id&&row.user_id===account?.id&&row.status==='COMPLETED'),
+        reviews:rows.slice(0,input.page_size||10).map(review=>({id:review.id,rating:review.rating,comment:review.comment,createdAt:review.created_at,isOwn:review.user_id===account?.id,isVerifiedParticipant:true}))});
+    }
+    if(url.pathname==='/rest/v1/rpc/visible_journal'){
+      const input=await body(request);const journal=journals.find(journal=>journal.id===input.journal_key);
+      const event=events.find(event=>event.id===journal?.event_id);
+      if(!journal||!event||!((journal.status==='PUBLISHED'&&visible(event))||canManage(event)))return json(response,200,null);
+      const org=organizations.find(org=>org.id===event.organization_id);
+      return json(response,200,{id:journal.id,eventId:event.id,eventTitle:event.title,organizationId:org.id,organizationName:org.name,isPublic:org.is_public||org.verified_status==='VERIFIED',organizerVerified:org.verified_status==='VERIFIED',
+        title:journal.title,summary:journal.summary,content:journal.content,coverUrl:journal.cover_url,galleryUrls:journal.gallery_urls,metrics:journal.metrics,milestones:journal.milestones,sponsors:journal.sponsors,lessonsLearned:journal.lessons_learned,status:journal.status,publishedAt:journal.published_at,updatedAt:journal.updated_at,revision:journal.revision,canManage:Boolean(canManage(event))});
+    }
+    if(url.pathname==='/rest/v1/rpc/event_lifecycle'){
+      const input=await body(request);
+      return json(response,200,events.filter(event=>input.event_ids.includes(event.id)&&visible(event)).map(event=>lifecycleEventProjection(event,Boolean(input.include_details))));
+    }
+    if(url.pathname==='/rest/v1/rpc/visible_events'){
+      const input=await body(request);
+      const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(new Date());
+      const period=input.period_filter||'UPCOMING';
+      const sorted=events.filter(visible).filter(event=>{
+        const org=organizations.find(org=>org.id===event.organization_id);
+        return (!input.event_key||event.id===input.event_key||event.slug===input.event_key)
+          && (!input.search_text||`${event.title} ${event.description} ${event.location} ${org.name}`.toLowerCase().includes(input.search_text.toLowerCase()))
+          && (!input.category_filter||input.category_filter==='ALL'||event.category===input.category_filter)
+          && (!input.format_filter||input.format_filter==='ALL'||event.is_online===(input.format_filter==='ONLINE'))
+          && (!input.fee_filter||input.fee_filter==='ALL'||(input.fee_filter==='FREE'?event.fee===0:event.fee>0))
+          && (period==='ALL'||(period==='PAST'?event.event_date<today:event.event_date>=today))
+          && (!input.after_date||(event.event_date===input.after_date?event.id>input.after_id:period==='PAST'?event.event_date<input.after_date:event.event_date>input.after_date));
+      }).sort((a,b)=>(period==='PAST'?-1:1)*a.event_date.localeCompare(b.event_date)||a.id.localeCompare(b.id));
+      return json(response,200,sorted.slice(0,input.page_size||12).map(event=>lifecycleEventProjection(event,Boolean(input.event_key))));
+    }
+    if(!account)return json(response,401,{code:'session_not_found',msg:'Session not found'});
+    if(url.pathname==='/auth/v1/user')return authRevoked.has(token)?json(response,401,{code:'bad_jwt',msg:'Session revoked'}):json(response,200,account);
+    if(url.pathname==='/auth/v1/logout'){sessions.delete(token);response.writeHead(204);return response.end();}
+    if(url.pathname==='/rest/v1/rpc/ensure_profile')return json(response,200,null);
+    if(url.pathname==='/rest/v1/profiles'&&url.searchParams.get('id')===`eq.${account.id}`)return json(response,200,profiles.get(account.id));
+    if(url.pathname==='/rest/v1/rpc/save_profile_settings'){
+      const input=await body(request);const row=profiles.get(account.id);const document=input.document;
+      if(input.expected_revision!==row.profile_revision)return json(response,409,{code:'40001'});
+      if([...profiles.values()].some(other=>other.id!==account.id&&other.handle.toLowerCase()===document.handle.toLowerCase()))return json(response,409,{code:'23505'});
+      Object.assign(row,{full_name:document.fullName,handle:document.handle,role_title:document.headline,bio:document.bio,institution_affiliation:document.institutionAffiliation,academic_year:document.academicYear,
+        avatar_url:document.avatarUrl||null,cover_photo_url:document.coverPhotoUrl||null,skills:document.skills,event_preferences:document.eventPreferences,social_links:document.socialLinks,field_visibility:document.fieldVisibility,
+        email_notifications:document.emailNotifications,is_discoverable:document.isDiscoverable,profile_revision:row.profile_revision+1,updated_at:new Date().toISOString()});
+      return json(response,200,row);
+    }
+    if(url.pathname==='/rest/v1/event_registrations')return json(response,200,registrations.filter(row=>row.user_id===account.id&&url.searchParams.get('user_id')===`eq.${account.id}`&&url.searchParams.get('event_id')===`eq.${row.event_id}`).map(row=>({id:row.id})));
+    if(url.pathname==='/rest/v1/org_memberships'&&url.searchParams.get('user_id')===`eq.${account.id}`)return json(response,200,memberships.filter(membership=>membership.user_id===account.id));
+    if(url.pathname==='/rest/v1/organizations')return json(response,200,organizations.filter(organization=>url.searchParams.get('id')?.includes(organization.id)&&orgVisible(organization)));
+    if(url.pathname==='/rest/v1/rpc/save_organization_profile'){
+      const input=await body(request),org=organizations.find(org=>org.id===input.target_organization);
+      if(!org)return json(response,404,{code:'P0002'});if(!canManageOrg(org.id))return json(response,403,{code:'42501'});
+      if(org.revision!==input.expected_revision)return json(response,409,{code:'40001'});
+      const document=input.document;Object.assign(org,{name:document.name,category:document.category,mission:document.mission,vision:document.vision,description:document.description,institution_affiliation:document.institutionAffiliation,logo_url:document.logoUrl||null,cover_url:document.coverUrl||null,website_url:document.websiteUrl||null,open_recruitment:document.openRecruitment,revision:org.revision+1});return json(response,200,org);
+    }
+    if(url.pathname==='/rest/v1/rpc/organization_members'){
+      const input=await body(request);if(!canManageOrg(input.target_organization))return json(response,403,{code:'42501'});
+      return json(response,200,memberships.filter(row=>row.organization_id===input.target_organization&&(!input.status_filter||input.status_filter==='ALL'||row.status===input.status_filter)&&(!input.after_id||row.id>input.after_id)).sort((a,b)=>a.id.localeCompare(b.id)).slice(0,input.page_size||50).map(row=>({id:row.id,name:visibleProfile(row.user_id)?.fullName||'Private member',role:row.role,status:row.status,revision:row.revision,joinedAt:row.joined_at})));
+    }
+    if(url.pathname==='/rest/v1/rpc/organization_membership_history'){
+      const input=await body(request);if(!canManageOrg(input.target_organization))return json(response,403,{code:'42501'});
+      return json(response,200,membershipAudit.filter(row=>row.organization_id===input.target_organization&&(!input.before_id||BigInt(row.id)<BigInt(input.before_id))).sort((a,b)=>Number(BigInt(b.id)-BigInt(a.id))).slice(0,input.page_size||20).map(row=>({id:row.id,memberName:visibleProfile(row.member_id)?.fullName||'Private member',actorName:visibleProfile(row.actor_id)?.fullName||'Private account',action:row.action,previousRole:row.previousRole,previousStatus:row.previousStatus,role:row.role,status:row.status,occurredAt:row.occurredAt})));
+    }
+    if(url.pathname==='/rest/v1/rpc/change_own_membership'){
+      const input=await body(request),org=organizations.find(org=>org.id===input.target_organization);if(!org)return json(response,404,{code:'P0002'});
+      let row=memberships.find(row=>row.organization_id===org.id&&row.user_id===account.id);const previous=row?{...row}:null;
+      if(input.membership_action==='REQUEST'){
+        if(row&&['ACTIVE','PENDING'].includes(row.status))return json(response,200,row);
+        if(!(org.is_public||org.verified_status==='VERIFIED')||!org.open_recruitment)return json(response,409,{code:'23514'});
+        if(row){row.role='ORG_MEMBER';row.status='PENDING';row.revision++;}
+        else{row={id:randomUUID(),organization_id:org.id,user_id:account.id,role:'ORG_MEMBER',status:'PENDING',revision:1,joined_at:new Date().toISOString()};memberships.push(row);}
+      }else if(['WITHDRAW','LEAVE'].includes(input.membership_action)){
+        if(!row)return json(response,404,{code:'P0002'});if(row.status==='INACTIVE')return json(response,200,row);
+        if(row.status!==(input.membership_action==='WITHDRAW'?'PENDING':'ACTIVE'))return json(response,409,{code:'23514'});
+        if(row.role==='ORG_OWNER'&&memberships.filter(member=>member.organization_id===org.id&&member.role==='ORG_OWNER'&&member.status==='ACTIVE').length===1)return json(response,409,{code:'23514'});
+        row.status='INACTIVE';row.revision++;
+      }else return json(response,400,{code:'22023'});
+      recordMembership(row,previous,previous?'UPDATE':'INSERT');return json(response,200,row);
+    }
+    if(url.pathname==='/rest/v1/rpc/review_organization_membership'){
+      const input=await body(request);if(!canManageOrg(input.target_organization))return json(response,403,{code:'42501'});
+      const row=memberships.find(row=>row.id===input.membership&&row.organization_id===input.target_organization);if(!row)return json(response,404,{code:'P0002'});
+      const owner=membershipFor(input.target_organization)?.role==='ORG_OWNER';if(!owner&&row.role!=='ORG_MEMBER')return json(response,403,{code:'42501'});
+      if(row.revision!==input.expected_revision)return json(response,409,{code:'40001'});const previous={...row};
+      const removesOwner=row.role==='ORG_OWNER'&&row.status==='ACTIVE'&&((input.review_action==='CHANGE_ROLE'&&input.new_role!=='ORG_OWNER')||input.review_action==='REMOVE');
+      if(removesOwner&&memberships.filter(member=>member.organization_id===row.organization_id&&member.role==='ORG_OWNER'&&member.status==='ACTIVE').length===1)return json(response,409,{code:'23514'});
+      if(['APPROVE','DECLINE'].includes(input.review_action)&&row.status==='PENDING'){row.role='ORG_MEMBER';row.status=input.review_action==='APPROVE'?'ACTIVE':'INACTIVE';}
+      else if(input.review_action==='REMOVE'&&row.status==='ACTIVE')row.status='INACTIVE';
+      else if(input.review_action==='CHANGE_ROLE'&&row.status==='ACTIVE'){if(!owner)return json(response,403,{code:'42501'});row.role=input.new_role;}
+      else return json(response,409,{code:'23514'});
+      row.revision++;recordMembership(row,previous);return json(response,200,row);
+    }
+    if(url.pathname==='/rest/v1/event_journals')return json(response,200,journals.filter(journal=>url.searchParams.get('event_id')===`eq.${journal.event_id}`&&canManage(events.find(event=>event.id===journal.event_id))).sort((a,b)=>b.updated_at.localeCompare(a.updated_at)).map(journal=>({id:journal.id})).slice(0,1));
+    if(['/rest/v1/rpc/save_event_details','/rest/v1/rpc/cancel_event'].includes(url.pathname)){
+      const input=await body(request);const event=events.find(event=>event.id===input.target_event);
+      if(!event)return json(response,404,{code:'P0002'});
+      if(!canManage(event))return json(response,403,{code:'42501'});
+      const cancelling=url.pathname.endsWith('/cancel_event');
+      if(cancelling&&event.cancelled_at&&event.cancellation_reason===input.reason.trim())return json(response,200,event);
+      if((event.revision||1)!==input.expected_revision)return json(response,409,{code:'40001'});
+      if(event.cancelled_at)return json(response,409,{code:'23514'});
+      if(cancelling){
+        event.cancelled_at=new Date().toISOString();event.cancelled_by=account.id;event.cancellation_reason=input.reason.trim();
+        registrations.filter(row=>row.event_id===event.id&&['UPCOMING','ONGOING'].includes(row.status)).forEach(row=>{row.status='CANCELLED';});
+      }else{
+        const doc=input.document;const active=registrations.filter(row=>row.event_id===event.id&&!['WITHDRAWN','CANCELLED'].includes(row.status));
+        const starts=Date.parse(doc.date+'T'+doc.time+':00+07:00');
+        const oldStarts=Date.parse(event.event_date+'T'+event.event_time.slice(0,5)+':00+07:00');
+        if(doc.maxParticipants<active.length||(active.length&&doc.fee!==event.fee)||Date.parse(doc.registrationDeadline)>starts||
+          ((doc.date!==event.event_date||doc.time!==event.event_time.slice(0,5))&&(starts<=Date.now()||oldStarts<=Date.now()||active.some(row=>['ONGOING','COMPLETED'].includes(row.status)))))return json(response,409,{code:'23514'});
+        Object.assign(event,{title:doc.title,description:doc.description,category:doc.category,event_date:doc.date,event_time:doc.time,location:doc.location,is_online:doc.isOnline,registration_deadline:doc.registrationDeadline,fee:doc.fee,max_participants:doc.maxParticipants,registration_roles:doc.registrationRoles,poster_url:doc.posterUrl||null});
+      }
+      event.revision=(event.revision||1)+1;return json(response,200,event);
+    }
+    if(url.pathname==='/rest/v1/rpc/event_attendance'){
+      const input=await body(request);const event=events.find(event=>event.id===input.target_event);
+      if(!canManage(event))return json(response,403,{code:'42501'});
+      return json(response,200,registrations.filter(row=>row.event_id===event.id&&(!input.after_id||row.id>input.after_id)).sort((a,b)=>a.id.localeCompare(b.id)).slice(0,input.page_size||50).map(row=>({id:row.id,participant_name:[user,otherUser].find(user=>user.id===row.user_id)?.user_metadata.full_name||'Private participant',role:row.role,status:row.status,registered_at:row.registered_at,completed_at:row.completed_at||null})));
+    }
+    if(url.pathname==='/rest/v1/rpc/complete_event_participation'){
+      const input=await body(request);const event=events.find(event=>event.id===input.target_event);
+      if(!canManage(event))return json(response,403,{code:'42501'});
+      if(event.cancelled_at||Date.parse(`${event.event_date}T${event.event_time}:00+07:00`)>Date.now())return json(response,409,{code:'23514'});
+      const row=registrations.find(row=>row.id===input.registration&&row.event_id===event.id);
+      if(!row)return json(response,404,{code:'P0002'});
+      if(row.status==='COMPLETED')return json(response,200,row);
+      if(!['UPCOMING','ONGOING'].includes(row.status))return json(response,409,{code:'23514'});
+      row.status='COMPLETED';row.completed_at=new Date().toISOString();row.completed_by=account.id;return json(response,200,row);
+    }
+    if(url.pathname==='/rest/v1/rpc/submit_event_review'){
+      const input=await body(request);const event=events.find(event=>event.id===input.target_event&&visible(event));
+      if(!event||!registrations.some(row=>row.event_id===event.id&&row.user_id===account.id&&row.status==='COMPLETED'))return json(response,403,{code:'42501'});
+      const previous=reviews.find(review=>review.event_id===event.id&&review.user_id===account.id);
+      if(previous)return Object.entries(input.review_data).every(([key,value])=>previous[key]===value)?json(response,200,previous):json(response,409,{code:'23505'});
+      const review={...input.review_data,id:randomUUID(),event_id:event.id,organization_id:event.organization_id,user_id:account.id,is_verified_participant:true,created_at:new Date().toISOString()};reviews.push(review);return json(response,200,review);
+    }
+    if(url.pathname==='/rest/v1/rpc/save_event_journal'){
+      const input=await body(request);const event=events.find(event=>event.id===input.target_event);
+      if(!canManage(event))return json(response,403,{code:'42501'});
+      let journal=journals.find(journal=>journal.id===input.target_journal&&journal.event_id===event.id);
+      if(input.target_journal&&!journal)return json(response,404,{code:'P0002'});
+      if(journal&&journal.revision!==input.expected_revision)return json(response,409,{code:'40001'});
+      if(!journal){
+        if(journals.some(journal=>journal.event_id===event.id))return json(response,409,{code:'23505'});
+        journal={id:randomUUID(),event_id:event.id,organization_id:event.organization_id,author_id:account.id,created_at:new Date().toISOString(),published_at:null,revision:1};journals.push(journal);
+      }
+      const doc=input.document;
+      Object.assign(journal,{title:doc.title,summary:doc.summary,content:doc.content,cover_url:doc.coverUrl||null,gallery_urls:doc.galleryUrls,metrics:doc.metrics,milestones:doc.milestones,sponsors:doc.sponsors,lessons_learned:doc.lessonsLearned,status:doc.status,updated_at:new Date().toISOString(),revision:journal.revision+1});
+      if(doc.status==='PUBLISHED'){journal.published_at ||= new Date().toISOString();event.journal_id=journal.id;event.revision=(event.revision||1)+1;}
+      return json(response,200,journal);
+    }
+    if(url.pathname==='/rest/v1/rpc/create_organization'){
+      const input=await body(request);
+      if(organizations.some(organization=>organization.slug===input.org_slug))return json(response,409,{code:'23505',message:'Duplicate slug'});
+      const organization={id:randomUUID(),name:input.org_name,slug:input.org_slug,category:input.org_category,created_by:account.id,verified_status:'NOT_VERIFIED',is_public:false,open_recruitment:false,revision:1};
+      organizations.push(organization);
+      const member={id:randomUUID(),organization_id:organization.id,user_id:account.id,role:'ORG_OWNER',status:'ACTIVE',revision:1,joined_at:new Date().toISOString()};memberships.push(member);recordMembership(member,null,'INSERT');
+      return json(response,200,organization);
+    }
+    if(url.pathname==='/rest/v1/rpc/set_organization_visibility'){
+      const input=await body(request);
+      const org=organizations.find(org=>org.id===input.target_organization);
+      if(!org)return json(response,404,{code:'P0002'});
+      if(!['ORG_OWNER','ORG_ADMIN'].includes(membershipFor(org.id)?.role))return json(response,403,{code:'42501'});
+      if(!input.make_public&&org.verified_status==='VERIFIED')return json(response,409,{code:'23514'});
+      org.is_public=input.make_public;org.revision++;return json(response,200,org);
+    }
+    if(url.pathname==='/rest/v1/events'&&request.method==='POST'){
+      const input=await body(request);
+      if(!['ORG_OWNER','ORG_ADMIN','EVENT_MANAGER'].includes(membershipFor(input.organization_id)?.role))return json(response,403,{code:'42501'});
+      if(events.some(event=>event.slug===input.slug))return json(response,409,{code:'23505'});
+      const event={...input,id:randomUUID(),revision:1,cancelled_at:null,cancelled_by:null,cancellation_reason:null};events.push(event);return json(response,201,{id:event.id,slug:event.slug});
+    }
+    if(['/rest/v1/rpc/register_for_event','/rest/v1/rpc/withdraw_from_event'].includes(url.pathname)){
+      const input=await body(request);
+      const event=events.find(event=>event.id===input.target_event&&visible(event));
+      if(!event)return json(response,404,{code:'P0002'});
+      let own=registrations.find(row=>row.event_id===event.id&&row.user_id===account.id);
+      if(url.pathname.endsWith('/withdraw_from_event')){
+        if(!own)return json(response,404,{code:'P0002'});
+        if(own.status==='WITHDRAWN')return json(response,200,own);
+        if(own.status!=='UPCOMING')return json(response,409,{code:'23514'});
+        own.status='WITHDRAWN';return json(response,200,own);
+      }
+      if(event.cancelled_at)return json(response,409,{code:'23514'});
+      if(own&&!['WITHDRAWN','CANCELLED'].includes(own.status))return json(response,200,own);
+      if(Date.parse(event.registration_deadline)<=Date.now()||!event.registration_roles.includes(input.participation_role)
+        ||registrations.filter(row=>row.event_id===event.id&&!['WITHDRAWN','CANCELLED'].includes(row.status)).length>=event.max_participants)return json(response,409,{code:'23514'});
+      if(own){own.role=input.participation_role;own.status='UPCOMING';}
+      else{own={id:randomUUID(),event_id:event.id,user_id:account.id,role:input.participation_role,status:'UPCOMING',registered_at:new Date().toISOString()};registrations.push(own);}
+      return json(response,200,own);
+    }
+    return json(response,404,{code:'not_found',message:'Unknown fixture operation'});
+  }catch{return json(response,400,{code:'invalid_request'});}
+});
+server.listen(54329,'127.0.0.1');
+for(const signal of ['SIGTERM','SIGINT'])process.on(signal,()=>server.close(()=>process.exit(0)));

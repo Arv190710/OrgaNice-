@@ -1,25 +1,30 @@
 import { NextResponse } from 'next/server';
+import { processEscrowDonation, validateDonationRequest } from '@/lib/donations';
 
 export async function POST(request: Request) {
+  let validated;
   try {
-    const body = await request.json();
-    const { campaignId, amount, method, donorName, donorEmail } = body;
-
-    // Secure webhook handler & recording
-    const referenceCode = `${method === 'GATEWAY_CARD' ? 'GW' : 'QRIS'}-${Math.floor(100000 + Math.random() * 900000)}`;
-
-    return NextResponse.json({
-      success: true,
-      referenceCode,
-      status: method === 'GATEWAY_CARD' ? 'CONFIRMED' : 'PENDING_CONFIRMATION',
-      recordedAt: new Date().toISOString(),
-      amount,
-      campaignId,
-    });
-  } catch (err: any) {
+    const rawBody = await request.json();
+    const headerKey = request.headers.get('idempotency-key') || undefined;
+    validated = validateDonationRequest(
+      rawBody && typeof rawBody === 'object' && headerKey && !('idempotencyKey' in rawBody)
+        ? { ...(rawBody as Record<string, unknown>), idempotencyKey: headerKey }
+        : rawBody
+    );
+  } catch (error) {
     return NextResponse.json(
-      { success: false, error: err.message || 'Payment processing error' },
-      { status: 500 }
+      {
+        error:
+          error instanceof SyntaxError
+            ? 'Invalid JSON request.'
+            : error instanceof Error
+            ? error.message
+            : 'Invalid donation request.',
+      },
+      { status: 400 }
     );
   }
+
+  const outcome = processEscrowDonation(validated);
+  return NextResponse.json(outcome.body, { status: outcome.status });
 }

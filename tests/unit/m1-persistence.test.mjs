@@ -225,7 +225,11 @@ describe('Milestone 1: Route Isolation & Layout Architecture', () => {
 
   test('layout.tsx decouples PersonaSwitcher with Suspense and route check', () => {
     assert.ok(existsSync(layoutPath), 'layout.tsx must exist');
-    const content = readFileSync(layoutPath, 'utf8');
+    const rootContent = readFileSync(layoutPath, 'utf8');
+    const content = readFileSync(join(process.cwd(), 'src', 'components', 'layout', 'AppShell.tsx'), 'utf8');
+
+    assert.ok(!rootContent.includes("'use client'"), 'root layout must support server metadata');
+    assert.ok(rootContent.includes('export const metadata'), 'root layout must export metadata');
 
     assert.ok(content.includes('ScopedPersonaSwitcher'), 'must wrap PersonaSwitcher in scoped route check');
     assert.ok(content.includes('Suspense'), 'must wrap with Suspense boundary');

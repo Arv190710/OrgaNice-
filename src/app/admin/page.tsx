@@ -157,7 +157,7 @@ export default function AdminConsolePage() {
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Category: {app.category} • Submitted on: {new Date(app.submittedAt).toLocaleString()}
+                    Category: {app.category} • Submitted on: {new Date(app.submittedAt).toLocaleString('en-GB', { timeZone: 'Asia/Jakarta' })}
                   </p>
                 </div>
 

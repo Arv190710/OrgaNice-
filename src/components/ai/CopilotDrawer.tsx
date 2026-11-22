@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useOrganiceStore } from '@/lib/store';
 import {
   Sparkles,
@@ -16,6 +16,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import Link from 'next/link';
+import { useCurrentTime } from '@/components/layout/Clock';
 
 interface Message {
   id: string;
@@ -29,6 +30,12 @@ interface Message {
 }
 
 export const CopilotDrawer: React.FC = () => {
+  const identity = useOrganiceStore((state) => `${state.activePersona.id}:${state.activePersona.name}`);
+  return <DemoGuide key={identity} />;
+};
+
+function DemoGuide() {
+  const now = useCurrentTime();
   const { isCopilotOpen, toggleCopilot, activePersona, events, campaigns, organizations } =
     useOrganiceStore();
 
@@ -37,10 +44,19 @@ export const CopilotDrawer: React.FC = () => {
     {
       id: 'm1',
       sender: 'assistant',
-      text: `Hello ${activePersona.name}! I am the Organice Platform Copilot. I can recommend competitions, help draft event proposals, explain budget allocations, or answer verification guidelines. What can I help you with today?`,
+      text: `Hello ${activePersona.name}. This is a local demo guide with event links and editable proposal templates. It is not connected to an AI service and does not audit financial records.`,
     },
   ]);
-  const [isTyping, setIsTyping] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!isCopilotOpen || !dialogRef.current) return;
+    const dialog = dialogRef.current;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
+    dialog.showModal();
+    document.body.style.overflow = 'hidden';
+    return () => { dialog.close(); document.body.style.overflow = previousOverflow; previousFocus?.focus(); };
+  }, [isCopilotOpen]);
 
   const samplePrompts = [
     'Find upcoming hackathons or tech contests',
@@ -52,34 +68,33 @@ export const CopilotDrawer: React.FC = () => {
   const handleSend = (textToSend?: string) => {
     const query = textToSend || input;
     if (!query.trim()) return;
+    const replyId = `a-${crypto.randomUUID()}`;
 
     const userMsg: Message = {
-      id: `u-${Date.now()}`,
+      id: `u-${crypto.randomUUID()}`,
       sender: 'user',
       text: query,
     };
 
     setMessages((prev) => [...prev, userMsg]);
     setInput('');
-    setIsTyping(true);
-
-    setTimeout(() => {
       let reply: Message;
       const lower = query.toLowerCase();
 
       if (lower.includes('hackathon') || lower.includes('contest') || lower.includes('competition')) {
+        const event = events.filter((item) => Date.parse(item.date) >= now).sort((a, b) => Date.parse(a.date) - Date.parse(b.date))[0];
         reply = {
-          id: `a-${Date.now()}`,
+          id: replyId,
           sender: 'assistant',
-          text: `I found **Nusantara HackFest 2026** hosted by the verified Tech Innovators Nusantara club. It's a 36-hour in-person hackathon focusing on AI for Sustainable Futures with Rp 75,000,000 in cash prizes. Registration is free and closes on Nov 5th!`,
+          text: event ? `Upcoming in the demo directory: ${event.title}, organized by ${event.organizerName}, on ${event.date}. Check the event page for its fee, deadline and availability.` : 'No upcoming events are listed. Browse event history or check back when an organizer publishes an event.',
           actionLink: {
-            label: 'View HackFest 2026 Details & Register',
-            href: '/events/evt-hackathon-2026',
+            label: event ? 'View event details' : 'Browse events',
+            href: event ? `/events/${event.id}` : '/events',
           },
         };
       } else if (lower.includes('verified') || lower.includes('badge') || lower.includes('letterhead')) {
         reply = {
-          id: `a-${Date.now()}`,
+          id: replyId,
           sender: 'assistant',
           text: `To receive an official Verified Organization Badge, your club must submit an authorized institutional letterhead document signed by a dean, advisor, or official representative in the Verification Center. Verification confirms institutional representation, but is not a platform financial guarantee.`,
           actionLink: {
@@ -88,28 +103,25 @@ export const CopilotDrawer: React.FC = () => {
           },
         };
       } else if (lower.includes('budget') || lower.includes('robocup') || lower.includes('financial')) {
+        const campaign = campaigns[0];
         reply = {
-          id: `a-${Date.now()}`,
+          id: replyId,
           sender: 'assistant',
-          text: `Here is the current RoboCup Campaign financial summary:
-- **Campaign Target**: Rp 25,000,000
-- **Total Raised**: Rp 18,750,000 (75% funded)
-- **Top Spend**: LiDAR Sensor Kit (Rp 12,000,000, confirmed invoice) and Actuators (Rp 5,200,000).
-- **Variance Flag**: Lab CNC milling is currently recorded at Rp 1,550,000 (pending final invoice receipt).`,
+          text: campaign ? `Sample campaign: ${campaign.title}. Target: Rp ${campaign.targetAmount.toLocaleString('id-ID')}. Recorded budget spending: Rp ${campaign.budgetItems.reduce((sum, item) => sum + item.spentAmount, 0).toLocaleString('id-ID')}. These are local sample records; no receipts or transactions have been independently verified by this guide.` : 'No campaign budget is available. The fundraising directory will show public campaign details when provided.',
           actionLink: {
             label: 'View Public Campaign & Donor Wall',
-            href: '/fundraising/camp-robotics-national',
+            href: campaign ? `/fundraising/${campaign.id}` : '/fundraising',
           },
           disclaimer:
             'AI financial summaries explain recorded items for human review and do not constitute independent external audit certification.',
         };
       } else if (lower.includes('sponsor') || lower.includes('pitch') || lower.includes('proposal')) {
         reply = {
-          id: `a-${Date.now()}`,
+          id: replyId,
           sender: 'assistant',
           text: `Here is a drafted sponsorship inquiry:
 
-"Dear Partner, Tech Innovators Nusantara cordially invites you to become an official Innovation Partner for Nusantara HackFest 2026 (Nov 14-15). With 400+ top engineering candidates building real-world AI prototypes, partner tiers include keynote slots, recruitment booth access, and branded challenge tracks. Would you be open to reviewing our 3-page sponsorship deck?"`,
+"Dear Partner, our student organization is planning a campus event and would like to discuss a possible partnership. May we send you an event brief, proposed budget and the support our community needs?"\n\nEdit this template with your event’s actual name, dates and agreed partnership details before sending.`,
           actionLink: {
             label: 'Send via Messages / Networking',
             href: '/messages',
@@ -117,9 +129,9 @@ export const CopilotDrawer: React.FC = () => {
         };
       } else {
         reply = {
-          id: `a-${Date.now()}`,
+          id: replyId,
           sender: 'assistant',
-          text: `I've analyzed your question regarding "${query}". You can explore active events in our discovery directory, manage your organization's verified status, or view transparent campaign ledgers.`,
+          text: `This local guide does not generate answers to open-ended questions. For "${query}", start with the event directory or an organization's public profile.`,
           actionLink: {
             label: 'Explore Event Directory',
             href: '/events',
@@ -128,14 +140,13 @@ export const CopilotDrawer: React.FC = () => {
       }
 
       setMessages((prev) => [...prev, reply]);
-      setIsTyping(false);
-    }, 600);
   };
 
   if (!isCopilotOpen) return null;
 
   return (
-    <div className="fixed inset-y-0 right-0 w-full sm:w-96 bg-white shadow-2xl border-l border-slate-200 z-50 flex flex-col animate-in slide-in-from-right duration-200">
+    <dialog ref={dialogRef} aria-label="OrgaNice demo guide" onCancel={(event) => { event.preventDefault(); toggleCopilot(); }} className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none max-w-full w-full sm:w-96 p-0 bg-white shadow-2xl border-0 border-l border-slate-200 backdrop:bg-slate-900/40">
+    <div className="h-full flex flex-col">
       {/* Header */}
       <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-900 text-white">
         <div className="flex items-center space-x-2.5">
@@ -146,7 +157,7 @@ export const CopilotDrawer: React.FC = () => {
             <div className="flex items-center space-x-1.5">
               <span className="font-semibold text-sm">Organice Copilot</span>
               <span className="text-[10px] bg-emerald-500/30 text-emerald-300 px-1.5 py-0.2 rounded font-medium">
-                AI Assistant
+                Local demo guide
               </span>
             </div>
             <p className="text-[10px] text-slate-400">
@@ -156,6 +167,7 @@ export const CopilotDrawer: React.FC = () => {
         </div>
         <button
           onClick={toggleCopilot}
+          aria-label="Close demo guide"
           className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
         >
           <X className="w-5 h-5" />
@@ -163,7 +175,7 @@ export const CopilotDrawer: React.FC = () => {
       </div>
 
       {/* Messages Feed */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/50">
+      <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/50" role="log" aria-label="Demo guide conversation" aria-live="polite">
         {messages.map((m) => (
           <div
             key={m.id}
@@ -210,12 +222,6 @@ export const CopilotDrawer: React.FC = () => {
           </div>
         ))}
 
-        {isTyping && (
-          <div className="flex items-center space-x-2 text-slate-400 text-xs">
-            <Bot className="w-4 h-4 text-emerald-600 animate-pulse" />
-            <span className="italic">Copilot is analyzing platform data...</span>
-          </div>
-        )}
       </div>
 
       {/* Prompt Suggestions */}
@@ -247,6 +253,7 @@ export const CopilotDrawer: React.FC = () => {
         >
           <input
             type="text"
+            aria-label="Ask the local demo guide"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask about events, budgets, or rules..."
@@ -254,6 +261,7 @@ export const CopilotDrawer: React.FC = () => {
           />
           <button
             type="submit"
+            aria-label="Send guide question"
             disabled={!input.trim()}
             className="p-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg transition-colors"
           >
@@ -262,5 +270,6 @@ export const CopilotDrawer: React.FC = () => {
         </form>
       </div>
     </div>
+    </dialog>
   );
-};
+}
