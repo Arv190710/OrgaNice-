@@ -1,0 +1,110 @@
+import { ImageResponse } from 'next/og';
+
+export const size = {
+  width: 1200,
+  height: 630,
+};
+
+export const contentType = 'image/png';
+
+export default function OpenGraphImage() {
+  return new ImageResponse(
+    (
+      <div
+        style={{
+          width: '100%',
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          backgroundColor: '#F5F6F1',
+          color: '#0C1712',
+          padding: '64px',
+          fontFamily: 'sans-serif',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '16px',
+          }}
+        >
+          <div
+            style={{
+              width: '52px',
+              height: '52px',
+              borderRadius: '14px',
+              backgroundColor: '#043927',
+              color: '#FFFFFF',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: '28px',
+              fontWeight: 700,
+            }}
+          >
+            O
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <span style={{ fontSize: '26px', fontWeight: 700, color: '#043927' }}>
+              OrgaNice
+            </span>
+            <span style={{ fontSize: '16px', color: '#4B5E54' }}>
+              Event &amp; Partner Coordination Network
+            </span>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '980px' }}>
+          <div
+            style={{
+              width: '72px',
+              height: '6px',
+              borderRadius: '999px',
+              backgroundColor: '#059669',
+            }}
+          />
+          <h1
+            style={{
+              margin: 0,
+              fontSize: '54px',
+              lineHeight: 1.12,
+              fontWeight: 800,
+              color: '#0C1712',
+            }}
+          >
+            Where organizations, promoters, and committees run events together.
+          </h1>
+          <p
+            style={{
+              margin: 0,
+              fontSize: '24px',
+              lineHeight: 1.4,
+              color: '#4B5E54',
+            }}
+          >
+            Shared public event pages, consent-based partner confirmation, and organizing committee sign-ups.
+          </p>
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            gap: '24px',
+            fontSize: '18px',
+            fontWeight: 600,
+            color: '#043927',
+          }}
+        >
+          <span>Organizations</span>
+          <span>Promoters &amp; Sponsors</span>
+          <span>Organizing Committees</span>
+        </div>
+      </div>
+    ),
+    {
+      ...size,
+    }
+  );
+}

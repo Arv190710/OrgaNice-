@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { eventCategories, eventCategoryLabels, eventCreationSchema, publicEventRoles, type PublicEventRole } from '@/lib/events';
+import { eventCategories, eventCategoryLabels, eventCreationSchema, publicEventRoleLabels, publicEventRoles, type PublicEventRole } from '@/lib/events';
 import type { AccountOrganization } from '@/lib/organizations';
 
 const inputClass = 'mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900';
@@ -64,7 +64,7 @@ export function EventPublishingForm({ organizations }: { organizations: AccountO
       <label className={labelClass}>Capacity<input name="capacity" type="number" min={1} max={100000} step={1} required className={inputClass}/></label>
     </div>
     <p className="text-sm text-slate-600">The fee is informational. Registration reserves a place; payment collection is not connected yet. Share payment instructions directly with registrants.</p>
-    <fieldset className="space-y-2"><legend className="text-sm font-medium text-slate-700">Available registration roles</legend>{publicEventRoles.map(role => <label key={role} className="flex min-h-11 items-center gap-3 text-sm text-slate-700"><input type="checkbox" checked={roles.includes(role)} onChange={e => setRoles(current => e.target.checked ? [...current,role] : current.filter(value => value !== role))} className="h-5 w-5 accent-emerald-700"/>{role.replaceAll('_',' ')}</label>)}</fieldset>
+    <fieldset className="space-y-2"><legend className="text-sm font-medium text-slate-700">Available registration roles</legend><p className="text-xs text-slate-600">Select Committee Member if contributors can apply to help organize this event.</p>{publicEventRoles.map(role => <label key={role} className="flex min-h-11 items-center gap-3 text-sm text-slate-700"><input type="checkbox" checked={roles.includes(role)} onChange={e => setRoles(current => e.target.checked ? [...current,role] : current.filter(value => value !== role))} className="h-5 w-5 accent-emerald-700"/>{publicEventRoleLabels[role]}</label>)}</fieldset>
     <label className={labelClass}>Poster URL (optional)<input name="poster" type="url" maxLength={1000} placeholder="https://…" aria-describedby="poster-help" className={inputClass}/></label>
     <p id="poster-help" className="text-sm text-slate-500">Use a public HTTP or HTTPS image you have permission to share. Private document upload is not connected.</p>
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}

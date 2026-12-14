@@ -21,10 +21,7 @@
     "check": "npm run typecheck && npm run lint && npm run test && npm run build",
     "rollback:preview": "node scripts/rollback.mjs --preview",
     "rollback": "node scripts/rollback.mjs",
-    "impact": "node scripts/impact-analyzer.mjs",
-    "launch": "node scripts/launch.js",
-    "preview": "node scripts/launch.js",
-    "insta": "node scripts/launch.js"
+    "impact": "node scripts/impact-analyzer.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

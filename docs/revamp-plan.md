@@ -146,7 +146,7 @@ Unchecked means incomplete or insufficient evidence, even if a demo currently re
 - [ ] `/verification`, `/admin`: authorized private evidence upload/review, confirmation/decision history and correct badge meaning.
 - [ ] `/messages`, `/notifications`: correct participants, synchronized unread state, grouped alerts, useful failures and live two-browser delivery.
 - [ ] `/search`, `/tags/:slug`: all entity types, privacy, canonical topics, followed interests, URL/back/clear, live ranked search and typo tolerance.
-- [ ] `/launch`, `/preview` and launch tools: explicitly demo-only, no live data mutations or implied secure persona switching, documented operational behavior.
+- [x] Legacy `/launch`, `/preview`, and Insta Launch Studio artifacts removed; explicit demo pathways stay isolated in browser-local demo mode.
 
 ## 7. Completion gate and execution order
 

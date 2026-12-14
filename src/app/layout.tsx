@@ -3,7 +3,7 @@ import { Geist, JetBrains_Mono } from 'next/font/google';
 import { AppShell } from '@/components/layout/AppShell';
 import { ClockProvider } from '@/components/layout/Clock';
 import { getVerifiedIdentity } from '@/lib/auth/identity';
-import { getDataMode } from '@/lib/auth/config';
+import { getAppOrigin } from '@/lib/auth/config';
 import './globals.css';
 
 const geist = Geist({
@@ -18,18 +18,33 @@ const jetbrainsMono = JetBrains_Mono({
   display: 'swap',
 });
 
+const siteUrl = getAppOrigin() || 'https://organice.app';
+
 export const metadata: Metadata = {
-  title: { default: 'OrgaNice — Campus & Community Opportunity Hub', template: '%s | OrgaNice' },
-  description: 'Discover campus events, meet student organizations, and collaborate with your community through OrgaNice.',
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: 'OrgaNice | Connector for Organizations, Promoters, and Organizing Committees',
+    template: '%s | OrgaNice',
+  },
+  description:
+    'Connect organizations, event promoters, sponsors, and organizing committees to discover events, confirm partnerships, recruit teams, and report outcomes transparently.',
   openGraph: {
-    title: 'OrgaNice — Campus & Community Opportunity Hub',
-    description: 'Campus events, student organizations, and community opportunities.',
+    title: 'OrgaNice | Connector for Organizations, Promoters, and Organizing Committees',
+    description:
+      'Discover events, confirm promoter and sponsor partnerships, recruit organizing committees, and track outcomes transparently.',
     type: 'website',
+    siteName: 'OrgaNice',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'OrgaNice | Connector for Organizations, Promoters, and Organizing Committees',
+    description:
+      'Connect organizations, promoters, and organizing committees in one accountable event and community hub.',
   },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const identity = getDataMode() === 'live' ? await getVerifiedIdentity() : null;
+  const identity = await getVerifiedIdentity();
   const liveViewer = identity ? { id: identity.userId, name: identity.profile.full_name, avatar: identity.profile.avatar_url, role: identity.profile.role } : null;
   // This server-only bootstrap value is serialized verbatim for hydration;
   // client renders read ClockContext and subsequent browser clock ticks.

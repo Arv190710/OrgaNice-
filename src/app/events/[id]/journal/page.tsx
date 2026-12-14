@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound,redirect } from 'next/navigation';
-import { getDataMode,getPublicSupabaseConfig } from '@/lib/auth/config';
+import { getPublicSupabaseConfig } from '@/lib/auth/config';
 import { getVerifiedIdentity } from '@/lib/auth/identity';
 import { getVisibleEvent } from '@/lib/server/events';
 import { getManagedJournal,getVisibleJournal } from '@/lib/server/journals';
@@ -9,8 +9,7 @@ import { JournalEditor } from '@/components/journals/JournalEditor';
 
 export const metadata:Metadata={title:'Edit event journal',robots:{index:false,follow:false}};
 export default async function EventJournalPage({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{journal?:string}>}){
-  if(getDataMode()==='demo')redirect('/dashboard/org');
-  if(!getPublicSupabaseConfig())return <p className="p-8">Live journals are not configured.</p>;
+  if(!getPublicSupabaseConfig())return <p className="p-8">Event journals are not configured.</p>;
   const {id}=await params;
   const identity=await getVerifiedIdentity();
   if(!identity)redirect(`/login?next=${encodeURIComponent(`/events/${id}/journal`)}`);

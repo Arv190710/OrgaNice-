@@ -1,14 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { getDataMode } from '@/lib/auth/config';
 import { getVerifiedIdentity } from '@/lib/auth/identity';
 import { listAccountOrganizations } from '@/lib/server/organizations';
-import DemoOrganizationDashboard from '@/components/organizations/DemoOrganizationDashboard';
 
+export const dynamic = 'force-dynamic';
 export const metadata:Metadata={title:'Organization workspaces',robots:{index:false,follow:false}};
 export default async function OrganizationDashboard({searchParams}:{searchParams:Promise<{organization?:string|string[]}>}) {
-  if(getDataMode()==='demo')return <DemoOrganizationDashboard/>;
   const identity=await getVerifiedIdentity();if(!identity)redirect('/login?next=%2Fdashboard%2Forg');
   const organizations=(await listAccountOrganizations(identity.client,identity.userId)).filter(organization=>organization.membershipStatus==='ACTIVE'&&['ORG_OWNER','ORG_ADMIN'].includes(organization.membershipRole));
   const selected=(await searchParams).organization;

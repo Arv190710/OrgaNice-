@@ -1,11 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getDataMode, getPublicSupabaseConfig } from '@/lib/auth/config';
+import { getPublicSupabaseConfig } from '@/lib/auth/config';
 import { getVisibleProfile, getProfileParticipation, decodeProfileActivityCursor } from '@/lib/server/profiles';
 import { profileLink } from '@/lib/profile-links';
 import { socialProviders } from '@/lib/profiles';
-import DemoProfile from '@/components/profile/DemoProfile';
 import { MediaImage } from '@/components/ui/MediaImage';
 import { getVerifiedIdentity } from '@/lib/auth/identity';
 import { LiveConnectionActions } from '@/components/profile/LiveConnectionActions';
@@ -14,15 +13,14 @@ import { ProfileParticipation } from '@/components/profile/ProfileParticipation'
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string,string|string[]|undefined>> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  if (getDataMode() === 'demo') return { title: 'Community profile', robots: { index: false, follow: false } };
+  if (!getPublicSupabaseConfig()) return { title: 'Community profile', robots: { index: false, follow: false } };
   const profile = await getVisibleProfile((await params).id);
   if (!profile) return { title: 'Profile unavailable', robots: { index: false, follow: false } };
   // Metadata uses identity fields only, never private contact/preferences.
   return { title: profile.fullName, description: profile.headline || 'An OrgaNice community profile.', robots: { index: profile.isPublic, follow: profile.isPublic }, openGraph: { title: profile.fullName, description: profile.headline || 'An OrgaNice community profile.', type: 'profile' } };
 }
 export default async function ProfilePage({ params, searchParams }: Props) {
-  if (getDataMode() === 'demo') return <DemoProfile/>;
-  if (!getPublicSupabaseConfig()) return <p className="p-8 text-sm text-slate-600">Live profiles are not configured. <Link href="/events" className="font-semibold text-emerald-800 underline">Browse events.</Link></p>;
+  if (!getPublicSupabaseConfig()) return <p className="p-8 text-sm text-slate-600">Profiles are not configured. <Link href="/events" className="font-semibold text-emerald-800 underline">Browse events.</Link></p>;
   const profile = await getVisibleProfile((await params).id);
   if (!profile) notFound();
   const parsed=profileActivityFiltersSchema.safeParse(await searchParams);

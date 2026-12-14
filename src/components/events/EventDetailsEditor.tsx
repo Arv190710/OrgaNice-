@@ -3,7 +3,7 @@
 import { useState,useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Dialog } from '@/components/ui/Dialog';
-import { eventCategories,eventCategoryLabels,publicEventRoles,type VisibleEvent } from '@/lib/events';
+import { eventCategories,eventCategoryLabels,publicEventRoleLabels,publicEventRoles,type VisibleEvent } from '@/lib/events';
 import { eventChangeSchema,eventEditDocument,type EventEditDocument } from '@/lib/event-management';
 
 const control='mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900';
@@ -72,7 +72,7 @@ export function EventDetailsEditor({event}:{event:VisibleEvent}) {
           <label className={label}>Capacity<input type="number" required min={1} max={100000} step={1} value={document.maxParticipants} onChange={e=>update('maxParticipants',e.target.valueAsNumber)} className={control}/></label>
         </div>
         <p className="text-sm text-slate-600">Capacity must cover all active registrations. Fees cannot change while anyone is registered. Started or completed participation cannot be rescheduled. Registration reserves a place; online payment and refunds are not connected.</p>
-        <fieldset><legend className="text-sm font-medium text-slate-700">Available registration roles</legend>{publicEventRoles.map(role=><label key={role} className="flex min-h-11 items-center gap-3 text-sm text-slate-700"><input type="checkbox" className="size-5 accent-emerald-700" checked={document.registrationRoles.includes(role)} onChange={e=>update('registrationRoles',e.target.checked?[...document.registrationRoles,role]:document.registrationRoles.filter(value=>value!==role))}/>{role.replaceAll('_',' ')}</label>)}</fieldset>
+        <fieldset><legend className="text-sm font-medium text-slate-700">Available registration roles</legend><p className="mt-1 text-xs text-slate-600">Select Committee Member if contributors can sign up to help organize this event.</p>{publicEventRoles.map(role=><label key={role} className="flex min-h-11 items-center gap-3 text-sm text-slate-700"><input type="checkbox" className="size-5 accent-emerald-700" checked={document.registrationRoles.includes(role)} onChange={e=>update('registrationRoles',e.target.checked?[...document.registrationRoles,role]:document.registrationRoles.filter(value=>value!==role))}/>{publicEventRoleLabels[role]}</label>)}</fieldset>
         <label className={label}>Poster URL (optional)<input type="url" maxLength={1000} value={document.posterUrl} onChange={e=>update('posterUrl',e.target.value)} className={control}/></label>
         <button type="submit" className={`${button} bg-emerald-950 text-white`}>{pending?'Saving event…':'Save event details'}</button>
       </fieldset>

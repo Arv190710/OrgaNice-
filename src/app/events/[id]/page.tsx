@@ -1,36 +1,44 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getDataMode,getPublicSupabaseConfig } from '@/lib/auth/config';
+import { getPublicSupabaseConfig } from '@/lib/auth/config';
 import { getVerifiedIdentity } from '@/lib/auth/identity';
 import { getVisibleEvent } from '@/lib/server/events';
-import DemoEventDetail from '@/components/events/DemoEventDetail';
 import { EventRegistration } from '@/components/events/EventRegistration';
 import { MediaImage } from '@/components/ui/MediaImage';
 import { EventReviews } from '@/components/events/EventReviews';
 import { decodeReviewCursor,getEventReviews,getOwnRegistrationReference } from '@/lib/server/event-management';
+import { listPublicEventPartners } from '@/lib/server/partners';
+import { EventPartnersPanel } from '@/components/partners/EventPartnersPanel';
+import { buildEventJsonLd, serializeJsonLd } from '@/lib/structured-data';
 import {CommunityView} from '@/components/feed/CommunityView';
 
 type Props={params:Promise<{id:string}>;searchParams?:Promise<{reviews?:string|string[]}>};
 export async function generateMetadata({params}:Props):Promise<Metadata>{
-  if(getDataMode()==='demo'||!getPublicSupabaseConfig())return {title:'Event details'};
+  if(!getPublicSupabaseConfig())return {title:'Event details'};
   const event=await getVisibleEvent((await params).id);
   if(!event)notFound();
   return {title:event.title,description:event.description.slice(0,160),robots:{index:event.is_public,follow:event.is_public},openGraph:{title:event.title,description:event.description.slice(0,160),type:'website'}};
 }
 export default async function EventDetailPage({params,searchParams}:Props){
-  if(getDataMode()==='demo')return <DemoEventDetail/>;
-  if(!getPublicSupabaseConfig())return <div className="p-8 text-sm text-slate-600">Live event discovery is not configured.</div>;
+  if(!getPublicSupabaseConfig())return <div className="p-8 text-sm text-slate-600">Event discovery is not configured.</div>;
   const event=await getVisibleEvent((await params).id);if(!event)notFound();
   const reviewCursor=(await searchParams)?.reviews;
   try { if (Array.isArray(reviewCursor)) throw new Error('Invalid'); decodeReviewCursor(reviewCursor); }
   catch { return <div className="p-8 space-y-4"><h1 className="text-xl font-semibold">Invalid review page</h1><Link href={`/events/${event.id}`} className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline">Return to event</Link></div>; }
   const viewer=await getVerifiedIdentity();
-  const [reviewPage,registrationReference]=await Promise.all([
+  const [reviewPage,registrationReference,partners]=await Promise.all([
     getEventReviews(event.id,reviewCursor as string|undefined),
     viewer?getOwnRegistrationReference(viewer.client,viewer.userId,event.id):Promise.resolve(null),
+    listPublicEventPartners(event.id),
   ]);
   return <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+    {event.is_public && (
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildEventJsonLd(event, partners)) }}
+      />
+    )}
     <Link href="/events" className="inline-flex min-h-11 items-center text-sm font-semibold text-emerald-800 underline">Back to events</Link>
     <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
       <MediaImage src={event.poster_url||undefined} fallbackSrc="/images/event-unavailable.svg" alt="" className="aspect-[16/7] w-full object-cover bg-slate-100"/>
@@ -45,6 +53,7 @@ export default async function EventDetailPage({params,searchParams}:Props){
       </div>
     </article>
     <EventRegistration event={event} signedIn={Boolean(viewer)} registrationReference={registrationReference}/>
+    <EventPartnersPanel partners={partners} canManage={event.can_manage} manageHref={`/events/${event.id}/manage`} />
     <EventReviews key={`${viewer?.userId || 'anonymous'}:${event.id}:${reviewCursor || ''}`} eventId={event.id} page={reviewPage} nextCursor={reviewPage.nextCursor}/>
     {viewer&&<CommunityView id={event.id} kind="EVENT"/>}
   </div>;

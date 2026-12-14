@@ -135,8 +135,8 @@ export const TagChip: React.FC<TagChipProps> = ({
     );
   }
 
-  // 3. Navigation Link Mode (Standard Topic Hub Routing)
-  const targetHref = href || `/tags/${encodeURIComponent(targetSlug)}`;
+  // 3. Navigation Link Mode (Live feed tag filtering)
+  const targetHref = href || `/feed?tag=${encodeURIComponent(targetSlug)}`;
 
   return (
     <Link href={targetHref} className={combinedClasses}>

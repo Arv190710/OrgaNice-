@@ -1,22 +1,21 @@
-export type DataMode = 'demo' | 'live';
+export type DataMode = 'live';
 
-// An explicit mode prevents installed credentials from silently changing how a
-// browser's persisted sample records are interpreted.
+// Public production builds run exclusively against the live database service.
 export function getDataMode(): DataMode {
-  return process.env.NEXT_PUBLIC_DATA_MODE === 'live' ? 'live' : 'demo';
+  return 'live';
 }
 
 export function getPublicSupabaseConfig(): { url: string; key: string } | null {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+  const url = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)?.trim();
+  const key = (process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)?.trim();
   if (!url || !key || /your[-_]|placeholder|example/i.test(url + key)) return null;
   try {
     const parsed = new URL(url);
     const local = ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
     if (parsed.username || parsed.password || parsed.search || parsed.hash || (parsed.pathname !== '/' && parsed.pathname !== '')) return null;
     if (parsed.protocol !== 'https:' && !(local && parsed.protocol === 'http:')) return null;
-    // Only public Supabase keys belong here. A service-role JWT is never valid
-    // browser configuration, even if it was accidentally put in the public slot.
+    // Only public anon/publishable keys belong here. A service-role JWT is never
+    // valid here because user-scoped reads and writes must enforce RLS.
     if (key.startsWith('sb_secret_')) return null;
     if (!key.startsWith('sb_publishable_')) {
       const payload = key.split('.')[1];
@@ -30,7 +29,8 @@ export function getPublicSupabaseConfig(): { url: string; key: string } | null {
 
 export function getAppOrigin(): string | null {
   try {
-    const url = new URL(process.env.NEXT_PUBLIC_APP_URL || '');
+    const raw = (process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || '').trim();
+    const url = new URL(raw);
     const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
     if (url.username || url.password || url.search || url.hash || url.pathname !== '/') return null;
     return url.protocol === 'https:' || (local && url.protocol === 'http:') ? url.origin : null;
@@ -38,7 +38,7 @@ export function getAppOrigin(): string | null {
 }
 
 export function isGoogleAuthEnabled(): boolean {
-  return getDataMode() === 'live' && process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === 'true';
+  return (process.env.GOOGLE_AUTH_ENABLED || process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED) === 'true';
 }
 
 export function safeReturnPath(value: unknown, fallback = '/account'): string {

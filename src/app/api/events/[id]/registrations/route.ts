@@ -1,8 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
+import { publicEventRoles } from '@/lib/events';
 import { authorizedMutation, apiError, databaseMutationError, readMutationBody, uuidSchema } from '@/lib/server/mutations';
 
-const schema = z.object({ role: z.enum(['PARTICIPANT','COMPETITOR','VOLUNTEER']).default('PARTICIPANT') }).strict();
+const schema = z.object({ role: z.enum(publicEventRoles).default('PARTICIPANT') }).strict();
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const context = await authorizedMutation(request);

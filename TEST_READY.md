@@ -49,7 +49,7 @@ The requirement-driven, opaque-box E2E test track has completed the creation, ve
 ### R1. Functional Data Persistence & Environment Separation
 - [x] Dual-mode Zustand persistence serializes state into `localStorage` (`organice-storage-v1`) without hydration mismatches (`tier1-features.test.mjs: 1.1`).
 - [x] State survives simulated browser page reload / tab closure with complete data fidelity (`tier1-features.test.mjs: 1.2`).
-- [x] Route isolation guarantees `/launch` persona-switching and demo controls do not leak onto core production routes (`/feed`, `/events`, `/profile`, `/search`) (`tier1-features.test.mjs: 1.3`).
+- [x] Route isolation guarantees demo controls do not leak onto live routes and legacy `/launch` studio routes are removed (`tier1-features.test.mjs: 1.3`).
 - [x] Client-side file upload generates compressed Data URLs with downscaling preserving aspect ratio within max 1200px bounds (`tier1-features.test.mjs: 1.4`).
 - [x] Offline resilience ensures application operations proceed normally when Supabase credentials are not present (`tier1-features.test.mjs: 1.5`).
 - [x] Storage quota exhaustion handles safely with `QuotaExceededError` preventing corrupted state writes (`tier2-boundaries.test.mjs: 1.1`).

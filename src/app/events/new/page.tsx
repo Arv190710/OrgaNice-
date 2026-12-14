@@ -1,16 +1,16 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { getDataMode, getPublicSupabaseConfig } from '@/lib/auth/config';
+import { getPublicSupabaseConfig } from '@/lib/auth/config';
 import { getVerifiedIdentity } from '@/lib/auth/identity';
 import { listAccountOrganizations } from '@/lib/server/organizations';
 import { EventPublishingForm } from '@/components/events/EventPublishingForm';
 
+export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Create event', robots: { index: false, follow: false } };
 
 export default async function NewEventPage() {
-  if (getDataMode() === 'demo') redirect('/dashboard/org');
-  if (!getPublicSupabaseConfig()) return <div className="p-8">Live event publishing is not configured.</div>;
+  if (!getPublicSupabaseConfig()) return <div className="p-8">Event publishing is not configured.</div>;
   const identity = await getVerifiedIdentity();
   if (!identity) redirect('/login?next=%2Fevents%2Fnew');
   const organizations = (await listAccountOrganizations(identity.client, identity.userId))

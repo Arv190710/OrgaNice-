@@ -140,7 +140,7 @@ export interface EventItem {
   isOnline: boolean;
   onlineLink?: string;
   registrationDeadline: string;
-  registrationRoles?: Extract<EventParticipationRole, 'Participant' | 'Competitor' | 'Volunteer'>[];
+  registrationRoles?: Extract<EventParticipationRole, 'Participant' | 'Competitor' | 'Volunteer' | 'Committee Member'>[];
   fee: number; // 0 = free
   maxParticipants: number;
   registeredCount: number;

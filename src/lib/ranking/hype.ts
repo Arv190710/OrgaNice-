@@ -1,7 +1,11 @@
 import { EventItem, PostItem } from '../types';
 import { extractHashtags, normalizeTag } from '../tags';
-import { engagementCount } from '../demo-engagement';
 import { eventCategoryLabels } from '../event-categories';
+
+function engagementCount(value: unknown): number {
+  const n = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
 
 export interface HypeSlideItem {
   id: string;

@@ -10,8 +10,8 @@ Organice is a Next.js 16 App Router application with React 19, TypeScript, Tailw
 ### High-Level Layers
 1. **Presentation Layer (`src/app/`, `src/components/`)**:
    - Next.js App Router routes with responsive desktop/tablet/mobile layouts.
-   - Core production routes: `/feed`, `/events`, `/events/[id]`, `/organizations`, `/org/[slug]`, `/journals/[id]`, `/tags/[slug]`, `/search`, `/profile`, `/profile/[id]`, `/settings`, `/verification`, `/dashboard/*`.
-   - Isolated demo/studio route: `/launch` (with persona demo controls isolated from production).
+   - Core production routes: `/feed`, `/events`, `/events/[id]`, `/partners`, `/organizations`, `/org/[slug]`, `/journals/[id]`, `/tags/[slug]`, `/search`, `/profile`, `/profile/[id]`, `/settings`, `/verification`, `/dashboard/*`.
+   - Demo mode entry is explicitly handled via `/login` and clearly labeled browser-local demo state (legacy `/launch` and `/preview` studio tools have been removed).
    - Component system: `src/components/layout/` (Header, Sidebar), `src/components/ui/` (buttons, badges, inputs, FileUpload, modal), domain components (`feed/`, `events/`, `journals/`, `tags/`, `trust/`, `profile/`).
 2. **State & Persistence Layer (`src/lib/store.ts`, `src/lib/useHydratedStore.ts`)**:
    - Dual-mode persistence: Zustand store enhanced with `persist` middleware storing state in `localStorage` with offline resilience.
@@ -31,7 +31,7 @@ Organice is a Next.js 16 App Router application with React 19, TypeScript, Tailw
 | # | Feature | Description | Milestone | Source |
 |---|---------|-------------|-----------|--------|
 | 1 | Dual-Mode Zustand Persistence | Store persistence via localStorage with Next.js hydration safety and Supabase sync hook | M1 | R1 |
-| 2 | Persona Demo & Route Isolation | Decouple `<PersonaSwitcher />` and `/launch` navigation from production pages | M1 | R1 |
+| 2 | Demo Mode Isolation | Decouple browser-local demo role switching from live accounts and remove legacy studio routes | M1 | R1 |
 | 3 | Client-Side File Upload | Drag-and-drop `FileUpload` using FileReader & Canvas downscaling (avatars, posters, post images, receipts) | M1 | R1 |
 | 4 | Extended Domain Models & SQL Migration | Add types and SQL tables for journals, promoters, hierarchical categories, tags, and extended profiles | M1 | R1, R3-R7 |
 | 5 | Header Live Search Dropdown | Debounced search in Header with categorized live suggestions (Events, Orgs, People, Posts, Journals) | M2 | R2 |
@@ -123,13 +123,13 @@ c:\Users\LENOVO\Downloads\Organice\
 │   │   ├── profile/page.tsx          # Profile redirect to active persona (M5)
 │   │   ├── profile/[id]/page.tsx     # Profile page with edit modal & privacy (M5)
 │   │   ├── settings/page.tsx         # Account settings updating store (M5)
-│   │   ├── launch/page.tsx           # Isolated Insta Launch Studio & preview
+│   │   ├── partners/page.tsx          # Partners & Promoters connector hub
 │   │   └── ...
 │   ├── components/
 │   │   ├── layout/
 │   │   │   ├── Header.tsx            # Header with debounced live search dropdown
 │   │   │   ├── Sidebar.tsx           # Standard navigation without dev leaks
-│   │   │   └── PersonaSwitcher.tsx   # Scoped to /launch or explicit demo mode
+│   │   │   └── MobileBottomNav.tsx   # Mobile quick-navigation bar
 │   │   ├── ui/
 │   │   │   ├── FileUpload.tsx        # Drag-and-drop FileReader with Canvas downscaling
 │   │   │   ├── TagChip.tsx           # Clickable navigation chip

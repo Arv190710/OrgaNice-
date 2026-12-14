@@ -1,13 +1,13 @@
 # OrgaNice Design System & Direction
 
-> **Living Campus Field Guide**: Editorial, community-led, clear, and operationally reliable.
-> Built to unite students, institutions, student organizations, event organizers, and communities without generic AI-slop patterns.
+> **Living Community & Event Field Guide**: Editorial, community-led, clear, and operationally reliable.
+> Built to connect organizations, event promoters, sponsors, organizing committees, and the general public without generic AI-slop patterns.
 
 ---
 
 ## 1. Brand Identity & Personality
 
-OrgaNice is a campus and community opportunity hub. It helps students, institutions, organizations, event organizers, and communities discover activities, build relationships, organize events, and manage fundraising with trust and transparency.
+OrgaNice is a general community and event connector hub. It helps organizations, event promoters, sponsors, organizing committees, and participants discover activities, confirm partnerships, organize events, and manage fundraising with trust and transparency. Campus and student organizations participate alongside independent communities, civic initiatives, and industry partners.
 
 ### Personality Principles
 

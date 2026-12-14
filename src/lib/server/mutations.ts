@@ -3,21 +3,59 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { getServerAuthClient } from '../auth/server';
 import { getAppOrigin } from '../auth/config';
+import { checkRateLimit, getClientIdentifier } from './rate-limit';
 
 export const uuidSchema = z.string().uuid();
-export function apiError(status: number, code: string, message: string) {
-  return NextResponse.json({ error: { code, message } }, { status, headers: { 'Cache-Control': 'private, no-store' } });
+export function apiError(status: number, code: string, message: string, extraHeaders?: Record<string, string>) {
+  return NextResponse.json(
+    { error: { code, message } },
+    { status, headers: { 'Cache-Control': 'private, no-store', ...extraHeaders } }
+  );
 }
 
 export async function authorizedMutation(request: NextRequest) {
+  const clientIp = getClientIdentifier(request.headers);
+  const ipLimit = checkRateLimit('mutation:ip', clientIp, 300, 60_000);
+  if (!ipLimit.allowed) {
+    return {
+      response: apiError(
+        429,
+        'RATE_LIMITED',
+        'Too many requests. Please wait before trying again.',
+        { 'Retry-After': String(ipLimit.retryAfterSeconds) }
+      ),
+    };
+  }
+
   const client = await getServerAuthClient();
-  if (!client) return { response: apiError(503, 'LIVE_UNAVAILABLE', 'The live workspace service is not configured.') };
+  if (!client) return { response: apiError(503, 'LIVE_UNAVAILABLE', 'The workspace service is not configured.') };
+
   // These routes use cookie sessions, so mutations must originate from this app.
+  const secFetchSite = request.headers.get('sec-fetch-site');
+  if (secFetchSite === 'cross-site') {
+    return { response: apiError(403, 'ORIGIN_DENIED', 'Cross-site requests are not allowed.') };
+  }
   const origin = getAppOrigin();
-  if (!origin || request.headers.get('origin') !== origin) return { response: apiError(403, 'ORIGIN_DENIED', 'Open this action from Organice.') };
+  if (!origin || request.headers.get('origin') !== origin) {
+    return { response: apiError(403, 'ORIGIN_DENIED', 'Open this action from OrgaNice.') };
+  }
+
   try {
     const { data: { user }, error } = await client.auth.getUser();
     if (error || !user) return { response: apiError(401, 'SIGN_IN_REQUIRED', 'Sign in to continue.') };
+
+    const userLimit = checkRateLimit('mutation:user', `${user.id}:${clientIp}`, 180, 60_000);
+    if (!userLimit.allowed) {
+      return {
+        response: apiError(
+          429,
+          'RATE_LIMITED',
+          'Too many requests from your account. Please wait before trying again.',
+          { 'Retry-After': String(userLimit.retryAfterSeconds) }
+        ),
+      };
+    }
+
     return { client, userId: user.id };
   } catch { return { response: apiError(503, 'AUTH_UNAVAILABLE', 'The account service is unavailable. Please try again.') }; }
 }

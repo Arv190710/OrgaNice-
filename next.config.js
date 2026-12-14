@@ -1,6 +1,22 @@
 /** @type {import('next').NextConfig} */
+const isProd = process.env.NODE_ENV === 'production';
+
+const cspDirectives = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' https: http: data: blob:",
+  "font-src 'self' data:",
+  "connect-src 'self' https:",
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
 const nextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
   // Keep repository instructions under project control rather than generating them in dev.
   agentRules: false,
   distDir: process.env.ORGANICE_AUTH_TEST === '1' ? '.next-auth-tests' : process.env.ORGANICE_BROWSER_TEST === '1' ? '.next-browser-tests' : '.next',
@@ -8,6 +24,22 @@ const nextConfig = {
   // Isolated browser harnesses should compile current source rather than reuse
   // persisted dev tasks across fixture/build cycles (an observed cache panic).
   ...((process.env.ORGANICE_AUTH_TEST === '1' || process.env.ORGANICE_BROWSER_TEST === '1') ? { experimental: { turbopackFileSystemCacheForDev: false } } : {}),
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: [
+          { key: 'Content-Security-Policy', value: cspDirectives },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), browsing-topics=()' },
+          { key: 'X-DNS-Prefetch-Control', value: 'off' },
+          ...(isProd ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }] : []),
+        ],
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {

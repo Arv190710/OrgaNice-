@@ -1,15 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { getDataMode, getPublicSupabaseConfig } from '@/lib/auth/config';
+import { getPublicSupabaseConfig } from '@/lib/auth/config';
 import { organizationCategories, organizationFiltersSchema } from '@/lib/organizations';
 import { decodeOrganizationCursor, listVisibleOrganizations } from '@/lib/server/organizations';
-import DemoOrganizations from '@/components/organizations/DemoOrganizations';
 import { MediaImage } from '@/components/ui/MediaImage';
 
-export const metadata: Metadata = { title: 'Organizations', description: 'Find campus organizations, learn about their purpose, and request membership when recruitment is open.' };
+export const dynamic = 'force-dynamic';
+export const metadata: Metadata = { title: 'Organizations', description: 'Discover verified organizations, promoters, and community collectives, and request membership when recruitment is open.' };
 export default async function OrganizationsPage({ searchParams }: { searchParams: Promise<Record<string,string|string[]|undefined>> }) {
-  if (getDataMode() === 'demo') return <DemoOrganizations/>;
-  if (!getPublicSupabaseConfig()) return <div className="mx-auto max-w-xl space-y-3 p-8"><h1 className="text-2xl font-bold">Organization discovery is unavailable</h1><p className="text-sm text-slate-600">The live service is not configured. Please contact the site operator.</p></div>;
+  if (!getPublicSupabaseConfig()) return <div className="mx-auto max-w-xl space-y-3 p-8"><h1 className="text-2xl font-bold">Organization discovery is unavailable</h1><p className="text-sm text-slate-600">The organization service is not configured. Please contact the site operator.</p></div>;
   const parsed = organizationFiltersSchema.safeParse(await searchParams);
   let valid = parsed.success;
   if (parsed.success) { try { decodeOrganizationCursor(parsed.data.cursor); } catch { valid = false; } }

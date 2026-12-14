@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
-import { Sidebar } from './Sidebar';
 
 export function MobileNavigation({ open, onClose, children }: { open: boolean; onClose: () => void; children?: React.ReactNode }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -31,6 +30,24 @@ export function MobileNavigation({ open, onClose, children }: { open: boolean; o
       id="mobile-navigation"
       aria-labelledby="mobile-navigation-title"
       onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Tab') return;
+        const focusable = Array.from(
+          event.currentTarget.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), select:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }}
       onClick={(event) => {
         const bounds = event.currentTarget.getBoundingClientRect();
         if (event.clientX < bounds.left || event.clientX > bounds.right ||
@@ -42,7 +59,7 @@ export function MobileNavigation({ open, onClose, children }: { open: boolean; o
         <h2 id="mobile-navigation-title" className="text-base font-semibold text-slate-900">Navigation</h2>
         <button onClick={onClose} aria-label="Close navigation" className="min-h-11 min-w-11 rounded-lg hover:bg-slate-100 flex items-center justify-center"><X className="w-5 h-5" /></button>
       </div>
-      <div className="mobile-sidebar">{children ?? <Sidebar />}</div>
+      <div className="mobile-sidebar">{children}</div>
     </dialog>
   );
 }

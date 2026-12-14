@@ -67,13 +67,13 @@ export function HypePreview({slides,ready=true,onSelectTag,compact=false,live=fa
               <span className="inline-flex items-center gap-1"><Eye className="h-4 w-4" aria-hidden="true"/>{slide.views.toLocaleString()} recorded views</span>
               <span className="inline-flex items-center gap-1">{slide.kind === 'EVENT' ? <Users className="h-4 w-4" aria-hidden="true"/> : <Heart className="h-4 w-4" aria-hidden="true"/>}{slide.likes.toLocaleString()} {slide.kind === 'EVENT' ? 'registrations' : 'likes'}</span>
             </div>
-            <div className="flex flex-wrap gap-1">{slide.tags.map(tag => onSelectTag ? <button key={tag} type="button" onClick={() => onSelectTag(tag)} className="min-h-11 max-w-full break-all rounded-lg px-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-50">#{tag}</button> : <Link key={tag} href={live?`/feed?tag=${encodeURIComponent(tag)}`:`/tags/${encodeURIComponent(tag)}`} className="inline-flex min-h-11 max-w-full items-center break-all rounded-lg px-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-50">#{tag}</Link>)}</div>
+            <div className="flex flex-wrap gap-1">{slide.tags.map(tag => onSelectTag ? <button key={tag} type="button" onClick={() => onSelectTag(tag)} className="min-h-11 max-w-full break-all rounded-lg px-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-50">#{tag}</button> : <Link key={tag} href={`/feed?tag=${encodeURIComponent(tag)}`} className="inline-flex min-h-11 max-w-full items-center break-all rounded-lg px-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-50">#{tag}</Link>)}</div>
             <a href={slide.href} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-900">{slide.kind === 'EVENT' ? 'View event' : 'View post'}<ArrowRight className="h-4 w-4" aria-hidden="true"/></a>
           </div>
           <a href={slide.href} tabIndex={-1} aria-hidden="true" className="hidden aspect-[4/3] overflow-hidden rounded-xl bg-slate-100 sm:block"><MediaImage src={slide.imageUrl} alt="" className="h-full w-full object-cover"/></a>
         </article>);
 
-  return <section ref={section} aria-label="Campus hype highlights" aria-roledescription="carousel"
+  return <section ref={section} aria-label="Community highlights" aria-roledescription="carousel"
     onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
     onFocusCapture={() => setPlaying(false)}
     onKeyDown={event => {
@@ -84,15 +84,15 @@ export function HypePreview({slides,ready=true,onSelectTag,compact=false,live=fa
     }}
     className={`hype-dashboard min-w-0 rounded-2xl border border-slate-200 bg-white ${compact ? 'p-4' : 'p-4 sm:p-5'}`}>
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-      <div><h2 className="flex items-center gap-2 text-base font-bold text-slate-900"><Flame className="h-5 w-5 text-amber-700" aria-hidden="true"/>Campus in focus</h2>
-        <p className="mt-1 text-xs text-slate-600">Top {Math.min(5, slides.length)} by hype · {live?'Recorded campus activity':'Sample campus activity'}</p></div>
+      <div><h2 className="flex items-center gap-2 text-base font-bold text-slate-900"><Flame className="h-5 w-5 text-amber-700" aria-hidden="true"/>In focus</h2>
+        <p className="mt-1 text-xs text-slate-600">Top {Math.min(5, slides.length)} by recorded community activity</p></div>
       {current && <div className="flex items-center gap-1">
         <button type="button" aria-label={playing && !reduce ? 'Pause highlights' : 'Play highlights'} disabled={reduce || slides.length < 2} title={reduce ? 'Automatic rotation is disabled by your reduced motion preference.' : undefined} onPointerDown={() => { pointerIntent.current = !playing; }} onClick={event => setPlaying(event.detail ? pointerIntent.current : !playing)} className="order-first flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40">{playing && !reduce ? <Pause className="h-4 w-4"/> : <Play className="h-4 w-4"/>}</button>
         <button type="button" aria-label="Previous hype slide" aria-controls={panelId} disabled={slides.length < 2} onClick={() => move(-1)} className="flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40"><ArrowLeft className="h-4 w-4"/></button>
         <button type="button" aria-label="Next hype slide" aria-controls={panelId} disabled={slides.length < 2} onClick={() => move(1)} className="flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40"><ArrowRight className="h-4 w-4"/></button>
       </div>}
     </div>
-    {!ready ? <p role="status" className="py-6 text-sm text-slate-600">Loading campus highlights…</p> : !current ? <p className="py-6 text-sm text-slate-600">No public highlights yet. <Link href="/feed#compose" className="font-semibold text-emerald-800 underline">Share a campus update.</Link></p> : <>
+    {!ready ? <p role="status" className="py-6 text-sm text-slate-600">Loading community highlights…</p> : !current ? <p className="py-6 text-sm text-slate-600">No public highlights yet. <Link href="/feed#compose" className="font-semibold text-emerald-800 underline">Share a community update.</Link></p> : <>
       <div id={panelId} aria-live={playing && !reduce ? 'off' : 'polite'} aria-atomic="true" className="relative isolate overflow-hidden">
         {outgoing && !reduce && renderSlide(outgoing, true)}
         {renderSlide(current)}
@@ -102,6 +102,6 @@ export function HypePreview({slides,ready=true,onSelectTag,compact=false,live=fa
         <Link href="/events" className="inline-flex min-h-11 items-center text-sm font-semibold text-emerald-800 underline underline-offset-4">Explore events</Link>
       </div>
     </>}
-    <details className="mt-2 text-xs text-slate-600"><summary className="flex min-h-11 cursor-pointer items-center font-medium">How hype is ranked</summary><p className="max-w-prose pb-2 leading-relaxed">Posts: recorded views + 5 × likes + 8 × comments + 10 × shares. Events: recorded views + 5 × registrations. Missing counts start at zero. {live?'Views and shares count once per signed-in account. Event likes are registrations. Counts use recorded interactions; anonymous views are not counted.':'Opening an item records one view per person in this tab session. This demo uses browser-local activity; these are not live platform analytics.'}</p></details>
+    <details className="mt-2 text-xs text-slate-600"><summary className="flex min-h-11 cursor-pointer items-center font-medium">How hype is ranked</summary><p className="max-w-prose pb-2 leading-relaxed">Posts: recorded views + 5 × likes + 8 × comments + 10 × shares. Events: recorded views + 5 × registrations. Missing counts start at zero. Views and shares count once per signed-in account. Event likes are registrations. Counts use recorded interactions; anonymous views are not counted.</p></details>
   </section>;
 }

@@ -1,15 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { getDataMode,getPublicSupabaseConfig } from '@/lib/auth/config';
+import { getPublicSupabaseConfig } from '@/lib/auth/config';
 import { eventFiltersSchema } from '@/lib/events';
 import { decodeEventCursor,listVisibleEvents } from '@/lib/server/events';
-import DemoEvents from '@/components/events/DemoEvents';
 import { EventFiltersForm,LiveEventCard,nextEventsHref } from '@/components/events/LiveEvents';
 
-export const metadata:Metadata={title:'Events',description:'Discover campus events, compare fees and deadlines, and register with your community.'};
+export const dynamic = 'force-dynamic';
+export const metadata:Metadata={title:'Events',description:'Discover public events, partner calls, and organizing committee opportunities across communities.'};
 export default async function EventsPage({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
-  if(getDataMode()==='demo')return <DemoEvents/>;
-  if(!getPublicSupabaseConfig())return <div className="mx-auto max-w-xl p-8"><h1 className="text-2xl font-semibold">Event discovery is unavailable</h1><p className="mt-3 text-sm text-slate-600">The live service is not configured. Please contact the site operator.</p></div>;
+  if(!getPublicSupabaseConfig())return <div className="mx-auto max-w-xl p-8"><h1 className="text-2xl font-semibold">Event discovery is unavailable</h1><p className="mt-3 text-sm text-slate-600">The event service is not configured. Please contact the site operator.</p></div>;
   const parsed=eventFiltersSchema.safeParse(await searchParams);
   if(!parsed.success)return <div className="mx-auto max-w-xl p-8 space-y-4"><h1 className="text-2xl font-semibold">Check your event filters</h1><p className="text-sm text-slate-600">{parsed.error.issues[0]?.message}</p><Link href="/events" className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline">Clear filters</Link></div>;
   try { decodeEventCursor(parsed.data.cursor); }

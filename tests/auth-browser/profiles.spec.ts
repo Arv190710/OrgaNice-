@@ -29,8 +29,8 @@ test('live customization persists, refreshes identity and keeps private fields o
   await page.getByRole('textbox', { name: 'Profile handle', exact: true }).fill('@Campus_Builder');
   await page.getByRole('textbox', { name: 'Headline', exact: true }).fill('Robotics coordinator');
   await page.getByRole('textbox', { name: 'Bio', exact: true }).fill('A campus profile biography.');
-  await page.getByRole('textbox', { name: 'Institution', exact: true }).fill('Private Institute Marker');
-  await page.getByRole('textbox', { name: 'Academic year', exact: true }).fill('Private Year Marker');
+  await page.getByRole('textbox', { name: 'Affiliation or institution (optional)', exact: true }).fill('Private Institute Marker');
+  await page.getByRole('textbox', { name: 'Cohort or academic year (optional)', exact: true }).fill('Private Year Marker');
   await page.getByRole('textbox', { name: 'Avatar URL', exact: true }).fill(`${origin}/images/event-unavailable.svg`);
   await page.getByRole('textbox', { name: 'Cover image URL', exact: true }).fill(`${origin}/images/event-unavailable.svg`);
   await page.getByRole('textbox', { name: 'Add skills', exact: true }).fill('Private Skill Marker');
@@ -44,8 +44,8 @@ test('live customization persists, refreshes identity and keeps private fields o
   await page.getByRole('button', { name: 'Add topics', exact: true }).click();
   await page.getByRole('button', { name: 'Remove Temporary topic from topics', exact: true }).click();
   await page.getByRole('textbox', { name: 'GitHub URL', exact: true }).fill('https://github.com/private-profile-marker');
-  await page.getByRole('combobox', { name: 'Institution visibility', exact: true }).selectOption('CONNECTIONS_ONLY');
-  for (const name of ['Academic year', 'Skills', 'Social links', 'Event history']) await page.getByRole('combobox', { name: `${name} visibility`, exact: true }).selectOption('PRIVATE');
+  await page.getByRole('combobox', { name: 'Affiliation or institution visibility', exact: true }).selectOption('CONNECTIONS_ONLY');
+  for (const name of ['Cohort or academic year', 'Skills', 'Social links', 'Event history']) await page.getByRole('combobox', { name: `${name} visibility`, exact: true }).selectOption('PRIVATE');
   await page.getByRole('checkbox', { name: /^Email notification preference/ }).uncheck();
   await page.getByRole('button', { name: 'Save profile settings', exact: true }).click();
   await expect(page.getByRole('main').getByRole('status')).toContainText('settings are saved');

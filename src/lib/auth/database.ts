@@ -7,6 +7,7 @@ import type { OrganizationDocument, VisibleOrganization, OrganizationMember, Mem
 import type { NetworkRelationship, NetworkPerson, NetworkOrganization, NetworkSummary } from '../network';
 import type { ProfileParticipation } from '../profile-activity';
 import type {CommunityPost,CommunityComment,CommunityHype,CommunityDocument} from '../community';
+import type { PublicEventPartner, ManagedEventPartner, IncomingPartnerInvitation, PartnerOpportunity } from '../partners';
 
 export type ProfileRow = {
   id: string;
@@ -138,6 +139,26 @@ export interface Database {
       respond_to_partner: {
         Args: { invitation: string; response: string };
         Returns: { id: string; status: string; responded_at: string };
+      };
+      visible_partners: {
+        Args: { target_event: string };
+        Returns: PublicEventPartner[];
+      };
+      invite_event_partner: {
+        Args: { target_event: string; target_organization?: string | null; partner_name?: string; partner_type?: string; partner_notes?: string | null; partner_contact?: string | null };
+        Returns: ManagedEventPartner;
+      };
+      event_partner_invitations: {
+        Args: { target_event: string };
+        Returns: ManagedEventPartner[];
+      };
+      organization_partner_invitations: {
+        Args: { target_organization: string };
+        Returns: IncomingPartnerInvitation[];
+      };
+      visible_partner_opportunities: {
+        Args: { search_text?: string; category_filter?: string; needs_committee?: boolean; page_size?: number };
+        Returns: PartnerOpportunity[];
       };
       review_verification: {
         Args: { application: string; decision: string; notes: string };

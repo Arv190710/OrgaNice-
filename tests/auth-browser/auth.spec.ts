@@ -75,12 +75,12 @@ test('invalid credentials show a useful failure and never enter the demo',async(
   await page.getByRole('button',{name:'Sign in',exact:true}).click();
   await expect(page.getByRole('main').getByRole('alert')).toContainText('Unable to sign in');
   await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByText('Sarah Chen',{exact:true})).toHaveCount(0);
+  await expect(page.getByText('Nadia Rahma',{exact:true})).toHaveCount(0);
 });
 
 test('registration requests email confirmation without selecting a privileged role',async({page})=>{
   await page.goto('/register');
-  await page.getByRole('button',{name:'Organization / Institution',exact:true}).click();
+  await page.getByRole('button',{name:'Organization Lead',exact:true}).click();
   await expect(page.getByText(/institutional email does not grant a role/)).toBeVisible();
   await page.getByRole('textbox',{name:'Full name'}).fill('New Organizer');
   await page.getByRole('textbox',{name:'Email address'}).fill('new@example.test');
@@ -107,14 +107,18 @@ test('live mutations require a session, same-origin requests and bounded validat
   expect((await page.request.post('/api/organizations',{headers,data:{name:'Society',slug:'society',category:'Academic',verifiedStatus:'VERIFIED'}})).status()).toBe(400);
 });
 
-test('unfinished live workspaces do not render or hydrate local sample records',async({page})=>{
-  for(const route of ['/dashboard/finance','/messages']){
-    await page.goto(route);
-    await expect(page.getByRole('heading',{name:'Your community workspace is being connected'})).toBeVisible();
-    await expect(page.getByText('Forged Demo Administrator',{exact:true})).toHaveCount(0);
-    await expect(page.getByText('Sarah Chen',{exact:true})).toHaveCount(0);
-    expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('organice-storage-v1')!).state.activePersona.id)).toBe('forged');
+test('removed demo routes return 404 and never hydrate local sample records',async({page,request})=>{
+  for(const route of ['/dashboard/finance','/messages','/fundraising','/verification','/admin','/notifications','/search']){
+    expect((await request.get(route)).status()).toBe(404);
   }
+  await page.goto('/login');
+  await page.getByRole('textbox',{name:'Email address'}).fill('account@example.test');
+  await page.getByLabel('Password',{exact:true}).fill('fixture-password');
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await expect(page).toHaveURL(/\/account$/);
+  await expect(page.getByText('Forged Demo Administrator',{exact:true})).toHaveCount(0);
+  await expect(page.getByText('Nadia Rahma',{exact:true})).toHaveCount(0);
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('organice-storage-v1')!).state.activePersona.id)).toBe('forged');
 });
 
 test('revoked sessions are checked with the account service before rendering private account data',async({page,request})=>{
@@ -135,4 +139,15 @@ test('failed confirmation gives a retry message and sign-in has no serious axe f
   await expect(page.getByRole('main').getByRole('alert')).toContainText('confirmation link could not be completed');
   const result=await new AxeBuilder({page}).analyze();
   expect(result.violations.filter(v=>v.impact==='serious'||v.impact==='critical')).toEqual([]);
+});
+
+test('public SSR landing page and live partner hub render cleanly without Insta Launch or axe issues',async({page,request})=>{
+  expect((await request.get('/launch')).status()).toBe(404);
+  expect((await request.get('/preview')).status()).toBe(404);
+  for(const route of ['/','/partners']){
+    await page.goto(route);
+    await expect(page.getByText('Insta Launch',{exact:false})).toHaveCount(0);
+    const axe=await new AxeBuilder({page}).analyze();
+    expect(axe.violations.filter(v=>v.impact==='serious'||v.impact==='critical')).toEqual([]);
+  }
 });

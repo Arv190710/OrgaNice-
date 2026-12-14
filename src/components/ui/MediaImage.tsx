@@ -4,26 +4,39 @@ import { useEffect, useRef, useState, type ImgHTMLAttributes } from 'react';
 
 type MediaImageProps = Omit<ImgHTMLAttributes<HTMLImageElement>, 'src'> & { src?: string; alt: string; fallbackSrc?: string };
 
+function isSafeImageSrc(value?: string): value is string {
+  if (!value) return false;
+  const trimmed = value.trim();
+  if (trimmed.startsWith('/images/') && !trimmed.startsWith('//')) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return (parsed.protocol === 'https:' || parsed.protocol === 'http:') && !parsed.username && !parsed.password;
+  } catch {
+    return false;
+  }
+}
+
 /** Preserve the image box and accessible description when remote media is unavailable. */
 export function MediaImage({ src, alt, fallbackSrc, onError, ...props }: MediaImageProps) {
   const ref = useRef<HTMLImageElement>(null);
   const [failure, setFailure] = useState<{ src: string; fallback: string } | null>(null);
+  const safeSrc = isSafeImageSrc(src) ? src : undefined;
+  const safeFallback = isSafeImageSrc(fallbackSrc) ? fallbackSrc : '/images/event-placeholder.svg';
   const fallbackFor = (image: HTMLImageElement) => {
     const box = image.getBoundingClientRect();
     return box.width > box.height * 1.4 ? '/images/event-placeholder.svg' : '/images/organization-default-avatar.svg';
   };
   useEffect(() => {
-    if (src && !src.startsWith('/images/') && ref.current?.complete && ref.current.naturalWidth === 0) {
-      setFailure({ src, fallback: fallbackFor(ref.current) });
+    if (safeSrc && !safeSrc.startsWith('/images/') && ref.current?.complete && ref.current.naturalWidth === 0) {
+      setFailure({ src: safeSrc, fallback: fallbackFor(ref.current) });
     }
-  }, [src]);
-  const resolvedSrc = !src ? fallbackSrc || '/images/event-placeholder.svg' : failure?.src === src ? fallbackSrc || failure.fallback : src;
+  }, [safeSrc]);
+  const resolvedSrc = !safeSrc ? safeFallback : failure?.src === safeSrc ? (isSafeImageSrc(fallbackSrc) ? fallbackSrc : failure.fallback) : safeSrc;
   return (
-    // Local data URLs remain supported by the offline upload flow.
     // eslint-disable-next-line @next/next/no-img-element
-    <img {...props} ref={ref} src={resolvedSrc} alt={alt} onError={(event) => {
+    <img {...props} ref={ref} src={resolvedSrc} alt={alt} referrerPolicy="no-referrer" onError={(event) => {
       if (resolvedSrc?.startsWith('/images/')) return;
-      setFailure({ src: src || '', fallback: fallbackFor(event.currentTarget) });
+      setFailure({ src: safeSrc || '', fallback: fallbackFor(event.currentTarget) });
       onError?.(event);
     }} />
   );

@@ -2,12 +2,12 @@ import 'server-only';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { cache } from 'react';
-import { getDataMode, getPublicSupabaseConfig } from './config';
+import { getPublicSupabaseConfig } from './config';
 import type { Database } from './database';
 
 export async function getServerAuthClient() {
   const config = getPublicSupabaseConfig();
-  if (getDataMode() !== 'live' || !config) return null;
+  if (!config) return null;
   const jar = await cookies();
   return createServerClient<Database>(config.url, config.key, {
     global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
@@ -36,7 +36,7 @@ export async function getServerReadClient() {
   const context = await getValidatedAuthClient();
   if (context) return context.client;
   const config = getPublicSupabaseConfig();
-  if (getDataMode() !== 'live' || !config) return null;
+  if (!config) return null;
   return createServerClient<Database>(config.url, config.key, {
     global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
     cookies: { getAll: () => [], setAll() {} },

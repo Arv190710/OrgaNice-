@@ -2,8 +2,14 @@ import { z } from 'zod';
 import { eventCategories } from './event-categories';
 export { eventCategories, eventCategoryLabels } from './event-categories';
 
-export const publicEventRoles = ['PARTICIPANT','COMPETITOR','VOLUNTEER'] as const;
+export const publicEventRoles = ['PARTICIPANT','COMPETITOR','VOLUNTEER','COMMITTEE_MEMBER'] as const;
 export type PublicEventRole = typeof publicEventRoles[number];
+export const publicEventRoleLabels: Record<PublicEventRole, string> = {
+  PARTICIPANT: 'Participant',
+  COMPETITOR: 'Competitor',
+  VOLUNTEER: 'Volunteer',
+  COMMITTEE_MEMBER: 'Committee Member',
+};
 export const eventFiltersSchema = z.object({
   q: z.string().trim().max(100).default(''),
   category: z.enum(['ALL',...eventCategories]).default('ALL'),
@@ -22,7 +28,7 @@ export const eventCreationSchema = z.object({
   location:z.string().trim().min(1).max(300),isOnline:z.boolean(),
   registrationDeadline:z.iso.datetime({ offset:true }),
   fee:z.number().int().min(0).max(1000000000),maxParticipants:z.number().int().min(1).max(100000),
-  registrationRoles:z.array(z.enum(publicEventRoles)).min(1,'Choose at least one registration role.').max(3).refine(values=>new Set(values).size===values.length,'Choose each registration role once.'),
+  registrationRoles:z.array(z.enum(publicEventRoles)).min(1,'Choose at least one registration role.').max(4).refine(values=>new Set(values).size===values.length,'Choose each registration role once.'),
   posterUrl:z.string().url().max(1000).refine(value=>/^https?:\/\//i.test(value),'Use a public HTTP or HTTPS image URL.').optional(),
 }).strict();
 export type EventCreation = z.infer<typeof eventCreationSchema>;

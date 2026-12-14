@@ -1,4 +1,4 @@
-import { getDataMode, getPublicSupabaseConfig } from './auth/config';
+import { getPublicSupabaseConfig } from './auth/config';
 
 export const isLiveSupabaseConfigured = (): boolean => {
   return Boolean(getPublicSupabaseConfig());
@@ -8,11 +8,9 @@ export const getSupabaseConfigStatus = () => {
   const isConfigured = isLiveSupabaseConfigured();
   return {
     isConfigured,
-    mode: getDataMode() === 'live' ? 'LIVE_ACCOUNT_SERVICE' : 'INTERACTIVE_DEMO_STORE',
-    message: getDataMode() === 'demo'
-      ? 'Interactive demo: sample data and changes are stored in this browser.'
-      : isConfigured
-        ? 'Live account service configured. Community workspace integration is incomplete.'
-        : 'Live account service unavailable: valid public database settings are required.',
+    mode: 'LIVE_ACCOUNT_SERVICE' as const,
+    message: isConfigured
+      ? 'Live database and account services are configured.'
+      : 'Live service unavailable: valid Supabase environment configuration is required.',
   };
 };
