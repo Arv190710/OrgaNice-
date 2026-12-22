@@ -30,20 +30,22 @@ export default function OpenGraphImage() {
             gap: '16px',
           }}
         >
-          <svg width="56" height="56" viewBox="0 0 16 16" shapeRendering="crispEdges">
-            <rect x="7" y="1" width="2" height="5" fill="#F59E0B" />
-            <rect x="6" y="2" width="4" height="3" fill="#FCD34D" />
-            <rect x="1" y="2" width="2" height="4" fill="#10B981" />
-            <rect x="2" y="4" width="3" height="3" fill="#059669" />
-            <rect x="13" y="2" width="2" height="4" fill="#10B981" />
-            <rect x="11" y="4" width="3" height="3" fill="#059669" />
-            <rect x="3" y="8" width="10" height="2" fill="#043927" />
-            <rect x="7" y="7" width="2" height="3" fill="#10B981" />
-            <rect x="4" y="10" width="2" height="4" fill="#043927" />
-            <rect x="7" y="10" width="2" height="4" fill="#043927" />
-            <rect x="10" y="10" width="2" height="4" fill="#043927" />
-            <rect x="3" y="14" width="10" height="1" fill="#043927" />
-          </svg>
+          <div
+            style={{
+              width: '52px',
+              height: '52px',
+              borderRadius: '14px',
+              backgroundColor: '#043927',
+              color: '#FFFFFF',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: '28px',
+              fontWeight: 700,
+            }}
+          >
+            O
+          </div>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontSize: '26px', fontWeight: 700, color: '#043927' }}>
               OrgaNice

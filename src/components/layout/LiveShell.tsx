@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { normalizeTag } from '@/lib/tags';
@@ -51,15 +50,9 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
         onClick={onNavigate}
         className="flex h-16 items-center gap-2.5 border-b border-[rgba(4,57,39,0.12)] px-5 text-base font-bold tracking-tight text-[#0C1712]"
       >
-        <Image
-          src="/images/landing/organice-logo.png"
-          alt=""
-          width={32}
-          height={32}
-          priority
-          aria-hidden="true"
-          className="size-8 shrink-0 object-contain [image-rendering:pixelated]"
-        />
+        <span className="flex size-8 items-center justify-center rounded-xl bg-[#043927] text-white text-sm font-bold">
+          O
+        </span>
         <span>
           OrgaNice
           <span className="block text-xs font-medium text-[#4B5E54]">
