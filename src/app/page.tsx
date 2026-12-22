@@ -1,481 +1,266 @@
 import Link from 'next/link';
-import {
-  ArrowRight,
-  BookOpen,
-  Building2,
-  Calendar,
-  Handshake,
-  MapPin,
-  ShieldCheck,
-} from 'lucide-react';
-import { getPublicSupabaseConfig } from '@/lib/auth/config';
-import { eventCategoryLabels, eventFiltersSchema } from '@/lib/events';
-import type { EventCategory } from '@/lib/event-categories';
-import { listVisibleEvents } from '@/lib/server/events';
-import { listVisibleOrganizations } from '@/lib/server/organizations';
-import { organizationFiltersSchema } from '@/lib/organizations';
-import { RoleWorkflowTabs } from '@/components/landing/RoleWorkflowTabs';
+import Image from 'next/image';
 import { buildWebSiteJsonLd, serializeJsonLd } from '@/lib/structured-data';
+import { LandingHeader } from '@/components/landing/LandingHeader';
+import { CommunityMindmap } from '@/components/landing/CommunityMindmap';
+import {
+  PixelTopicGlyph,
+  type PixelTopicId,
+} from '@/components/landing/PixelArt';
 
-export const dynamic = 'force-dynamic';
-
-interface HighlightCard {
-  id: string;
+interface TopicShowcase {
+  id: PixelTopicId;
   title: string;
-  organizerName: string;
-  organizerVerified: boolean;
-  categoryLabel: string;
-  date: string;
-  time: string;
-  location: string;
-  feeLabel: string;
-  committeeOpen: boolean;
+  caption: string;
 }
 
-interface DirectoryOrgCard {
-  id: string;
-  slug: string;
-  name: string;
-  category: string;
-  mission: string;
-  verified: boolean;
-}
+const COMMUNITY_TOPICS: TopicShowcase[] = [
+  {
+    id: 'academic',
+    title: 'Academic',
+    caption: 'Study circles and symposia',
+  },
+  {
+    id: 'arts',
+    title: 'Arts & Creativity',
+    caption: 'Performances and showcases',
+  },
+  {
+    id: 'technology',
+    title: 'Technology',
+    caption: 'Workshops and hack nights',
+  },
+  {
+    id: 'sports',
+    title: 'Sports',
+    caption: 'Leagues and campus teams',
+  },
+  {
+    id: 'social-impact',
+    title: 'Social Impact',
+    caption: 'Volunteering and outreach',
+  },
+  {
+    id: 'general',
+    title: 'General & Campus',
+    caption: 'Fairs, clubs, and socials',
+  },
+];
 
-export default async function HomePage() {
-  const hasLiveConfig = Boolean(getPublicSupabaseConfig());
-  let featuredEvents: HighlightCard[] = [];
-  let featuredOrgs: DirectoryOrgCard[] = [];
-
-  if (hasLiveConfig) {
-    try {
-      const [liveEventsPage, liveOrgsPage] = await Promise.all([
-        listVisibleEvents(eventFiltersSchema.parse({ period: 'UPCOMING' })),
-        listVisibleOrganizations(organizationFiltersSchema.parse({})),
-      ]);
-
-      featuredEvents = liveEventsPage.events
-        .filter((evt) => evt.is_public && !evt.cancelled_at)
-        .slice(0, 3)
-        .map((evt) => ({
-          id: evt.id,
-          title: evt.title,
-          organizerName: evt.organization_name,
-          organizerVerified: evt.organizer_verified,
-          categoryLabel:
-            eventCategoryLabels[evt.category as EventCategory] ||
-            evt.category.replaceAll('_', ' '),
-          date: evt.event_date,
-          time: evt.event_time,
-          location: evt.is_online ? 'Online' : evt.location,
-          feeLabel: evt.fee === 0 ? 'Free' : `Rp ${evt.fee.toLocaleString('id-ID')}`,
-          committeeOpen: (evt.registration_roles || []).includes('COMMITTEE_MEMBER'),
-        }));
-
-      featuredOrgs = liveOrgsPage.organizations
-        .filter((org) => org.isPublic)
-        .slice(0, 3)
-        .map((org) => ({
-          id: org.id,
-          slug: org.slug || org.id,
-          name: org.name,
-          category: org.category,
-          mission: org.mission || org.description || 'Explore this organization and its public events.',
-          verified: org.verifiedStatus === 'VERIFIED',
-        }));
-    } catch {
-      featuredEvents = [];
-      featuredOrgs = [];
-    }
-  }
-
+export default function HomePage() {
   return (
-    <div className="bg-[#F5F6F1] text-[#0C1712] overflow-x-hidden">
+    <div className="overflow-x-clip bg-[#F5F6F1] text-[#0C1712]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildWebSiteJsonLd()) }}
       />
 
-      <header className="sticky top-0 z-30 border-b border-[rgba(4,57,39,0.12)] bg-[#FAFBF8]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center gap-2.5 text-base font-bold tracking-tight text-[#0C1712]"
-          >
-            <span className="flex size-8 items-center justify-center rounded-xl bg-[#043927] text-sm font-bold text-white">
-              O
-            </span>
-            <span>OrgaNice</span>
-          </Link>
+      <LandingHeader />
 
-          <nav aria-label="Landing navigation" className="flex flex-wrap items-center gap-1 sm:gap-2">
-            <Link
-              href="/events"
-              className="inline-flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-medium text-[#0C1712] hover:bg-[#EBF0EC]"
-            >
-              Events
-            </Link>
-            <Link
-              href="/partners"
-              className="inline-flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-medium text-[#0C1712] hover:bg-[#EBF0EC]"
-            >
-              Partners &amp; Promoters
-            </Link>
-            <Link
-              href="/organizations"
-              className="inline-flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-medium text-[#0C1712] hover:bg-[#EBF0EC]"
-            >
-              Organizations
-            </Link>
-            <Link
-              href="/feed"
-              className="inline-flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-medium text-[#0C1712] hover:bg-[#EBF0EC]"
-            >
-              Community Feed
-            </Link>
-          </nav>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/login"
-              className="btn-tactile inline-flex min-h-11 items-center rounded-full border border-[rgba(4,57,39,0.24)] bg-white px-4 py-2 text-sm font-semibold text-[#043927] hover:bg-[#EBF0EC]"
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/feed"
-              className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#043927] px-5 py-2 text-sm font-semibold text-white hover:bg-[#064E3B]"
-            >
-              <span>Open workspace</span>
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-      </header>
-
+      {/* Hero: Hook CTAs to /login & /register + High-Detail 8-Bit Campus Scene */}
       <section
+        id="hero-login"
         aria-labelledby="hero-heading"
         className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:py-20"
       >
-        <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
-          <div className="space-y-6 lg:col-span-7">
-            <p className="inline-flex items-center gap-2 rounded-full border border-[rgba(4,57,39,0.16)] bg-[#EBF0EC] px-3.5 py-1.5 text-xs font-semibold text-[#043927]">
-              Event &amp; Partner Coordination Network
-            </p>
+        <div className="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">
+          <div className="min-w-0 space-y-6 lg:col-span-5">
             <h1
               id="hero-heading"
-              className="text-3xl font-extrabold tracking-tight text-[#0C1712] sm:text-5xl sm:leading-[1.1]"
+              className="text-balance text-[clamp(2rem,3.8vw,3.125rem)] font-bold leading-[1.08] tracking-[-0.025em] text-[#0C1712]"
             >
-              Where organizations, promoters, and committees run events together.
+              Find your people and make community projects happen.
             </h1>
-            <p className="max-w-2xl text-base leading-relaxed text-[#4B5E54] sm:text-lg">
-              Publish public or member-scoped events, send consent-based partner and sponsorship invitations, and open organizing committee sign-ups on shared public records. Built for community collectives, event agencies, non-profits, and campus groups alike.
+
+            <p className="max-w-lg text-base leading-relaxed text-[#4B5E54] sm:text-lg">
+              Discover student clubs, open competitions, and local volunteer teams in one shared campus hub.
             </p>
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Link
-                href="/partners"
-                className="btn-tactile inline-flex min-h-11 items-center gap-2 rounded-full bg-[#043927] px-6 py-3 text-sm font-semibold text-white hover:bg-[#064E3B]"
-              >
-                <Handshake className="size-4" aria-hidden="true" />
-                <span>Browse events &amp; partner calls</span>
-              </Link>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 href="/login"
-                className="btn-tactile inline-flex min-h-11 items-center rounded-full border border-[rgba(4,57,39,0.24)] bg-white px-6 py-3 text-sm font-semibold text-[#043927] hover:bg-[#EBF0EC]"
+                className="btn-tactile inline-flex min-h-11 items-center rounded-xl bg-[#043927] px-6 py-3 text-sm font-semibold text-white hover:bg-[#064E3B]"
               >
-                Create account or sign in
+                Sign in to OrgaNice
               </Link>
               <Link
-                href="/organizations"
-                className="inline-flex min-h-11 items-center px-3 py-2 text-sm font-semibold text-[#043927] underline hover:text-[#064E3B]"
+                href="/register"
+                className="btn-tactile inline-flex min-h-11 items-center rounded-xl border border-[rgba(4,57,39,0.24)] bg-white px-6 py-3 text-sm font-semibold text-[#043927] hover:bg-[#EBF0EC]"
               >
-                Explore organizations
+                Create an account
               </Link>
             </div>
           </div>
 
-          <div className="lg:col-span-5">
-            <div className="rounded-3xl border border-[rgba(4,57,39,0.14)] bg-white p-5 sm:p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(4,57,39,0.1)] pb-3">
-                <div>
-                  <h2 className="text-sm font-bold text-[#0C1712]">
-                    Upcoming public event records
-                  </h2>
-                  <p className="text-xs text-[#4B5E54]">
-                    Public events read directly from the connected registry
-                  </p>
-                </div>
-                <span className="rounded-full bg-[#EBF0EC] px-3 py-1 text-xs font-semibold text-[#043927]">
-                  Live Directory
-                </span>
+          <div className="min-w-0 lg:col-span-7">
+            <div className="pixel-stepped-frame pixel-grid-canvas rounded-xl p-3 sm:p-4">
+              <div className="overflow-hidden rounded-lg border border-[rgba(4,57,39,0.12)] bg-[#DCEEEB]">
+                <Image
+                  src="/images/landing/hero-campus.jpg"
+                  alt="8-bit campus plaza with students, club tables, tree-lined brick buildings, and an OrgaNice event kiosk"
+                  width={1344}
+                  height={756}
+                  priority
+                  decoding="sync"
+                  sizes="(max-width: 1024px) 100vw, 720px"
+                  className="block h-auto w-full object-cover"
+                />
               </div>
-
-              {featuredEvents.length > 0 ? (
-                <ul className="space-y-3">
-                  {featuredEvents.map((evt) => (
-                    <li
-                      key={evt.id}
-                      className="rounded-2xl border border-[rgba(4,57,39,0.12)] bg-[#FAFBF8] p-4 space-y-2"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
-                        <span className="text-[#043927]">{evt.categoryLabel}</span>
-                        <span className="text-[#4B5E54]">{evt.feeLabel}</span>
-                      </div>
-                      <h3 className="text-sm font-bold text-[#0C1712]">
-                        <Link href={`/events/${evt.id}`} className="hover:underline">
-                          {evt.title}
-                        </Link>
-                      </h3>
-                      <p className="inline-flex items-center gap-1.5 text-xs text-[#4B5E54]">
-                        <span>{evt.organizerName}</span>
-                        {evt.organizerVerified && (
-                          <ShieldCheck
-                            className="size-3.5 text-[#059669]"
-                            aria-label="Verified organization representation"
-                          />
-                        )}
-                      </p>
-                      <div className="flex flex-wrap gap-2 text-xs text-[#4B5E54]">
-                        <span className="inline-flex items-center gap-1">
-                          <Calendar className="size-3.5" aria-hidden="true" />
-                          <span>{evt.date}</span>
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin className="size-3.5" aria-hidden="true" />
-                          <span>{evt.location}</span>
-                        </span>
-                      </div>
-                      {evt.committeeOpen && (
-                        <div className="flex flex-wrap gap-2 pt-1 text-xs">
-                          <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 font-medium text-emerald-900">
-                            Committee roles open
-                          </span>
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="rounded-2xl border border-[rgba(4,57,39,0.12)] bg-[#FAFBF8] p-5 space-y-2 text-sm text-[#4B5E54]">
-                  <p className="font-semibold text-[#0C1712]">
-                    No upcoming public events are published yet.
-                  </p>
-                  <p>
-                    Organizations can publish events and invite partners once signed in.
-                  </p>
-                  <Link
-                    href="/events/new"
-                    className="inline-flex min-h-11 items-center font-semibold text-[#043927] underline"
-                  >
-                    Publish the first event
-                  </Link>
-                </div>
-              )}
-
-              <Link
-                href="/events"
-                className="btn-tactile inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border border-[rgba(4,57,39,0.2)] bg-white px-4 py-2 text-sm font-semibold text-[#043927] hover:bg-[#EBF0EC]"
-              >
-                <span>View all upcoming events</span>
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </Link>
             </div>
           </div>
         </div>
       </section>
 
-      <section
-        id="roles"
-        aria-labelledby="roles-heading"
-        className="mx-auto max-w-7xl space-y-6 px-4 py-12 sm:px-6"
-      >
-        <div className="space-y-2 max-w-2xl">
-          <h2 id="roles-heading" className="text-2xl font-bold text-[#0C1712] sm:text-3xl">
-            Three roles, one shared event record
-          </h2>
-          <p className="text-base text-[#4B5E54]">
-            Switch roles to see how event hosts, partner organizations, and organizing committee contributors coordinate on OrgaNice.
-          </p>
-        </div>
-        <RoleWorkflowTabs />
-      </section>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6" aria-hidden="true">
+        <div className="pixel-divider" />
+      </div>
 
+      {/* Section 2: Community Topic Visual Showcase (Non-CTA informational grid) */}
       <section
-        aria-labelledby="directory-heading"
-        className="mx-auto max-w-7xl space-y-6 px-4 py-12 sm:px-6"
+        id="topics"
+        aria-labelledby="topics-heading"
+        className="border-b border-[rgba(4,57,39,0.12)] bg-white py-12 sm:py-16"
       >
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="space-y-2 max-w-2xl">
-            <h2 id="directory-heading" className="text-2xl font-bold text-[#0C1712] sm:text-3xl">
-              Built for the whole event ecosystem
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:items-center lg:gap-12">
+          <div className="space-y-3 lg:col-span-4">
+            <h2
+              id="topics-heading"
+              className="text-2xl font-bold tracking-tight text-[#0C1712] sm:text-3xl"
+            >
+              Spaces built for every group on campus
             </h2>
-            <p className="text-base text-[#4B5E54]">
-              Independent developer networks, civic non-profits, media promoters, and student councils coordinate side by side.
+            <p className="text-sm leading-relaxed text-[#4B5E54] sm:text-base">
+              Academic circles, creative showcases, tech workshops, sports leagues, and neighborhood volunteer drives live side by side inside OrgaNice.
             </p>
           </div>
-          <Link
-            href="/organizations"
-            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#043927] underline"
-          >
-            <span>Open organization directory</span>
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
-        </div>
 
-        {featuredOrgs.length > 0 ? (
-          <div className="grid gap-5 md:grid-cols-3">
-            {featuredOrgs.map((org) => (
-              <article
-                key={org.id}
-                className="flex flex-col justify-between gap-4 rounded-2xl border border-[rgba(4,57,39,0.12)] bg-white p-5"
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:col-span-8 lg:grid-cols-3">
+            {COMMUNITY_TOPICS.map((topic) => (
+              <div
+                key={topic.id}
+                className="flex items-start gap-3 rounded-xl border border-[rgba(4,57,39,0.14)] bg-[#FAFBF8] p-4"
               >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#043927]">
-                    <span>{org.category}</span>
-                    {org.verified && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[#043927]">
-                        <ShieldCheck className="size-3.5 text-[#059669]" aria-hidden="true" />
-                        Verified
-                      </span>
-                    )}
-                  </div>
-                  <h3 className="text-base font-bold text-[#0C1712]">{org.name}</h3>
-                  <p className="line-clamp-3 text-sm text-[#4B5E54] leading-relaxed">{org.mission}</p>
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-[rgba(4,57,39,0.14)] bg-white">
+                  <PixelTopicGlyph topic={topic.id} className="size-7" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-[#0C1712]">
+                    {topic.title}
+                  </p>
+                  <p className="mt-0.5 text-xs leading-snug text-[#4B5E54]">
+                    {topic.caption}
+                  </p>
                 </div>
-                <Link
-                  href={`/org/${org.id}`}
-                  className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#043927] underline"
-                >
-                  <Building2 className="size-4" aria-hidden="true" />
-                  <span>View organization</span>
-                </Link>
-              </article>
+              </div>
             ))}
           </div>
-        ) : (
-          <div className="rounded-2xl border border-[rgba(4,57,39,0.12)] bg-white p-6 space-y-2 text-sm text-[#4B5E54]">
-            <p className="font-semibold text-[#0C1712]">No public organizations are listed yet.</p>
-            <p>Create an organization from your account and publish its profile to appear in the public directory.</p>
-            <Link href="/organizations" className="inline-flex min-h-11 items-center font-semibold text-[#043927] underline">
-              Open organization directory
-            </Link>
-          </div>
-        )}
+        </div>
       </section>
 
+      {/* Section 3: Connected 3-Part Mindmap (Students/Volunteers -> Organizers -> Promoters/Partners) */}
       <section
-        aria-labelledby="trust-heading"
-        className="mx-auto max-w-7xl px-4 py-12 sm:px-6"
+        id="how-it-works"
+        aria-labelledby="mindmap-heading"
+        className="bg-[#043927] py-14 text-white sm:py-18"
       >
-        <div className="rounded-3xl border border-[rgba(4,57,39,0.12)] bg-white p-6 sm:p-10 space-y-6">
-          <div className="space-y-2 max-w-2xl">
-            <h2 id="trust-heading" className="text-2xl font-bold text-[#0C1712] sm:text-3xl">
-              Clear trust boundaries by default
+        <div className="mx-auto max-w-6xl space-y-10 px-4 sm:px-6">
+          <div className="max-w-2xl space-y-2">
+            <h2
+              id="mindmap-heading"
+              className="text-2xl font-bold tracking-tight text-white sm:text-3xl"
+            >
+              How students, organizers, and partners connect
             </h2>
-            <p className="text-base text-[#4B5E54]">
-              Every public badge states strictly what the record proves.
+            <p className="text-base leading-relaxed text-[#D1FAE5]">
+              One shared path from campus discovery to organized events and confirmed local collaborations.
             </p>
           </div>
 
-          <div className="grid gap-5 md:grid-cols-3">
-            <div className="rounded-2xl border border-[rgba(4,57,39,0.12)] bg-[#FAFBF8] p-5 space-y-2">
-              <Handshake className="size-5 text-[#043927]" aria-hidden="true" />
-              <h3 className="text-base font-bold text-[#0C1712]">Consent-based partnerships</h3>
-              <p className="text-sm leading-relaxed text-[#4B5E54]">
-                Invited promoters, sponsors, and media partners appear publicly on an event page only after confirming the invitation.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-[rgba(4,57,39,0.12)] bg-[#FAFBF8] p-5 space-y-2">
-              <ShieldCheck className="size-5 text-[#059669]" aria-hidden="true" />
-              <h3 className="text-base font-bold text-[#0C1712]">Scoped verification</h3>
-              <p className="text-sm leading-relaxed text-[#4B5E54]">
-                Verified organization badges confirm institutional or entity representation. Verification does not audit finances or guarantee event quality.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-[rgba(4,57,39,0.12)] bg-[#FAFBF8] p-5 space-y-2">
-              <BookOpen className="size-5 text-[#043927]" aria-hidden="true" />
-              <h3 className="text-base font-bold text-[#0C1712]">Public event journals</h3>
-              <p className="text-sm leading-relaxed text-[#4B5E54]">
-                Organizers publish post-event outcomes and lessons learned directly alongside completed event records, with clear editorial ownership.
-              </p>
-            </div>
+          <CommunityMindmap />
+        </div>
+      </section>
+
+      {/* Closing Hook + Street & Skyline Panorama */}
+      <section aria-labelledby="closing-heading" className="bg-[#F5F6F1] pt-14 sm:pt-18">
+        <div className="mx-auto max-w-2xl space-y-5 px-4 text-center sm:px-6">
+          <h2
+            id="closing-heading"
+            className="text-2xl font-bold tracking-tight text-[#0C1712] sm:text-4xl"
+          >
+            Ready to meet your people on campus?
+          </h2>
+          <p className="text-base leading-relaxed text-[#4B5E54]">
+            Sign in or create an account to join organizations, follow upcoming events, and collaborate across campus.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <Link
+              href="/register"
+              className="btn-tactile inline-flex min-h-11 items-center rounded-xl bg-[#043927] px-6 py-3 text-sm font-semibold text-white hover:bg-[#064E3B]"
+            >
+              Create a free account
+            </Link>
+            <Link
+              href="/login"
+              className="btn-tactile inline-flex min-h-11 items-center rounded-xl border border-[rgba(4,57,39,0.24)] bg-white px-6 py-3 text-sm font-semibold text-[#043927] hover:bg-[#EBF0EC]"
+            >
+              Sign in
+            </Link>
+          </div>
+        </div>
+
+        <div className="mx-auto mt-10 max-w-7xl px-4 sm:px-6">
+          <div className="overflow-hidden rounded-t-xl border border-b-0 border-[rgba(4,57,39,0.14)] bg-[#CBE5E2]">
+            <Image
+              src="/images/landing/campus-street.jpg"
+              alt="Wide 8-bit campus and community streetfront beneath a layered skyline"
+              width={1344}
+              height={756}
+              loading="eager"
+              sizes="(max-width: 1280px) 100vw, 1232px"
+              className="block max-h-[260px] w-full object-cover object-[50%_78%] sm:max-h-[380px] lg:max-h-[440px]"
+            />
           </div>
         </div>
       </section>
 
-      <footer className="border-t border-[rgba(4,57,39,0.12)] bg-[#FAFBF8]">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
-          <div className="space-y-2">
-            <p className="text-base font-bold text-[#043927]">OrgaNice</p>
-            <p className="text-sm text-[#4B5E54]">
-              Connecting organizations, event promoters, sponsors, and organizing committees on shared public event records.
+      {/* Practical Footer (landing anchors & auth entry only) */}
+      <footer className="border-t border-[rgba(4,57,39,0.14)] bg-[#FAFBF8]">
+        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
+          <div className="space-y-1.5">
+            <Link
+              href="/"
+              className="inline-flex min-h-11 items-center gap-2.5 text-base font-bold text-[#043927]"
+            >
+              <Image
+                src="/images/landing/organice-logo.png"
+                alt=""
+                width={32}
+                height={32}
+                loading="eager"
+                aria-hidden="true"
+                className="size-8 shrink-0 object-contain [image-rendering:pixelated]"
+              />
+              <span>OrgaNice</span>
+            </Link>
+            <p className="max-w-md text-xs leading-relaxed text-[#4B5E54]">
+              Connecting students, clubs, nonprofits, event organizers, and community partners.
             </p>
           </div>
-          <div className="space-y-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#043927]">
-              Discovery
-            </h3>
-            <ul className="space-y-1 text-sm">
-              <li>
-                <Link href="/events" className="inline-flex min-h-11 items-center text-[#0C1712] hover:underline">
-                  Events directory
-                </Link>
-              </li>
-              <li>
-                <Link href="/partners" className="inline-flex min-h-11 items-center text-[#0C1712] hover:underline">
-                  Partners &amp; promoters hub
-                </Link>
-              </li>
-              <li>
-                <Link href="/organizations" className="inline-flex min-h-11 items-center text-[#0C1712] hover:underline">
-                  Organizations directory
-                </Link>
-              </li>
-            </ul>
-          </div>
-          <div className="space-y-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#043927]">
-              Collaboration
-            </h3>
-            <ul className="space-y-1 text-sm">
-              <li>
-                <Link href="/feed" className="inline-flex min-h-11 items-center text-[#0C1712] hover:underline">
-                  Community feed
-                </Link>
-              </li>
-              <li>
-                <Link href="/dashboard/org" className="inline-flex min-h-11 items-center text-[#0C1712] hover:underline">
-                  Organization workspace
-                </Link>
-              </li>
-              <li>
-                <Link href="/events/new" className="inline-flex min-h-11 items-center text-[#0C1712] hover:underline">
-                  Publish an event
-                </Link>
-              </li>
-            </ul>
-          </div>
-          <div className="space-y-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#043927]">
-              Account
-            </h3>
-            <ul className="space-y-1 text-sm">
-              <li>
-                <Link href="/login" className="inline-flex min-h-11 items-center text-[#0C1712] hover:underline">
-                  Sign in
-                </Link>
-              </li>
-              <li>
-                <Link href="/register" className="inline-flex min-h-11 items-center text-[#0C1712] hover:underline">
-                  Create account
-                </Link>
-              </li>
-              <li>
-                <Link href="/connections" className="inline-flex min-h-11 items-center text-[#0C1712] hover:underline">
-                  Connections directory
-                </Link>
-              </li>
-            </ul>
-          </div>
+
+          <nav aria-label="Footer links" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+            <a href="#topics" className="inline-flex min-h-11 items-center font-medium text-[#0C1712] hover:text-[#043927] hover:underline">
+              Topics
+            </a>
+            <a href="#how-it-works" className="inline-flex min-h-11 items-center font-medium text-[#0C1712] hover:text-[#043927] hover:underline">
+              How it works
+            </a>
+            <Link href="/login" className="inline-flex min-h-11 items-center font-medium text-[#0C1712] hover:text-[#043927] hover:underline">
+              Sign in
+            </Link>
+            <Link href="/register" className="inline-flex min-h-11 items-center font-semibold text-[#043927] hover:underline">
+              Create account
+            </Link>
+          </nav>
         </div>
       </footer>
     </div>
