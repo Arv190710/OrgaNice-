@@ -45,26 +45,22 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
     (href === '/profile' && pathname.startsWith('/profile/'));
 
   return (
-    <aside className="w-64 bg-[#FAFBF8] border-r border-[rgba(4,57,39,0.12)] flex flex-col sticky top-0 h-screen lg:h-full">
+    <aside className="w-64 bg-[#FAFBF8] border-r border-[rgba(4,57,39,0.12)] flex flex-col sticky top-0 h-dvh">
       <Link
         href="/"
         onClick={onNavigate}
-        className="flex h-16 items-center gap-2.5 border-b border-[rgba(4,57,39,0.12)] px-5 text-base font-bold tracking-tight text-[#0C1712]"
+        className="flex h-16 flex-col justify-center gap-0.5 border-b border-[rgba(4,57,39,0.12)] px-4"
       >
         <Image
-          src="/images/landing/organice-logo.png"
-          alt=""
-          width={32}
-          height={32}
+          src="/images/landing/organice-wordmark.png"
+          alt="OrgaNice"
+          width={692}
+          height={154}
           priority
-          aria-hidden="true"
-          className="size-8 shrink-0 object-contain [image-rendering:pixelated]"
+          className="h-7 w-auto max-w-full object-contain object-left"
         />
-        <span>
-          OrgaNice
-          <span className="block text-xs font-medium text-[#4B5E54]">
-            Event &amp; Partner Hub
-          </span>
+        <span className="text-[10px] font-medium leading-tight tracking-tight text-[#4B5E54] whitespace-nowrap">
+          Collaboration &amp; Organization Platform
         </span>
       </Link>
       <nav aria-label="Primary navigation" className="flex-1 space-y-1 px-3 py-4 overflow-y-auto">
@@ -146,7 +142,7 @@ export function LiveShell({ viewer, children }: { viewer: LiveViewer | null; chi
   const open = menuPath === pathname;
 
   return (
-    <div className={feed ? 'flex min-h-screen flex-1 flex-col lg:h-dvh lg:min-h-0 lg:overflow-hidden bg-[#F5F6F1]' : 'contents'}>
+    <div className={feed ? 'flex min-h-screen flex-1 flex-col lg:flex-none lg:h-dvh lg:min-h-0 lg:overflow-hidden bg-[#F5F6F1]' : 'contents'}>
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
@@ -194,23 +190,25 @@ export function LiveShell({ viewer, children }: { viewer: LiveViewer | null; chi
                 Search
               </button>
             </form>
-            <button
-              type="button"
-              onClick={() => setInspectorOpen((prev) => !prev)}
-              aria-pressed={inspectorOpen}
-              className={`btn-tactile hidden min-h-11 lg:inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold ${
-                inspectorOpen
-                  ? 'bg-[#043927] text-white border-[#043927]'
-                  : 'bg-white text-[#0C1712] border-[rgba(4,57,39,0.16)] hover:bg-[#EBF0EC]'
-              }`}
-            >
-              {inspectorOpen ? (
-                <PanelRightClose className="size-4" aria-hidden="true" />
-              ) : (
-                <PanelRightOpen className="size-4 text-[#059669]" aria-hidden="true" />
-              )}
-              <span>Inspector</span>
-            </button>
+            {!feed && (
+              <button
+                type="button"
+                onClick={() => setInspectorOpen((prev) => !prev)}
+                aria-pressed={inspectorOpen}
+                className={`btn-tactile hidden min-h-11 lg:inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold ${
+                  inspectorOpen
+                    ? 'bg-[#043927] text-white border-[#043927]'
+                    : 'bg-white text-[#0C1712] border-[rgba(4,57,39,0.16)] hover:bg-[#EBF0EC]'
+                }`}
+              >
+                {inspectorOpen ? (
+                  <PanelRightClose className="size-4" aria-hidden="true" />
+                ) : (
+                  <PanelRightOpen className="size-4 text-[#059669]" aria-hidden="true" />
+                )}
+                <span>Inspector</span>
+              </button>
+            )}
             <Link
               href="/events/new"
               className="btn-tactile hidden min-h-11 items-center rounded-full bg-[#043927] hover:bg-[#064E3B] px-4 text-xs font-semibold text-white sm:inline-flex"
@@ -247,8 +245,8 @@ export function LiveShell({ viewer, children }: { viewer: LiveViewer | null; chi
             >
               {children}
             </main>
-            {inspectorOpen && (
-              <aside className="hidden lg:block w-80 shrink-0 border-l border-[rgba(4,57,39,0.12)] bg-[#FAFBF8] min-h-0">
+            {!feed && inspectorOpen && (
+              <aside className="hidden lg:block w-80 shrink-0 border-l border-[rgba(4,57,39,0.12)] bg-[#FAFBF8] sticky top-16 h-[calc(100dvh-4rem)] min-h-0">
                 <ContextInspector mode="ranking" onClose={() => setInspectorOpen(false)} />
               </aside>
             )}

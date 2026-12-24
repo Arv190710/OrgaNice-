@@ -121,18 +121,19 @@ export function AuthenticationForm({
         <div className="relative z-10 flex items-center justify-between gap-4 px-5 pt-5 sm:px-8 sm:pt-7 lg:px-10 lg:pt-8">
           <Link
             href="/"
-            className="inline-flex min-h-11 items-center gap-2.5 rounded-xl border border-[rgba(4,57,39,0.16)] bg-[#FAFBF8]/95 px-3.5 py-1.5 text-base font-bold tracking-tight text-[#0C1712] shadow-sm backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-white"
+            className="inline-flex min-h-11 flex-col justify-center gap-0.5 rounded-xl border border-[rgba(4,57,39,0.16)] bg-[#FAFBF8]/95 px-3.5 py-2 shadow-sm backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-white"
           >
             <Image
-              src="/images/landing/organice-logo.png"
-              alt=""
-              width={32}
-              height={32}
+              src="/images/landing/organice-wordmark.png"
+              alt="OrgaNice"
+              width={692}
+              height={154}
               priority
-              aria-hidden="true"
-              className="size-8 shrink-0 object-contain [image-rendering:pixelated]"
+              className="h-7 w-auto object-contain object-left"
             />
-            <span>OrgaNice</span>
+            <span className="text-[10px] font-medium leading-tight tracking-tight text-[#4B5E54] whitespace-nowrap">
+              Collaboration &amp; Organization Platform
+            </span>
           </Link>
           <Link
             href="/"
@@ -189,18 +190,19 @@ export function AuthenticationForm({
           <div className="flex items-center justify-between lg:hidden">
             <Link
               href="/"
-              className="inline-flex min-h-11 items-center gap-2.5 text-lg font-bold text-[#0C1712]"
+              className="inline-flex min-h-11 flex-col justify-center gap-0.5"
             >
               <Image
-                src="/images/landing/organice-logo.png"
-                alt=""
-                width={32}
-                height={32}
+                src="/images/landing/organice-wordmark.png"
+                alt="OrgaNice"
+                width={692}
+                height={154}
                 priority
-                aria-hidden="true"
-                className="size-8 shrink-0 object-contain [image-rendering:pixelated]"
+                className="h-7 w-auto object-contain object-left"
               />
-              <span>OrgaNice</span>
+              <span className="text-[10px] font-medium leading-tight tracking-tight text-[#4B5E54] whitespace-nowrap">
+                Collaboration &amp; Organization Platform
+              </span>
             </Link>
           </div>
 

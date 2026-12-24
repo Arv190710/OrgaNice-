@@ -229,18 +229,16 @@ export default function HomePage() {
           <div className="space-y-1.5">
             <Link
               href="/"
-              className="inline-flex min-h-11 items-center gap-2.5 text-base font-bold text-[#043927]"
+              className="inline-flex min-h-11 items-center"
             >
               <Image
-                src="/images/landing/organice-logo.png"
-                alt=""
-                width={32}
-                height={32}
+                src="/images/landing/organice-wordmark.png"
+                alt="OrgaNice"
+                width={692}
+                height={154}
                 loading="eager"
-                aria-hidden="true"
-                className="size-8 shrink-0 object-contain [image-rendering:pixelated]"
+                className="h-8 w-auto object-contain object-left"
               />
-              <span>OrgaNice</span>
             </Link>
             <p className="max-w-md text-xs leading-relaxed text-[#4B5E54]">
               Connecting students, clubs, nonprofits, event organizers, and community partners.

@@ -31,18 +31,19 @@ export function LandingHeader() {
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center gap-2.5 rounded-lg pr-2 text-base font-bold tracking-tight text-[#0C1712] focus-visible:outline-2 focus-visible:outline-[#043927]"
+          className="inline-flex min-h-11 flex-col justify-center gap-0.5 rounded-lg pr-2 focus-visible:outline-2 focus-visible:outline-[#043927]"
         >
           <Image
-            src="/images/landing/organice-logo.png"
-            alt=""
-            width={36}
-            height={36}
+            src="/images/landing/organice-wordmark.png"
+            alt="OrgaNice"
+            width={692}
+            height={154}
             priority
-            aria-hidden="true"
-            className="size-9 shrink-0 object-contain [image-rendering:pixelated]"
+            className="h-8 w-auto object-contain object-left"
           />
-          <span>OrgaNice</span>
+          <span className="hidden text-[10px] font-medium leading-tight tracking-tight text-[#4B5E54] whitespace-nowrap sm:block">
+            Collaboration &amp; Organization Platform
+          </span>
         </Link>
 
         <nav aria-label="Landing navigation" className="hidden items-center gap-1 lg:flex">
