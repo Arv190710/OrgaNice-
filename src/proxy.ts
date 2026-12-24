@@ -76,6 +76,16 @@ export async function proxy(request: NextRequest) {
     response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
     return applySecurityHeaders(redirect);
   }
+
+  if (user && request.nextUrl.pathname === '/') {
+    const url = request.nextUrl.clone();
+    url.pathname = '/feed';
+    url.search = '';
+    const redirect = NextResponse.redirect(url);
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return applySecurityHeaders(redirect);
+  }
+  
   return applySecurityHeaders(response);
 }
 

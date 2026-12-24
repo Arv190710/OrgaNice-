@@ -112,7 +112,7 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
         </div>
       </nav>
       <div className="m-3 min-w-0 overflow-hidden rounded-2xl border border-[rgba(4,57,39,0.12)] bg-white p-4 text-xs text-[#0C1712]">
-        <p className="font-bold text-[#043927] break-words [overflow-wrap:anywhere]">
+        <p className="font-bold text-[#043927] [overflow-wrap:anywhere]">
           {viewer ? viewer.name : 'Connect your workspace'}
         </p>
         <p className="mt-1 text-xs text-[#4B5E54]">
