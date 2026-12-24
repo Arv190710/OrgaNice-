@@ -3,10 +3,14 @@ import { getServerReadClient } from '../auth/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../auth/database';
 import type {
+  DiscoverableCollaborationTarget,
+  DiscoverablePromotionOrg,
   IncomingPartnerInvitation,
   ManagedEventPartner,
+  OrganizationCollaborationRequest,
   PartnerHubFilters,
   PartnerOpportunity,
+  PromoterCollaborationRequest,
   PublicEventPartner,
 } from '../partners';
 
@@ -51,4 +55,48 @@ export async function listVisiblePartnerOpportunities(
   });
   if (error) throw new Error('Partner opportunities could not be loaded. Please try again.');
   return (data || []) as PartnerOpportunity[];
+}
+
+export async function listPromotionOrganizations(searchText = ''): Promise<DiscoverablePromotionOrg[]> {
+  const client = await getServerReadClient();
+  if (!client) return [];
+  const { data, error } = await client.rpc('discoverable_promotion_organizations', {
+    search_text: searchText,
+    page_size: 20,
+  });
+  if (error) return [];
+  return (data || []) as DiscoverablePromotionOrg[];
+}
+
+export async function listCollaborationTargets(
+  client: SupabaseClient<Database>,
+  searchText = '',
+  category = 'ALL'
+): Promise<DiscoverableCollaborationTarget[]> {
+  const { data, error } = await client.rpc('discoverable_collaboration_targets', {
+    search_text: searchText,
+    category_filter: category,
+    page_size: 24,
+  });
+  if (error) return [];
+  return (data || []) as DiscoverableCollaborationTarget[];
+}
+
+export async function listPromoterCollaborationRequests(
+  client: SupabaseClient<Database>
+): Promise<PromoterCollaborationRequest[]> {
+  const { data, error } = await client.rpc('promoter_collaboration_requests');
+  if (error) throw new Error('Your collaboration requests could not be loaded.');
+  return (data || []) as PromoterCollaborationRequest[];
+}
+
+export async function listOrganizationCollaborationRequests(
+  client: SupabaseClient<Database>,
+  organizationId: string
+): Promise<OrganizationCollaborationRequest[]> {
+  const { data, error } = await client.rpc('organization_collaboration_requests', {
+    target_organization: organizationId,
+  });
+  if (error) return [];
+  return (data || []) as OrganizationCollaborationRequest[];
 }

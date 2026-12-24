@@ -27,7 +27,8 @@ export const communityCursorSchema=z.object({score:z.number().finite().min(0).ma
 export const communityCommentCursorSchema=z.object({createdAt:z.iso.datetime({offset:true}),id:z.uuid()}).strict();
 export type CommunityPost={
   id:string;content:string;audience:string;type:string;tags:string[];mediaUrls:string[];createdAt:string;updatedAt:string;revision:number;
-  authorName:string;authorAvatar:string|null;authorHref:string|null;organizationId:string|null;organizationName:string|null;organizationHref:string|null;verified:boolean;
+  authorName:string;authorAvatar:string|null;authorHref:string|null;authorPersonalVerified?:boolean;authorPromoterOrgName?:string|null;
+  organizationId:string|null;organizationName:string|null;organizationHref:string|null;verified:boolean;
   event:{id:string;title:string;date:string;cancelled:boolean}|null;hasEvent:boolean;canEdit:boolean;
   likes:number;comments:number;shares:number;views:number;liked:boolean;saved:boolean;score:number;reason:string;
 };

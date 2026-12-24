@@ -105,3 +105,121 @@ export interface PartnerOpportunity {
   confirmed_partner_count: number;
   confirmed_partner_types: string[];
 }
+
+export const COLLABORATION_PROPOSAL_TYPES = [
+  'EVENT_PROMOTION',
+  'SPONSORSHIP',
+  'MEDIA_PARTNERSHIP',
+  'CO_HOSTING',
+  'COMMUNITY_PARTNERSHIP',
+] as const;
+
+export type CollaborationProposalType = (typeof COLLABORATION_PROPOSAL_TYPES)[number];
+
+export const collaborationProposalTypeLabels: Record<CollaborationProposalType, string> = {
+  EVENT_PROMOTION: 'Event Promotion',
+  SPONSORSHIP: 'Sponsorship',
+  MEDIA_PARTNERSHIP: 'Media Partnership',
+  CO_HOSTING: 'Co-hosting',
+  COMMUNITY_PARTNERSHIP: 'Community Partnership',
+};
+
+export type CollaborationRequestStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'WITHDRAWN';
+
+export const promoterStatusSchema = z.object({
+  enable: z.boolean(),
+}).strict();
+
+export const createPromotionOrgSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  slug: z.string().min(2).max(100).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+  category: z.string().trim().min(2).max(100).default('Event Promotion & Media'),
+}).strict();
+
+export const activePromotionOrgSchema = z.object({
+  organizationId: z.string().uuid().nullable(),
+}).strict();
+
+export const collaborationRequestSchema = z.object({
+  targetOrganizationId: z.string().uuid(),
+  targetMemberUserId: z.string().uuid().nullable().optional().default(null),
+  title: z.string().trim().min(3, 'Enter a proposal title of at least 3 characters.').max(140),
+  proposalType: z.enum(COLLABORATION_PROPOSAL_TYPES),
+  message: z.string().trim().min(10, 'Write at least 10 characters explaining the collaboration.').max(2000),
+}).strict();
+
+export const collaborationReviewSchema = z.object({
+  decision: z.enum(['ACCEPTED', 'DECLINED']),
+  notes: z.string().trim().max(1000).optional().default(''),
+  expectedRevision: z.number().int().min(1).max(2147483646),
+}).strict();
+
+export const collaborationWithdrawSchema = z.object({
+  expectedRevision: z.number().int().min(1).max(2147483646),
+}).strict();
+
+export type DiscoverablePromotionOrg = {
+  id: string;
+  slug: string;
+  name: string;
+  category: string;
+  mission: string;
+  openRecruitment: boolean;
+  isPublic: boolean;
+  verifiedStatus: string;
+  memberCount: number;
+  viewerStatus: string | null;
+  viewerRole: string | null;
+  isActiveTag: boolean;
+};
+
+export type CollaborationTargetLeader = {
+  userId: string;
+  name: string;
+  role: string;
+  isPersonalVerified: boolean;
+};
+
+export type DiscoverableCollaborationTarget = {
+  id: string;
+  slug: string;
+  name: string;
+  category: string;
+  mission: string;
+  verifiedStatus: string;
+  leaders: CollaborationTargetLeader[];
+};
+
+export type PromoterCollaborationRequest = {
+  id: string;
+  title: string;
+  proposalType: CollaborationProposalType;
+  message: string;
+  status: CollaborationRequestStatus;
+  reviewNotes: string | null;
+  revision: number;
+  createdAt: string;
+  respondedAt: string | null;
+  promoterOrgName: string | null;
+  targetOrganizationId: string;
+  targetOrganizationName: string;
+  targetOrganizationSlug: string;
+  targetMemberName: string | null;
+};
+
+export type OrganizationCollaborationRequest = {
+  id: string;
+  title: string;
+  proposalType: CollaborationProposalType;
+  message: string;
+  status: CollaborationRequestStatus;
+  reviewNotes: string | null;
+  revision: number;
+  createdAt: string;
+  respondedAt: string | null;
+  promoterName: string;
+  promoterPersonalVerified: boolean;
+  promoterOrgName: string | null;
+  promoterOrgSlug: string | null;
+  targetMemberName: string | null;
+};

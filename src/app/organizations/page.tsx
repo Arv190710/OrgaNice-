@@ -4,24 +4,241 @@ import { getPublicSupabaseConfig } from '@/lib/auth/config';
 import { organizationCategories, organizationFiltersSchema } from '@/lib/organizations';
 import { decodeOrganizationCursor, listVisibleOrganizations } from '@/lib/server/organizations';
 import { MediaImage } from '@/components/ui/MediaImage';
+import { OrganizationVerifiedBadge } from '@/components/ui/IdentityBadges';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: 'Organizations', description: 'Discover verified organizations, promoters, and community collectives, and request membership when recruitment is open.' };
-export default async function OrganizationsPage({ searchParams }: { searchParams: Promise<Record<string,string|string[]|undefined>> }) {
-  if (!getPublicSupabaseConfig()) return <div className="mx-auto max-w-xl space-y-3 p-8"><h1 className="text-2xl font-bold">Organization discovery is unavailable</h1><p className="text-sm text-slate-600">The organization service is not configured. Please contact the site operator.</p></div>;
+export const metadata: Metadata = {
+  title: 'Organizations',
+  description:
+    'Discover verified organizations, promoters, and community collectives, and request membership when recruitment is open.',
+};
+
+export default async function OrganizationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  if (!getPublicSupabaseConfig()) {
+    return (
+      <div className="mx-auto max-w-xl space-y-3 p-8">
+        <h1 className="text-2xl font-bold">Organization discovery is unavailable</h1>
+        <p className="text-sm text-slate-600">
+          The organization service is not configured. Please contact the site operator.
+        </p>
+      </div>
+    );
+  }
   const parsed = organizationFiltersSchema.safeParse(await searchParams);
   let valid = parsed.success;
-  if (parsed.success) { try { decodeOrganizationCursor(parsed.data.cursor); } catch { valid = false; } }
-  if (!parsed.success || !valid) return <div className="mx-auto max-w-xl space-y-4 p-8"><h1 className="text-2xl font-bold">Check your organization filters</h1><p className="text-sm text-slate-600">Use a supported search, category or page filter.</p><Link href="/organizations" className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline">Clear filters</Link></div>;
-  const filters = parsed.data, { organizations, nextCursor, categories:visibleCategories } = await listVisibleOrganizations(filters);
-  const categories = [...new Set([...organizationCategories, ...visibleCategories, ...(filters.category === 'ALL' ? [] : [filters.category])])];
+  if (parsed.success) {
+    try {
+      decodeOrganizationCursor(parsed.data.cursor);
+    } catch {
+      valid = false;
+    }
+  }
+  if (!parsed.success || !valid) {
+    return (
+      <div className="mx-auto max-w-xl space-y-4 p-8">
+        <h1 className="text-2xl font-bold">Check your organization filters</h1>
+        <p className="text-sm text-slate-600">Use a supported search, category or page filter.</p>
+        <Link href="/organizations" className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline">
+          Clear filters
+        </Link>
+      </div>
+    );
+  }
+  const filters = parsed.data;
+  const { organizations, nextCursor, categories: visibleCategories } = await listVisibleOrganizations(filters);
+  const categories = [
+    ...new Set([
+      ...organizationCategories,
+      ...visibleCategories,
+      ...(filters.category === 'ALL' ? [] : [filters.category]),
+    ]),
+  ];
   const next = new URLSearchParams();
-  for (const key of ['q','category','verified','recruitment'] as const) if (filters[key] && filters[key] !== 'ALL') next.set(key, filters[key]);
+  for (const key of ['q', 'category', 'verified', 'recruitment'] as const) {
+    if (filters[key] && filters[key] !== 'ALL') next.set(key, filters[key]);
+  }
   if (nextCursor) next.set('cursor', nextCursor);
-  return <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6"><div className="flex flex-wrap items-start justify-between gap-4"><div><h1 className="text-2xl font-bold">Organizations</h1><p className="mt-2 max-w-prose text-sm text-slate-600">Find communities, explore their activities and request a regular membership. Organization roles stay separate from your platform account.</p></div><Link href="/account" className="inline-flex min-h-11 items-center rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white">Create an organization</Link></div>
-    <form key={JSON.stringify(filters)} action="/organizations" className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5"><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 [&>label]:min-w-0"><label className="text-sm font-semibold">Search organizations<input type="search" name="q" defaultValue={filters.q} maxLength={100} className="mt-1 min-h-11 min-w-0 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/></label><label className="text-sm font-semibold">Category<select name="category" defaultValue={filters.category} className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="ALL">All categories</option>{categories.map(category => <option key={category}>{category}</option>)}</select></label><label className="text-sm font-semibold">Representation<select name="verified" defaultValue={filters.verified} className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="ALL">All organizations</option><option value="VERIFIED">Verified representation</option></select></label><label className="text-sm font-semibold">Recruitment<select name="recruitment" defaultValue={filters.recruitment} className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="ALL">Any status</option><option value="OPEN">Open recruitment</option></select></label></div><div className="flex flex-wrap gap-4"><button type="submit" className="min-h-11 rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white">Apply organization filters</button><Link href="/organizations" className="inline-flex min-h-11 items-center text-sm font-semibold text-slate-700 underline">Clear filters</Link></div></form>
-    {organizations.length ? <div className="grid gap-4 md:grid-cols-2">{organizations.map(organization => <article key={organization.id} className="flex min-w-0 flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5"><div className="flex min-w-0 items-start gap-3"><MediaImage src={organization.logoUrl || undefined} alt="" className="size-14 shrink-0 rounded-xl border border-slate-200 object-cover"/><div className="min-w-0"><h2 className="break-words text-lg font-bold"><Link href={`/org/${organization.id}`} className="hover:text-emerald-800">{organization.name}</Link></h2><p className="mt-1 break-words text-sm text-slate-600">{organization.category}</p></div></div><p className="line-clamp-3 break-words text-sm leading-relaxed text-slate-700">{organization.mission || organization.description || 'Open this organization to learn about its community.'}</p><div className="flex flex-wrap gap-2 text-xs text-slate-700"><span>{organization.memberCount} active members</span><span>· {organization.openRecruitment && organization.isPublic ? 'Recruitment open' : organization.openRecruitment ? 'Recruitment awaits public visibility' : 'Recruitment closed'}</span><span>· {organization.isPublic ? 'Public' : 'Private workspace'}</span></div>{organization.verifiedStatus === 'VERIFIED' && <p className="text-sm font-semibold text-emerald-800">Verified representation</p>}<Link href={`/org/${organization.id}`} className="mt-auto inline-flex min-h-11 items-center self-start rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-emerald-900">View organization</Link></article>)}</div> : <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-8"><h2 className="text-lg font-bold">No organizations found</h2><p className="text-sm text-slate-600">Try a different topic or category. Private organizations appear only for active members.</p><Link href="/organizations" className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline">Browse all organizations</Link></div>}
-    {nextCursor && <Link href={`/organizations?${next}`} className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-emerald-900">Next organizations</Link>}
-    <p className="text-sm text-slate-600">Verification confirms institutional representation. It does not audit finances or guarantee activity quality.</p>
-  </div>;
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-[#0F1F18] sm:text-3xl">Organizations</h1>
+          <p className="mt-2 max-w-prose text-sm text-[#475B50]">
+            Find communities, explore their activities, and request a regular membership. Organization roles stay separate from your platform account.
+          </p>
+        </div>
+        <Link
+          href="/account"
+          className="btn-tactile inline-flex min-h-11 items-center rounded-full bg-[#064E3B] px-5 py-2 text-sm font-semibold text-white hover:bg-[#043927]"
+        >
+          Create an organization
+        </Link>
+      </div>
+
+      <form key={JSON.stringify(filters)} action="/organizations" className="editorial-surface space-y-4 rounded-2xl p-5">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 [&>label]:min-w-0">
+          <label className="text-sm font-semibold text-[#0F1F18]">
+            Search organizations
+            <input
+              type="search"
+              name="q"
+              defaultValue={filters.q}
+              maxLength={100}
+              className="mt-1 min-h-11 min-w-0 w-full rounded-xl border border-[#DFE7E0] bg-[#FAFBF8] px-3 py-2 text-sm focus:border-[#064E3B] focus:bg-white"
+            />
+          </label>
+          <label className="text-sm font-semibold text-[#0F1F18]">
+            Category
+            <select
+              name="category"
+              defaultValue={filters.category}
+              className="mt-1 min-h-11 w-full rounded-xl border border-[#DFE7E0] bg-[#FAFBF8] px-3 py-2 text-sm focus:border-[#064E3B] focus:bg-white"
+            >
+              <option value="ALL">All categories</option>
+              {categories.map((category) => (
+                <option key={category}>{category}</option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm font-semibold text-[#0F1F18]">
+            Representation
+            <select
+              name="verified"
+              defaultValue={filters.verified}
+              className="mt-1 min-h-11 w-full rounded-xl border border-[#DFE7E0] bg-[#FAFBF8] px-3 py-2 text-sm focus:border-[#064E3B] focus:bg-white"
+            >
+              <option value="ALL">All organizations</option>
+              <option value="VERIFIED">Verified representation</option>
+            </select>
+          </label>
+          <label className="text-sm font-semibold text-[#0F1F18]">
+            Recruitment
+            <select
+              name="recruitment"
+              defaultValue={filters.recruitment}
+              className="mt-1 min-h-11 w-full rounded-xl border border-[#DFE7E0] bg-[#FAFBF8] px-3 py-2 text-sm focus:border-[#064E3B] focus:bg-white"
+            >
+              <option value="ALL">Any status</option>
+              <option value="OPEN">Open recruitment</option>
+            </select>
+          </label>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="submit"
+            className="btn-tactile min-h-11 rounded-full bg-[#064E3B] px-5 py-2 text-sm font-semibold text-white hover:bg-[#043927]"
+          >
+            Apply organization filters
+          </button>
+          <Link href="/organizations" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#475B50] underline hover:text-[#064E3B]">
+            Clear filters
+          </Link>
+        </div>
+      </form>
+
+      {organizations.length ? (
+        <div className="grid gap-5 md:grid-cols-2">
+          {organizations.map((organization) => {
+            const initials = organization.name
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((w) => w[0]?.toUpperCase() || '')
+              .join('');
+            const cover =
+              organization.coverUrl ||
+              (organization.orgType === 'PROMOTION'
+                ? '/images/ui/event-thumb-community.jpg'
+                : '/images/ui/org-cover-botanical.jpg');
+            return (
+              <article
+                key={organization.id}
+                className="editorial-card ui-enter flex min-w-0 flex-col overflow-hidden rounded-2xl"
+              >
+                <div className="relative h-36 overflow-hidden border-b border-[#DFE7E0] bg-[#EBF0EC]">
+                  <MediaImage src={cover} alt="" className="h-full w-full object-cover" />
+                </div>
+                <div className="flex flex-1 flex-col gap-3 p-5">
+                  <div className="flex min-w-0 items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#064E3B] text-xs font-bold text-white"
+                      >
+                        {initials || 'OR'}
+                      </span>
+                      <div className="min-w-0">
+                        <h2 className="[overflow-wrap:anywhere] text-lg font-bold text-[#0F1F18]">
+                          <Link href={`/org/${organization.id}`} className="hover:text-[#064E3B] hover:underline">
+                            {organization.name}
+                          </Link>
+                        </h2>
+                        <p className="mt-0.5 truncate text-xs text-[#475B50]">{organization.category}</p>
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-[#EEF5F0] px-2.5 py-0.5 text-xs font-semibold text-[#064E3B]">
+                      {organization.orgType === 'PROMOTION' ? 'Promotion' : 'Community'}
+                    </span>
+                  </div>
+
+                  <p className="line-clamp-2 [overflow-wrap:anywhere] text-sm leading-relaxed text-[#475B50]">
+                    {organization.mission || organization.description || 'Open this organization to learn about its community.'}
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#475B50]">
+                    <span>{organization.memberCount} {organization.memberCount === 1 ? 'active member' : 'active members'}</span>
+                    <span>
+                      ·{' '}
+                      {organization.openRecruitment && organization.isPublic
+                        ? 'Recruitment open'
+                        : organization.openRecruitment
+                        ? 'Recruitment awaits public visibility'
+                        : 'Recruitment closed'}
+                    </span>
+                    <span>· {organization.isPublic ? 'Public' : 'Private workspace'}</span>
+                  </div>
+
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[#EDF2EE] pt-3">
+                    <OrganizationVerifiedBadge verified={organization.verifiedStatus === 'VERIFIED'} />
+                    <Link
+                      href={`/org/${organization.id}`}
+                      className="btn-tactile ml-auto inline-flex min-h-10 items-center rounded-full border border-[#CFE0D4] bg-white px-4 py-1.5 text-xs font-semibold text-[#064E3B] hover:bg-[#EEF5F0]"
+                    >
+                      View organization
+                    </Link>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="editorial-surface space-y-3 rounded-2xl p-8">
+          <h2 className="text-lg font-bold">No organizations found</h2>
+          <p className="text-sm text-[#475B50]">
+            Try a different topic or category. Private organizations appear only for active members.
+          </p>
+          <Link href="/organizations" className="inline-flex min-h-11 items-center font-semibold text-[#064E3B] underline">
+            Browse all organizations
+          </Link>
+        </div>
+      )}
+
+      {nextCursor && (
+        <Link
+          href={`/organizations?${next}`}
+          className="inline-flex min-h-11 items-center rounded-full border border-[#CFE0D4] bg-white px-5 py-2 text-sm font-semibold text-[#064E3B]"
+        >
+          Next organizations
+        </Link>
+      )}
+      <p className="text-sm text-[#475B50]">
+        Verification confirms institutional representation. It does not audit finances or guarantee activity quality.
+      </p>
+    </div>
+  );
 }

@@ -21,13 +21,13 @@ interface PathwayShowcase {
 
 const ACCOUNT_PATHWAYS: Record<AccountPathway, PathwayShowcase> = {
   committee: {
-    label: 'Member & Committee',
+    label: 'General User',
     badgeStyle: 'border-[#A7F3D0]/50 bg-[#064E3B]/90 text-[#ECFDF5]',
     headlineStart: 'Find your crowd and step into',
     headlineAccent: 'real projects.',
     accentColor: 'text-[#6EE7B7]',
     description:
-      'For students and volunteers discovering active clubs, competitions, and community drives across campus.',
+      'Every account starts as a General User to discover active clubs, events, and community discussions across OrgaNice.',
     imageSrc: '/images/landing/mindmap-students.jpg',
     imageAlt:
       '8-bit campus welcome booth where students and community volunteers meet and register together',
@@ -45,13 +45,13 @@ const ACCOUNT_PATHWAYS: Record<AccountPathway, PathwayShowcase> = {
       '8-bit split illustration showing an organization coordinator reaching out to a student on campus',
   },
   promoter: {
-    label: 'Promoter & Sponsor',
+    label: 'Promoter',
     badgeStyle: 'border-[#FDE68A]/60 bg-[#78350F]/90 text-[#FEF3C7]',
     headlineStart: 'Back student events with',
     headlineAccent: 'mutual consent.',
     accentColor: 'text-[#FCD34D]',
     description:
-      'For sponsors, media collectives, and venues reviewing official partner invitations and backing live programs.',
+      'For promoters, sponsors, and media collectives creating promotion organizations and sending collaboration requests to organization leaders.',
     imageSrc: '/images/landing/mindmap-partners.jpg',
     imageAlt:
       '8-bit campus meeting room where an organizer and partner shake hands over an approved agreement',
@@ -244,7 +244,7 @@ export function AuthenticationForm({
           )}
           {pathway === 'promoter' && (
             <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-950">
-              Promoters, sponsors, media collectives, and venue partners confirm invitations directly from their organization workspace.
+              Promoters can create or join a promotion organization and send collaboration proposals to organization leaders from the Promoters workspace.
             </p>
           )}
 

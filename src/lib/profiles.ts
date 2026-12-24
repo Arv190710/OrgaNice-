@@ -49,6 +49,9 @@ export function profileDocumentFromRow(row: ProfileRow): ProfileDocument {
 export type VisibleProfile = {
   id: string; fullName: string; handle: string; headline: string; bio: string;
   avatarUrl: string | null; coverPhotoUrl: string | null; isInstitutionVerified: boolean;
+  isPersonalVerified?: boolean;
+  isPromoter?: boolean;
+  promotionOrganization?: { id: string; name: string; slug: string } | null;
   institutionAffiliation: string | null; academicYear: string | null; email: string | null;
   skills: string[]; eventPreferences: string[]; socialLinks: Record<string, string>;
   canEdit: boolean; isPublic: boolean;

@@ -55,16 +55,16 @@ export function MobileBottomNav({ profileHref }: MobileBottomNavProps) {
             <Link
               href={href}
               aria-current={isActive ? 'page' : undefined}
-              className={`relative flex min-h-12 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-xs transition-colors ${
+              className={`btn-tactile relative flex min-h-12 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-xs transition-colors ${
                 isActive
-                  ? 'font-bold text-[#043927]'
+                  ? 'font-bold text-[#064E3B]'
                   : 'font-medium text-[#4B5E54] hover:text-[#0C1712]'
               }`}
             >
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-0 inset-x-3 h-0.5 rounded-full bg-[#043927]"
+                  className="absolute top-0 inset-x-3 h-0.5 rounded-full bg-[#064E3B]"
                 />
               )}
               <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />

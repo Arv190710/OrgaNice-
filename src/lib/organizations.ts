@@ -4,6 +4,36 @@ import { isProfileHttpUrl } from './profiles';
 
 export const organizationCategories = ['Technology & Engineering','Academic & Research','Sports & Athletics','Arts & Creativity','Business & Entrepreneurship','Social Impact & Environment','General & Campus Life'];
 export const organizationRoles = ['ORG_OWNER','ORG_ADMIN','TREASURER','EVENT_MANAGER','ORG_MEMBER','INSTITUTION_ADMIN'] as const;
+export type OrganizationRoleType = (typeof organizationRoles)[number];
+export type OrganizationType = 'COMMUNITY' | 'PROMOTION';
+
+export type OrgRolePermissions = {
+  manageMembersAndRoles: boolean;
+  editOrganization: boolean;
+  publishEventsAndPosts: boolean;
+  viewFinance: boolean;
+};
+
+export type RolePermissionRow = OrgRolePermissions & {
+  role: OrganizationRoleType;
+  locked: boolean;
+};
+
+export const defaultOrgPermissions: OrgRolePermissions = {
+  manageMembersAndRoles: false,
+  editOrganization: false,
+  publishEventsAndPosts: false,
+  viewFinance: false,
+};
+
+export const setOrgRolePermissionSchema = z.object({
+  role: z.enum(['ORG_ADMIN','TREASURER','EVENT_MANAGER','ORG_MEMBER','INSTITUTION_ADMIN']),
+  manageMembersAndRoles: z.boolean(),
+  editOrganization: z.boolean(),
+  publishEventsAndPosts: z.boolean(),
+  viewFinance: z.boolean(),
+}).strict();
+
 export function organizationRoleLabel(role?: string | null) {
   return ({ ORG_OWNER:'Organization owner', ORG_ADMIN:'Organization administrator', TREASURER:'Treasurer', EVENT_MANAGER:'Event manager', ORG_MEMBER:'Regular member', INSTITUTION_ADMIN:'Institution administrator' } as Record<string,string>)[role || ''] || role?.replaceAll('_',' ') || 'No role';
 }
@@ -27,16 +57,19 @@ export const membershipReviewSchema = z.object({ membershipId: z.uuid(), expecte
   .refine(value => value.action === 'CHANGE_ROLE' ? Boolean(value.role) : value.role === undefined, 'Choose a role only when changing a membership role.');
 export type MembershipReview = z.infer<typeof membershipReviewSchema>;
 export type VisibleOrganization = OrganizationDocument & {
-  id: string; slug: string; verifiedStatus: VerificationStatus; isPublic: boolean; memberCount: number;
+  id: string; slug: string; orgType?: OrganizationType; verifiedStatus: VerificationStatus; isPublic: boolean; memberCount: number;
   viewerRole: string | null; viewerStatus: MembershipStatus | null; viewerMembershipId: string | null; viewerMembershipRevision: number | null;
+  viewerPermissions?: OrgRolePermissions;
   canManage: boolean; canManageRoles: boolean; revision: number | null; activeOwnerCount: number | null;
 };
-export type OrganizationMember = { id: string; name: string; role: string; status: MembershipStatus; revision: number; joinedAt: string | null };
+export type OrganizationMember = { id: string; name: string; isPersonalVerified?: boolean; role: string; status: MembershipStatus; revision: number; joinedAt: string | null };
 export type MembershipAudit = { id: string; memberName: string; actorName: string; action: string; previousRole: string | null; previousStatus: string | null; role: string | null; status: string | null; occurredAt: string };
 
 // A workspace summary never includes other members, contact details or finance.
 export type AccountOrganization = {
   id: string; name: string; slug: string; category: string;
+  orgType?: OrganizationType;
   verifiedStatus: VerificationStatus; isPublic: boolean;
   membershipRole: string; membershipStatus: MembershipStatus;
+  permissions?: OrgRolePermissions;
 };

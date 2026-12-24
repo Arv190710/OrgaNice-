@@ -3,11 +3,21 @@ import type { VisibleEvent } from '../events';
 import type { AttendanceRow, EventReviewPage, EventEditDocument } from '../event-management';
 import type { JournalDocument, VisibleJournal } from '../journals';
 import type { ProfileDocument, VisibleProfile } from '../profiles';
-import type { OrganizationDocument, VisibleOrganization, OrganizationMember, MembershipAudit } from '../organizations';
+import type { OrganizationDocument, VisibleOrganization, OrganizationMember, MembershipAudit, OrganizationType, RolePermissionRow } from '../organizations';
 import type { NetworkRelationship, NetworkPerson, NetworkOrganization, NetworkSummary } from '../network';
 import type { ProfileParticipation } from '../profile-activity';
 import type {CommunityPost,CommunityComment,CommunityHype,CommunityDocument} from '../community';
-import type { PublicEventPartner, ManagedEventPartner, IncomingPartnerInvitation, PartnerOpportunity } from '../partners';
+import type {
+  PublicEventPartner,
+  ManagedEventPartner,
+  IncomingPartnerInvitation,
+  PartnerOpportunity,
+  DiscoverablePromotionOrg,
+  DiscoverableCollaborationTarget,
+  PromoterCollaborationRequest,
+  OrganizationCollaborationRequest,
+} from '../partners';
+import type { OwnPersonalVerificationState, PlatformVerificationQueueItem } from '../personal-verification';
 
 export type ProfileRow = {
   id: string;
@@ -24,6 +34,10 @@ export type ProfileRow = {
   social_links: PersonaSocialLinks | null;
   event_preferences: string[] | null;
   is_institution_verified: boolean | null;
+  is_personal_verified: boolean;
+  personal_verified_at: string | null;
+  is_promoter: boolean;
+  promotion_org_id: string | null;
   is_discoverable: boolean;
   field_visibility: Partial<PersonaFieldVisibility> | null;
   created_at: string | null;
@@ -43,6 +57,7 @@ export type OrganizationRow = {
   id: string; name: string; slug: string; category: string;
   verified_status: VerificationStatus; verified_at: string | null;
   created_by: string | null; is_public: boolean;
+  org_type: OrganizationType;
   logo_url: string | null; cover_url: string | null; mission: string | null;
   vision: string | null; description: string | null; institution_affiliation: string | null;
   website_url: string | null; created_at: string | null; updated_at: string | null;
@@ -70,7 +85,9 @@ export interface Database {
       event_registrations: { Row:{id:string;event_id:string;user_id:string;role:string;status:string;registered_at:string;completed_at:string|null;completed_by:string|null};Insert:never;Update:never;Relationships:[] };
       event_journals: { Row:JournalRow;Insert:never;Update:never;Relationships:[] };
       events: { Row:EventRow;Insert:Omit<EventRow,'id'|'created_at'|'online_link'|'journal_id'|'revision'|'cancelled_at'|'cancelled_by'|'cancellation_reason'>;Update:never;Relationships:[] };
+      fundraising_campaigns: { Row:{id:string;organization_id:string;title:string;target_amount:number;current_amount:number|null;status:string};Insert:never;Update:never;Relationships:[] };
       org_memberships: { Row: MembershipRow; Insert: never; Update: never; Relationships: [] };
+      org_role_permissions: { Row: { organization_id: string; role: string; manage_members_and_roles: boolean; edit_organization: boolean; publish_events_and_posts: boolean; view_finance: boolean; updated_at: string }; Insert: never; Update: never; Relationships: [] };
       organizations: { Row: OrganizationRow; Insert: never; Update: never; Relationships: [] };
       profiles: {
         Row: ProfileRow;
@@ -163,6 +180,74 @@ export interface Database {
       review_verification: {
         Args: { application: string; decision: string; notes: string };
         Returns: { id: string; status: string; reviewed_by: string; reviewed_at: string };
+      };
+      organization_role_permissions: {
+        Args: { target_organization: string };
+        Returns: RolePermissionRow[];
+      };
+      set_org_role_permission: {
+        Args: { target_organization: string; target_role: string; can_manage_members: boolean; can_edit_org: boolean; can_publish: boolean; can_view_finance: boolean };
+        Returns: RolePermissionRow[];
+      };
+      set_promoter_status: {
+        Args: { enable: boolean };
+        Returns: { isPromoter: boolean; promotionOrgId: string | null };
+      };
+      create_promotion_organization: {
+        Args: { org_name: string; org_slug: string; org_category?: string };
+        Returns: { id: string; name: string; slug: string; verified_status: string; org_type: OrganizationType };
+      };
+      set_active_promotion_organization: {
+        Args: { target_organization?: string | null };
+        Returns: { isPromoter: boolean; promotionOrgId: string | null; promotionOrgName: string | null };
+      };
+      discoverable_promotion_organizations: {
+        Args: { search_text?: string; page_size?: number };
+        Returns: DiscoverablePromotionOrg[];
+      };
+      discoverable_collaboration_targets: {
+        Args: { search_text?: string; category_filter?: string; page_size?: number };
+        Returns: DiscoverableCollaborationTarget[];
+      };
+      send_collaboration_request: {
+        Args: { target_organization: string; target_member?: string | null; proposal_title: string; proposal_type: string; proposal_message: string };
+        Returns: { id: string; status: string; revision: number };
+      };
+      withdraw_collaboration_request: {
+        Args: { request_id: string; expected_revision: number };
+        Returns: { id: string; status: string; revision: number };
+      };
+      review_collaboration_request: {
+        Args: { request_id: string; decision: string; notes?: string; expected_revision: number };
+        Returns: { id: string; status: string; revision: number };
+      };
+      promoter_collaboration_requests: {
+        Args: Record<string, never>;
+        Returns: PromoterCollaborationRequest[];
+      };
+      organization_collaboration_requests: {
+        Args: { target_organization: string };
+        Returns: OrganizationCollaborationRequest[];
+      };
+      submit_personal_verification: {
+        Args: { legal_name: string; affiliation_label: string; affiliation_role: string; evidence_summary: string; documents: unknown };
+        Returns: OwnPersonalVerificationState;
+      };
+      own_personal_verification: {
+        Args: Record<string, never>;
+        Returns: OwnPersonalVerificationState;
+      };
+      platform_personal_verification_queue: {
+        Args: { status_filter?: string };
+        Returns: PlatformVerificationQueueItem[];
+      };
+      personal_verification_document: {
+        Args: { document_id: string };
+        Returns: { id: string; fileName: string; mimeType: string; sizeBytes: number; contentBase64: string };
+      };
+      review_personal_verification: {
+        Args: { application_id: string; decision: string; notes: string; expected_revision: number };
+        Returns: { id: string; status: string; reviewedAt: string | null; revision: number };
       };
     };
     Enums: Record<string, never>;

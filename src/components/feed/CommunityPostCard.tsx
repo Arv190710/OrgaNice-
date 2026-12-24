@@ -3,12 +3,15 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Bookmark, Heart, MessageCircle, Share2 } from 'lucide-react';
 import { MediaImage } from '@/components/ui/MediaImage';
+import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { Dialog } from '@/components/ui/Dialog';
+import { PersonalVerifiedBadge, PromoterOrgTag } from '@/components/ui/IdentityBadges';
 import type { CommunityPost } from '@/lib/community';
 
 const button =
-  'inline-flex min-h-11 items-center rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50';
+  'btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#DFE7E0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F1F18] hover:border-[#CFE0D4] hover:bg-[#EEF5F0] disabled:opacity-50';
 
 export function CommunityPostCard({
   post,
@@ -93,10 +96,10 @@ export function CommunityPostCard({
     <article
       id={`post-${post.id}`}
       aria-label={`Post by ${post.authorName}`}
-      className="min-w-0 space-y-4 rounded-2xl border border-[rgba(4,57,39,0.12)] bg-white p-5"
+      className="editorial-card ui-enter min-w-0 space-y-4 rounded-2xl p-5 sm:p-6"
     >
       <header className="flex items-start gap-3">
-        <MediaImage src={post.authorAvatar || undefined} alt="" className="size-11 shrink-0 rounded-full object-cover" />
+        <AvatarBadge src={post.authorAvatar} name={post.authorName} className="size-11 text-xs" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             {post.organizationHref ? (
@@ -105,6 +108,10 @@ export function CommunityPostCard({
               <Link href={post.authorHref}>{author}</Link>
             ) : (
               author
+            )}
+            {post.authorPersonalVerified && <PersonalVerifiedBadge verified />}
+            {post.authorPromoterOrgName && (
+              <PromoterOrgTag isPromoter organizationName={post.authorPromoterOrgName} />
             )}
             {post.verified && (
               <span className="inline-flex items-center rounded-full bg-[#ECFDF5] border border-[#059669]/25 px-2.5 py-0.5 text-xs font-semibold text-[#043927]">
@@ -164,39 +171,53 @@ export function CommunityPostCard({
           ))}
         </div>
       )}
-      <p className="text-sm text-slate-600">
+      <p className="text-xs font-medium text-[#475B50]">
         {post.likes} likes · {post.comments} comments · {post.shares} shares · {post.views} signed-in views
       </p>
-      <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
-        {signedIn ? (
-          <>
-            <button type="button" disabled={pending} aria-pressed={post.liked} onClick={() => void change('LIKE')} className={button}>
-              {post.liked ? 'Liked' : 'Like'}
-            </button>
-            <button type="button" disabled={pending} aria-pressed={post.saved} onClick={() => void change('SAVE')} className={button}>
-              {post.saved ? 'Saved' : 'Save post'}
-            </button>
-            <button type="button" disabled={pending} onClick={() => void change('SHARE')} className={button}>
-              Copy share link
-            </button>
-          </>
-        ) : (
-          <Link href={`/login?next=${encodeURIComponent(`/posts/${post.id}`)}`} className={button}>
-            Sign in to react
-          </Link>
-        )}
-        <Link href={`/posts/${post.id}#comments`} className={button}>
-          Comments
-        </Link>
-        {post.canEdit && (
-          <>
-            <Link href={`/posts/${post.id}/edit`} className={button}>
-              Edit post
-            </Link>
-            <button type="button" disabled={pending} onClick={() => setDeleting(true)} className={`${button} text-red-800`}>
-              Delete post
-            </button>
-          </>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EDF2EE] pt-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {signedIn ? (
+            <>
+              <button type="button" disabled={pending} aria-pressed={post.liked} onClick={() => void change('LIKE')} className={button}>
+                <Heart className={`size-4 ${post.liked ? 'fill-[#064E3B] text-[#064E3B]' : 'text-[#475B50]'}`} aria-hidden="true" />
+                <span>{post.liked ? 'Liked' : 'Like'}</span>
+              </button>
+              <Link href={`/posts/${post.id}#comments`} className={button}>
+                <MessageCircle className="size-4 text-[#475B50]" aria-hidden="true" />
+                <span>Comments</span>
+              </Link>
+              <button type="button" disabled={pending} onClick={() => void change('SHARE')} className={button}>
+                <Share2 className="size-4 text-[#475B50]" aria-hidden="true" />
+                <span>Copy share link</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <Link href={`/login?next=${encodeURIComponent(`/posts/${post.id}`)}`} className={button}>
+                Sign in to react
+              </Link>
+              <Link href={`/posts/${post.id}#comments`} className={button}>
+                <MessageCircle className="size-4 text-[#475B50]" aria-hidden="true" />
+                <span>Comments</span>
+              </Link>
+            </>
+          )}
+          {post.canEdit && (
+            <>
+              <Link href={`/posts/${post.id}/edit`} className={button}>
+                Edit post
+              </Link>
+              <button type="button" disabled={pending} onClick={() => setDeleting(true)} className={`${button} text-red-800`}>
+                Delete post
+              </button>
+            </>
+          )}
+        </div>
+        {signedIn && (
+          <button type="button" disabled={pending} aria-pressed={post.saved} onClick={() => void change('SAVE')} className={button}>
+            <Bookmark className={`size-4 ${post.saved ? 'fill-[#064E3B] text-[#064E3B]' : 'text-[#475B50]'}`} aria-hidden="true" />
+            <span>{post.saved ? 'Saved' : 'Save post'}</span>
+          </button>
         )}
       </div>
       {!detail && <p className="text-sm text-slate-600">{post.reason}</p>}

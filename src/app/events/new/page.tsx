@@ -14,7 +14,7 @@ export default async function NewEventPage() {
   const identity = await getVerifiedIdentity();
   if (!identity) redirect('/login?next=%2Fevents%2Fnew');
   const organizations = (await listAccountOrganizations(identity.client, identity.userId))
-    .filter(org => org.membershipStatus === 'ACTIVE' && ['ORG_OWNER','ORG_ADMIN','EVENT_MANAGER'].includes(org.membershipRole));
+    .filter(org => org.membershipStatus === 'ACTIVE' && (org.permissions?.publishEventsAndPosts ?? ['ORG_OWNER','ORG_ADMIN','EVENT_MANAGER'].includes(org.membershipRole)));
 
   return <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
     <Link href="/events" className="inline-flex min-h-11 items-center text-sm font-semibold text-emerald-800 underline">Back to events</Link>

@@ -34,6 +34,8 @@
   --primary-brand-hover: var(--brand-cypress-hover);
   --trust: var(--trust-emerald);
   --border-subtle: var(--border-hairline);
+  --shadow-card: 0 2px 8px -2px rgba(4, 57, 39, 0.06), 0 1px 2px 0 rgba(12, 23, 20, 0.04);
+  --shadow-elevated: 0 14px 32px -14px rgba(4, 57, 39, 0.16), 0 4px 10px -4px rgba(12, 23, 20, 0.06);
   --hype-slide-duration: 400ms;
   --hype-slide-easing: cubic-bezier(.22, 1, .36, 1);
 }
@@ -99,6 +101,7 @@ body {
   .editorial-card {
     background-color: var(--surface-elevated);
     border: 1px solid var(--border-hairline);
+    box-shadow: var(--shadow-card);
     transition: border-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
       box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
       transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -106,6 +109,19 @@ body {
 
   .editorial-card:hover {
     border-color: rgba(4, 57, 39, 0.24);
+    box-shadow: var(--shadow-elevated);
+  }
+
+  .editorial-surface {
+    background-color: var(--surface-elevated);
+    border: 1px solid var(--border-hairline);
+    box-shadow: var(--shadow-card);
+  }
+
+  .pill-nav-active {
+    background-color: var(--brand-cypress-hover);
+    color: #FFFFFF;
+    box-shadow: 0 6px 14px -6px rgba(6, 78, 59, 0.48);
   }
 
   .skeleton-editorial {
@@ -163,6 +179,25 @@ body {
   100% {
     background-position: -200% 0;
   }
+}
+
+@keyframes ui-enter {
+  from {
+    opacity: 0.94;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ui-enter {
+  animation: ui-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ui-enter-stagger {
+  animation: ui-enter 340ms cubic-bezier(0.22, 1, 0.36, 1) 50ms both;
 }
 
 code,

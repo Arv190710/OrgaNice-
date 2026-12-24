@@ -45,7 +45,15 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const identity = await getVerifiedIdentity();
-  const liveViewer = identity ? { id: identity.userId, name: identity.profile.full_name, avatar: identity.profile.avatar_url, role: identity.profile.role } : null;
+  const liveViewer = identity ? {
+    id: identity.userId,
+    name: identity.profile.full_name,
+    avatar: identity.profile.avatar_url,
+    role: identity.profile.role,
+    isPromoter: Boolean(identity.profile.is_promoter),
+    isPersonalVerified: Boolean(identity.profile.is_personal_verified),
+    promotionOrgId: identity.profile.promotion_org_id || null,
+  } : null;
   // This server-only bootstrap value is serialized verbatim for hydration;
   // client renders read ClockContext and subsequent browser clock ticks.
   // eslint-disable-next-line react-hooks/purity

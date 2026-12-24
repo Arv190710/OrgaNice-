@@ -1,8 +1,8 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { normalizeTag } from '@/lib/tags';
 import {
@@ -13,6 +13,8 @@ import {
   LayoutDashboard,
   Menu,
   Search,
+  ShieldCheck,
+  UserCheck,
   Users,
   User,
   Settings,
@@ -22,14 +24,14 @@ import {
 import type { LiveViewer } from '@/lib/auth/viewer';
 import { MobileNavigation } from './MobileNavigation';
 import { MobileBottomNav } from './MobileBottomNav';
-import { MediaImage } from '@/components/ui/MediaImage';
+import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { ContextInspector } from './ContextInspector';
 
 const navigation = [
-  { label: 'Community Feed', href: '/feed', icon: Home },
+  { label: 'Home', href: '/feed', icon: Home },
   { label: 'Events', href: '/events', icon: Calendar },
-  { label: 'Partners & Promoters', href: '/partners', icon: Handshake },
   { label: 'Organizations', href: '/organizations', icon: Building2 },
+  { label: 'Promoters & Partners', href: '/partners', icon: Handshake },
   { label: 'Connections', href: '/connections', icon: Users },
   { label: 'Profile', href: '/profile', icon: User },
 ];
@@ -45,11 +47,11 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
     (href === '/profile' && pathname.startsWith('/profile/'));
 
   return (
-    <aside className="w-64 bg-[#FAFBF8] border-r border-[rgba(4,57,39,0.12)] flex flex-col sticky top-0 h-dvh">
+    <aside className="w-64 bg-[#FAFBF8] border-r border-[#DFE7E0] flex flex-col sticky top-0 h-dvh">
       <Link
         href="/"
         onClick={onNavigate}
-        className="flex h-16 flex-col justify-center gap-0.5 border-b border-[rgba(4,57,39,0.12)] px-4"
+        className="flex h-16 flex-col justify-center gap-0.5 border-b border-[#DFE7E0] px-4"
       >
         <Image
           src="/images/landing/organice-wordmark.png"
@@ -59,10 +61,11 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
           priority
           className="h-7 w-auto max-w-full object-contain object-left"
         />
-        <span className="text-[10px] font-medium leading-tight tracking-tight text-[#4B5E54] whitespace-nowrap">
-          Collaboration &amp; Organization Platform
+        <span className="text-[10px] font-medium leading-tight tracking-tight text-[#475B50] whitespace-nowrap">
+          Community &amp; Event Network
         </span>
       </Link>
+
       <nav aria-label="Primary navigation" className="flex-1 space-y-1 px-3 py-4 overflow-y-auto">
         {navigation.map(({ label, href, icon: Icon }) => (
           <Link
@@ -70,10 +73,10 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
             href={href}
             onClick={onNavigate}
             aria-current={active(href) ? 'page' : undefined}
-            className={`btn-tactile flex min-h-11 items-center justify-between rounded-xl px-3 py-2 text-sm ${
+            className={`btn-tactile flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2 text-sm ${
               active(href)
-                ? 'bg-[#EBF0EC] font-semibold text-[#043927] border-l-[3px] border-l-[#043927] border border-[rgba(4,57,39,0.14)]'
-                : 'font-medium text-[#4B5E54] hover:bg-[#EBF0EC]/60 hover:text-[#0C1712] border border-transparent'
+                ? 'pill-nav-active font-semibold'
+                : 'font-medium text-[#3B4F44] hover:bg-[#EEF5F0] hover:text-[#0F1F18]'
             }`}
           >
             <span className="flex items-center gap-2.5">
@@ -82,51 +85,127 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
             </span>
           </Link>
         ))}
-        <div className="pt-3 border-t border-[rgba(4,57,39,0.12)] space-y-1">
+
+        <div className="pt-3 mt-2 border-t border-[#DFE7E0] space-y-1">
           <Link
             href="/dashboard/org"
             onClick={onNavigate}
             aria-current={pathname === '/dashboard/org' ? 'page' : undefined}
-            className={`btn-tactile flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm ${
+            className={`btn-tactile flex min-h-11 items-center gap-2.5 rounded-xl px-3.5 py-2 text-sm ${
               pathname === '/dashboard/org'
-                ? 'bg-[#EBF0EC] font-semibold text-[#043927]'
-                : 'font-medium text-[#4B5E54] hover:bg-[#EBF0EC]/60'
+                ? 'pill-nav-active font-semibold'
+                : 'font-medium text-[#3B4F44] hover:bg-[#EEF5F0] hover:text-[#0F1F18]'
             }`}
           >
-            <LayoutDashboard className="size-4" aria-hidden="true" />
+            <LayoutDashboard className="size-4 shrink-0" aria-hidden="true" />
             Organization Workspace
           </Link>
+          <Link
+            href="/identity/verification"
+            onClick={onNavigate}
+            aria-current={pathname === '/identity/verification' ? 'page' : undefined}
+            className={`btn-tactile flex min-h-11 items-center gap-2.5 rounded-xl px-3.5 py-2 text-sm ${
+              pathname === '/identity/verification'
+                ? 'pill-nav-active font-semibold'
+                : 'font-medium text-[#3B4F44] hover:bg-[#EEF5F0] hover:text-[#0F1F18]'
+            }`}
+          >
+            <UserCheck className="size-4 shrink-0" aria-hidden="true" />
+            Identity Verification
+          </Link>
+          {viewer?.role === 'PLATFORM_ADMIN' && (
+            <Link
+              href="/identity/review"
+              onClick={onNavigate}
+              aria-current={pathname === '/identity/review' ? 'page' : undefined}
+              className={`btn-tactile flex min-h-11 items-center gap-2.5 rounded-xl px-3.5 py-2 text-sm ${
+                pathname === '/identity/review'
+                  ? 'pill-nav-active font-semibold'
+                  : 'font-medium text-[#3B4F44] hover:bg-[#EEF5F0] hover:text-[#0F1F18]'
+              }`}
+            >
+              <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+              Verification Review
+            </Link>
+          )}
           <Link
             href="/settings"
             onClick={onNavigate}
             aria-current={pathname === '/settings' ? 'page' : undefined}
-            className={`btn-tactile flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm ${
+            className={`btn-tactile flex min-h-11 items-center gap-2.5 rounded-xl px-3.5 py-2 text-sm ${
               pathname === '/settings'
-                ? 'bg-[#EBF0EC] font-semibold text-[#043927]'
-                : 'font-medium text-[#4B5E54] hover:bg-[#EBF0EC]/60'
+                ? 'pill-nav-active font-semibold'
+                : 'font-medium text-[#3B4F44] hover:bg-[#EEF5F0] hover:text-[#0F1F18]'
             }`}
           >
-            <Settings className="size-4" aria-hidden="true" />
+            <Settings className="size-4 shrink-0" aria-hidden="true" />
             Settings
           </Link>
         </div>
       </nav>
-      <div className="m-3 min-w-0 overflow-hidden rounded-2xl border border-[rgba(4,57,39,0.12)] bg-white p-4 text-xs text-[#0C1712]">
-        <p className="font-bold text-[#043927] [overflow-wrap:anywhere]">
-          {viewer ? viewer.name : 'Connect your workspace'}
-        </p>
-        <p className="mt-1 text-xs text-[#4B5E54]">
-          {viewer?.role
-            ? `Account role: ${viewer.role.replaceAll('_', ' ')}`
-            : 'Create an organization, invite promoters, and recruit event committees.'}
-        </p>
-        <Link
-          href={viewer ? '/account' : '/login'}
-          onClick={onNavigate}
-          className="mt-2 inline-flex min-h-11 items-center font-semibold text-[#043927] underline"
-        >
-          {viewer ? 'Manage workspace' : 'Sign in or register'}
-        </Link>
+
+      {/* Sidebar Bottom Card matching Reference 1 & 2 */}
+      <div className="m-3 min-w-0 overflow-hidden rounded-2xl border border-[#CFE0D4] bg-white p-4 text-xs text-[#0F1F18] shadow-[var(--shadow-card)] space-y-2.5">
+        {viewer && !viewer.isPersonalVerified ? (
+          <>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-[#EEF5F0] text-[#059669]">
+                <ShieldCheck className="size-4" aria-hidden="true" />
+              </span>
+              <p className="font-bold text-[#064E3B]">Verify your account</p>
+            </div>
+            <p className="text-xs leading-relaxed text-[#475B50]">
+              Get a personal verified check beside your name with private evidence review.
+            </p>
+            <Link
+              href="/identity/verification"
+              onClick={onNavigate}
+              className="btn-tactile inline-flex min-h-10 w-full items-center justify-center rounded-full bg-[#064E3B] px-3 py-2 text-xs font-semibold text-white hover:bg-[#043927]"
+            >
+              Verify now
+            </Link>
+          </>
+        ) : viewer ? (
+          <>
+            <p className="font-bold text-[#064E3B] [overflow-wrap:anywhere]">{viewer.name}</p>
+            <div className="flex flex-wrap gap-1.5">
+              <span className="rounded-md bg-white px-2 py-0.5 font-medium text-[#064E3B] border border-[#CFE0D4]">
+                General User
+              </span>
+              {viewer.isPromoter && (
+                <span className="rounded-md bg-white px-2 py-0.5 font-medium text-[#064E3B] border border-[#CFE0D4]">
+                  Promoter
+                </span>
+              )}
+              {viewer.isPersonalVerified && (
+                <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-medium text-emerald-900 border border-emerald-200">
+                  Verified ID
+                </span>
+              )}
+            </div>
+            <Link
+              href="/account"
+              onClick={onNavigate}
+              className="btn-tactile inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-[#064E3B] px-3 py-2 text-xs font-semibold text-white hover:bg-[#043927]"
+            >
+              Manage workspace
+            </Link>
+          </>
+        ) : (
+          <>
+            <p className="font-bold text-[#064E3B]">Join OrgaNice</p>
+            <p className="text-xs leading-relaxed text-[#475B50]">
+              Sign in to join organizations, request promoter collaborations, and publish events.
+            </p>
+            <Link
+              href="/login"
+              onClick={onNavigate}
+              className="btn-tactile inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-[#064E3B] px-3 py-2 text-xs font-semibold text-white hover:bg-[#043927]"
+            >
+              Sign in or register
+            </Link>
+          </>
+        )}
       </div>
     </aside>
   );
@@ -142,11 +221,11 @@ export function LiveShell({ viewer, children }: { viewer: LiveViewer | null; chi
   const open = menuPath === pathname;
 
   return (
-    <div className={feed ? 'flex min-h-screen flex-1 flex-col lg:flex-none lg:h-dvh lg:min-h-0 lg:overflow-hidden bg-[#F5F6F1]' : 'contents'}>
+    <div className={feed ? 'flex min-h-screen flex-1 flex-col overflow-x-clip lg:flex-none lg:h-dvh lg:min-h-0 lg:overflow-hidden bg-[#F6F8F5]' : 'contents'}>
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
-      <div className="flex flex-1 min-w-0 min-h-0 bg-[#F5F6F1]">
+      <div className="flex flex-1 min-w-0 min-h-0 bg-[#F6F8F5]">
         <div className="hidden md:flex shrink-0 min-h-0">
           <LiveSidebar viewer={viewer} />
         </div>
@@ -154,14 +233,14 @@ export function LiveShell({ viewer, children }: { viewer: LiveViewer | null; chi
           <LiveSidebar viewer={viewer} onNavigate={close} />
         </MobileNavigation>
         <div className="flex min-w-0 min-h-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-[rgba(4,57,39,0.12)] bg-[#FAFBF8]/95 backdrop-blur-md px-4 sm:px-6">
+          <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-[#DFE7E0] bg-[#FAFBF8] px-4 sm:px-6">
             <button
               type="button"
               aria-label="Open navigation"
               aria-expanded={open}
               aria-controls="mobile-navigation"
               onClick={() => setMenuPath(pathname)}
-              className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[#0C1712] hover:bg-[#EBF0EC] md:hidden"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[#0F1F18] hover:bg-[#EEF5F0] md:hidden"
             >
               <Menu className="size-5" aria-hidden="true" />
             </button>
@@ -175,18 +254,18 @@ export function LiveShell({ viewer, children }: { viewer: LiveViewer | null; chi
                   router.push(`/feed?tag=${encodeURIComponent(normalizeTag(query))}`);
                 }
               }}
-              className="flex min-w-0 flex-1 max-w-xl items-center rounded-xl border border-[rgba(4,57,39,0.16)] bg-white px-3 focus-within:border-[#043927] focus-within:ring-2 focus-within:ring-[#043927] focus-within:ring-offset-1"
+              className="flex min-w-0 flex-1 max-w-xl items-center rounded-full border border-[#DFE7E0] bg-white px-3.5 focus-within:border-[#064E3B] focus-within:ring-2 focus-within:ring-[#064E3B]/20"
             >
-              <Search className="size-4 shrink-0 text-[#4B5E54]" aria-hidden="true" />
+              <Search className="size-4 shrink-0 text-[#475B50]" aria-hidden="true" />
               <input
                 type="search"
                 name="q"
                 aria-label="Search events or hashtag topics"
-                placeholder="Search events, organizations, promoters, or #topics..."
+                placeholder="Search events, orgs, or #topics..."
                 maxLength={100}
-                className="min-h-11 min-w-0 flex-1 bg-transparent px-2 text-sm text-[#0C1712] placeholder-[#4B5E54] focus-visible:outline-none"
+                className="min-h-10 min-w-0 w-full flex-1 bg-transparent px-2 text-sm text-[#0F1F18] placeholder-[#475B50] focus-visible:outline-none"
               />
-              <button type="submit" className="min-h-11 px-3 text-xs font-semibold text-[#043927]">
+              <button type="submit" className="min-h-10 shrink-0 px-2.5 text-xs font-semibold text-[#064E3B] sm:px-3">
                 Search
               </button>
             </form>
@@ -197,8 +276,8 @@ export function LiveShell({ viewer, children }: { viewer: LiveViewer | null; chi
                 aria-pressed={inspectorOpen}
                 className={`btn-tactile hidden min-h-11 lg:inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold ${
                   inspectorOpen
-                    ? 'bg-[#043927] text-white border-[#043927]'
-                    : 'bg-white text-[#0C1712] border-[rgba(4,57,39,0.16)] hover:bg-[#EBF0EC]'
+                    ? 'bg-[#064E3B] text-white border-[#064E3B]'
+                    : 'bg-white text-[#0F1F18] border-[#CFE0D4] hover:bg-[#EEF5F0]'
                 }`}
               >
                 {inspectorOpen ? (
@@ -211,26 +290,25 @@ export function LiveShell({ viewer, children }: { viewer: LiveViewer | null; chi
             )}
             <Link
               href="/events/new"
-              className="btn-tactile hidden min-h-11 items-center rounded-full bg-[#043927] hover:bg-[#064E3B] px-4 text-xs font-semibold text-white sm:inline-flex"
+              className="btn-tactile hidden min-h-11 items-center rounded-full bg-[#064E3B] hover:bg-[#043927] px-4 text-xs font-semibold text-white sm:inline-flex"
             >
               Publish event
             </Link>
             {viewer ? (
-              <Link
-                href="/account"
-                aria-label={`Your account, ${viewer.name}`}
-                className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full"
-              >
-                <MediaImage
-                  src={viewer.avatar || undefined}
-                  alt=""
-                  width={36}
-                  height={36}
-                  className="size-9 rounded-full border border-[rgba(4,57,39,0.14)] object-cover"
-                />
-              </Link>
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="hidden rounded-full border border-[#DFE7E0] bg-[#EEF5F0] px-2.5 py-1 text-xs font-semibold text-[#064E3B] lg:inline-flex">
+                  {viewer.isPromoter ? 'Promoter' : 'General User'}
+                </span>
+                <Link
+                  href="/account"
+                  className="btn-tactile flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-[#DFE7E0] bg-white p-1 hover:border-[#064E3B] hover:bg-[#EEF5F0]"
+                >
+                  <span className="sr-only">Your account, {viewer.name}</span>
+                  <AvatarBadge src={viewer.avatar} name={viewer.name} className="size-8 text-xs" />
+                </Link>
+              </div>
             ) : (
-              <Link href="/login" className="inline-flex min-h-11 shrink-0 items-center px-2 text-sm font-semibold text-[#043927]">
+              <Link href="/login" className="inline-flex min-h-11 shrink-0 items-center px-3 text-sm font-semibold text-[#064E3B]">
                 Sign in
               </Link>
             )}
@@ -239,14 +317,14 @@ export function LiveShell({ viewer, children }: { viewer: LiveViewer | null; chi
             <main
               id="main-content"
               tabIndex={-1}
-              className={`min-w-0 min-h-0 flex-1 bg-[#F5F6F1] ${
+              className={`min-w-0 min-h-0 flex-1 bg-[#F6F8F5] ${
                 feed ? 'pb-20 lg:pb-0 lg:overflow-hidden' : 'pb-20 md:pb-0'
               }`}
             >
               {children}
             </main>
             {!feed && inspectorOpen && (
-              <aside className="hidden lg:block w-80 shrink-0 border-l border-[rgba(4,57,39,0.12)] bg-[#FAFBF8] sticky top-16 h-[calc(100dvh-4rem)] min-h-0">
+              <aside className="hidden lg:block w-80 shrink-0 border-l border-[#DFE7E0] bg-[#FAFBF8] sticky top-16 h-[calc(100dvh-4rem)] min-h-0">
                 <ContextInspector mode="ranking" onClose={() => setInspectorOpen(false)} />
               </aside>
             )}
