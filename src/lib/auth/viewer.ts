@@ -5,9 +5,11 @@ import type { Role } from '../types';
 export type LiveViewer = {
   id: string;
   name: string;
+  handle?: string;
   avatar: string | null;
   role: Role;
   isPromoter?: boolean;
   isPersonalVerified?: boolean;
   promotionOrgId?: string | null;
+  interests?: string[];
 };

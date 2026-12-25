@@ -3,6 +3,7 @@
 import { useState,useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Dialog } from '@/components/ui/Dialog';
+import { TagPicker } from '@/components/tags/TagPicker';
 import { eventCategories,eventCategoryLabels,publicEventRoleLabels,publicEventRoles,type VisibleEvent } from '@/lib/events';
 import { eventChangeSchema,eventEditDocument,type EventEditDocument } from '@/lib/event-management';
 
@@ -25,6 +26,7 @@ export function EventDetailsEditor({event}:{event:VisibleEvent}) {
   const [cancelOpen,setCancelOpen]=useState(false),[reason,setReason]=useState(''),[confirmed,setConfirmed]=useState(false);
   const [cancelled,setCancelled]=useState(Boolean(event.cancelled_at));
   const [conflict,setConflict]=useState(false);
+  const [tags,setTags]=useState<string[]>(()=>(event.tagDetails?.map(t=>t.name)||event.tags||[]));
   const pending=saving||refreshing;
   function update<K extends keyof EventEditDocument>(key:K,value:EventEditDocument[K]) {setDocument(current=>({...current,[key]:value}));setMessage('');}
   function draft() {
@@ -48,6 +50,9 @@ export function EventDetailsEditor({event}:{event:VisibleEvent}) {
       if(!response.ok){if(result.error?.code==='STALE_EVENT')setConflict(true);setError(result.error?.message||'The event could not be saved.');return;}
       if(!result.event?.revision){setError('The change could not be confirmed. Download your draft before reloading.');setConflict(true);return;}
       setRevision(result.event.revision);setCancelled(Boolean(result.event.cancelledAt));
+      if(action==='SAVE'){
+        await fetch(`/api/events/${event.id}/tags`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tags})}).catch(()=>null);
+      }
       setCancelOpen(false);setMessage(action==='SAVE'?'Event details saved.':'Event cancelled. Active registrations are cancelled; completed and withdrawn records are retained.');
       startTransition(()=>router.refresh());
     }catch{setError('The event service is unavailable. Your draft is still here.');}
@@ -74,6 +79,9 @@ export function EventDetailsEditor({event}:{event:VisibleEvent}) {
         <p className="text-sm text-slate-600">Capacity must cover all active registrations. Fees cannot change while anyone is registered. Started or completed participation cannot be rescheduled. Registration reserves a place; online payment and refunds are not connected.</p>
         <fieldset><legend className="text-sm font-medium text-slate-700">Available registration roles</legend><p className="mt-1 text-xs text-slate-600">Select Committee Member if contributors can sign up to help organize this event.</p>{publicEventRoles.map(role=><label key={role} className="flex min-h-11 items-center gap-3 text-sm text-slate-700"><input type="checkbox" className="size-5 accent-emerald-700" checked={document.registrationRoles.includes(role)} onChange={e=>update('registrationRoles',e.target.checked?[...document.registrationRoles,role]:document.registrationRoles.filter(value=>value!==role))}/>{publicEventRoleLabels[role]}</label>)}</fieldset>
         <label className={label}>Poster URL (optional)<input type="url" maxLength={1000} value={document.posterUrl} onChange={e=>update('posterUrl',e.target.value)} className={control}/></label>
+        <div className="rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] p-4">
+          <TagPicker selectedTags={tags} onChange={setTags} categoryHint={document.category} />
+        </div>
         <button type="submit" className={`${button} bg-emerald-950 text-white`}>{pending?'Saving event…':'Save event details'}</button>
       </fieldset>
     </form>}

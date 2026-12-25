@@ -7,13 +7,32 @@ export async function withEventLifecycle(events:VisibleEvent[],includeDetails=fa
   if (!events.length) return [];
   const client=await getServerReadClient();
   if (!client) throw new Error('Live event discovery is not configured.');
-  const {data,error}=await client.rpc('event_lifecycle',{event_ids:events.map(event=>event.id),include_details:includeDetails});
+  const ids = events.map(event=>event.id);
+  const [{data,error}, metaResult] = await Promise.all([
+    client.rpc('event_lifecycle',{event_ids:ids,include_details:includeDetails}),
+    client.rpc('event_discovery_meta',{event_ids:ids}).then(res => res, () => ({ data: null, error: true })),
+  ]);
   if(error)throw new Error('Event status could not be loaded. Please try again.');
   const lifecycle=new Map((data||[]).map(row=>[row.id,row]));
+  const metaMap = new Map(
+    (!metaResult.error && Array.isArray(metaResult.data) ? metaResult.data : []).map((row) => [row.id, row])
+  );
   // A visibility change between reads must not retain the earlier private row.
   // Use the final complete projection so editor content and its revision always
   // come from the same database snapshot. Preserve discovery's selected order.
-  return events.flatMap(event=>{const state=lifecycle.get(event.id);return state?[state]:[];});
+  return events.flatMap(event=>{
+    const state=lifecycle.get(event.id);
+    if (!state) return [];
+    const meta = metaMap.get(event.id);
+    if (!meta) return [state];
+    return [{
+      ...state,
+      tags: Array.isArray(meta.tags) ? meta.tags : [],
+      tagDetails: Array.isArray(meta.tagDetails) ? meta.tagDetails : [],
+      bookmarked: Boolean(meta.bookmarked),
+      bookmarkCount: typeof meta.bookmarkCount === 'number' ? meta.bookmarkCount : 0,
+    }];
+  });
 }
 
 export function decodeEventCursor(cursor?:string) {

@@ -21,7 +21,7 @@ import { isProfileHttpUrl } from '@/lib/profiles';
 import { OrganizationMembership } from '@/components/organizations/OrganizationMembership';
 import { OrganizationTabsShell } from '@/components/organizations/OrganizationTabsShell';
 import { MediaImage } from '@/components/ui/MediaImage';
-import { LiveEventCard } from '@/components/events/LiveEvents';
+import { InformationFirstEventCard } from '@/components/events/InformationFirstEventCard';
 import { CommunityPostCard } from '@/components/feed/CommunityPostCard';
 import { LiveFollowButton } from '@/components/profile/LiveFollowButton';
 import { OrganizationVerifiedBadge, PersonalVerifiedBadge } from '@/components/ui/IdentityBadges';
@@ -186,9 +186,14 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
         </Link>
       </div>
       {eventPage.events.length ? (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-4">
           {eventPage.events.map((event) => (
-            <LiveEventCard key={event.id} event={event} />
+            <InformationFirstEventCard
+              key={event.id}
+              event={event}
+              isAuthenticated={Boolean(viewer)}
+              showManageLink
+            />
           ))}
         </div>
       ) : (

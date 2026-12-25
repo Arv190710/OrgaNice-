@@ -46,13 +46,27 @@ export function profileDocumentFromRow(row: ProfileRow): ProfileDocument {
   };
 }
 
+export type InterestPriorityLevel = 'PRIMARY' | 'SECONDARY';
+
+export const discoveryPreferencesSchema = z.object({
+  preferredLocation: z.string().trim().max(120).default(''),
+  interestPriorities: z.record(z.string().trim().min(1).max(64), z.enum(['PRIMARY', 'SECONDARY'])).default({}),
+  notifyFollowedTags: z.boolean().default(true),
+}).strict();
+
+export type DiscoveryPreferences = z.infer<typeof discoveryPreferencesSchema>;
+
 export type VisibleProfile = {
   id: string; fullName: string; handle: string; headline: string; bio: string;
   avatarUrl: string | null; coverPhotoUrl: string | null; isInstitutionVerified: boolean;
   isPersonalVerified?: boolean;
   isPromoter?: boolean;
   promotionOrganization?: { id: string; name: string; slug: string } | null;
-  institutionAffiliation: string | null; academicYear: string | null; email: string | null;
-  skills: string[]; eventPreferences: string[]; socialLinks: Record<string, string>;
+  institutionAffiliation: string | null; preferredLocation?: string;
+  academicYear: string | null; email: string | null;
+  skills: string[]; eventPreferences: string[];
+  interestPriorities?: Record<string, InterestPriorityLevel>;
+  notifyFollowedTags?: boolean | null;
+  socialLinks: Record<string, string>;
   canEdit: boolean; isPublic: boolean;
 };

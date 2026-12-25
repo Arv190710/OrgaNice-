@@ -30,8 +30,11 @@ export const eventCreationSchema = z.object({
   fee:z.number().int().min(0).max(1000000000),maxParticipants:z.number().int().min(1).max(100000),
   registrationRoles:z.array(z.enum(publicEventRoles)).min(1,'Choose at least one registration role.').max(4).refine(values=>new Set(values).size===values.length,'Choose each registration role once.'),
   posterUrl:z.string().url().max(1000).refine(value=>/^https?:\/\//i.test(value),'Use a public HTTP or HTTPS image URL.').optional(),
+  tags:z.array(z.string().trim().min(1).max(60)).max(12).optional(),
 }).strict();
 export type EventCreation = z.infer<typeof eventCreationSchema>;
+
+export type EventTagDetail = { slug: string; name: string };
 
 export type VisibleEvent = {
   id:string;organization_id:string;organization_name:string;organization_slug:string;organizer_verified:boolean;is_public:boolean;
@@ -39,4 +42,5 @@ export type VisibleEvent = {
   location:string;is_online:boolean;registration_deadline:string;fee:number;max_participants:number;registered_count:number;
   registration_roles:PublicEventRole[];viewer_role:string|null;viewer_status:string|null;can_manage:boolean;journal_id:string|null;
   revision:number;cancelled_at:string|null;cancellation_reason:string|null;
+  tags?:string[];tagDetails?:EventTagDetail[];bookmarked?:boolean;bookmarkCount?:number;
 };

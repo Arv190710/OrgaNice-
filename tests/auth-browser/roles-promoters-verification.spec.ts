@@ -47,7 +47,7 @@ test('landing, feed, left bar, organization role permission toggles, promoter co
 }) => {
   test.setTimeout(120000);
 
-  // 1. Public landing renders the existing version cleanly with the previous wordmark logo
+  // 1. Public landing renders the hook version cleanly with the preserved wordmark logo
   await page.goto('/');
   await expect(
     page.getByRole('heading', { name: /Find your people and make community projects happen/i })

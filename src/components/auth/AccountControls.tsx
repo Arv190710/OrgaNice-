@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { LogOut } from 'lucide-react';
 import { signOutAccount } from '@/app/auth/actions';
 
 export function AccountControls() {
@@ -12,11 +13,24 @@ export function AccountControls() {
     try {
       const result = await signOutAccount();
       setError(result?.error || '');
-    } catch { setError('Unable to sign out. Please try again.'); }
-    finally { setPending(false); }
+    } catch {
+      setError('Unable to sign out. Please try again.');
+    } finally {
+      setPending(false);
+    }
   }
-  return <div className="space-y-3">
-    <button type="button" onClick={signOut} disabled={pending} className="min-h-11 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{pending ? 'Signing out…' : 'Sign out'}</button>
-    {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-  </div>;
+  return (
+    <div className="space-y-2">
+      <button
+        type="button"
+        onClick={signOut}
+        disabled={pending}
+        className="btn-tactile inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-[#DFE7E0] bg-[#0F1F18] px-4 py-2 text-sm font-semibold text-white hover:bg-[#BE123C] hover:border-[#BE123C] disabled:opacity-50"
+      >
+        <LogOut className="size-4" aria-hidden="true" />
+        <span>{pending ? 'Signing out…' : 'Sign out'}</span>
+      </button>
+      {error && <p role="alert" className="text-sm text-[#BE123C]">{error}</p>}
+    </div>
+  );
 }

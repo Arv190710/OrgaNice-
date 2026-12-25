@@ -93,6 +93,7 @@ export default async function PartnersPage({
         accountPromotionOrgs={accountOrganizations}
         targets={targets}
         outgoingRequests={outgoingRequests}
+        opportunities={opportunities}
       />
 
       <section aria-labelledby="partner-opportunities-heading" className="space-y-5 border-t border-[rgba(4,57,39,0.12)] pt-8">

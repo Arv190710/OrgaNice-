@@ -17,6 +17,14 @@ export async function POST(request:NextRequest){
     }).select('id,slug').single();
     if(error?.code==='23505')return apiError(409,'ADDRESS_TAKEN','That event address is already in use. Choose another one.');
     if(error||!data)return databaseMutationError(error||{});
-    return NextResponse.json({event:{id:data.id,slug:data.slug}},{status:201,headers:{'Cache-Control':'private, no-store'}});
+    let assignedTags: string[] = [];
+    if (event.tags && event.tags.length > 0) {
+      const { data: tagData } = await context.client.rpc('set_event_tags', { target_event: data.id, raw_tags: event.tags });
+      if (tagData && Array.isArray(tagData.tags)) assignedTags = tagData.tags;
+    }
+    return NextResponse.json(
+      assignedTags.length > 0 ? { event: { id: data.id, slug: data.slug, tags: assignedTags } } : { event: { id: data.id, slug: data.slug } },
+      { status: 201, headers: { 'Cache-Control': 'private, no-store' } }
+    );
   }catch{return databaseMutationError({});}
 }

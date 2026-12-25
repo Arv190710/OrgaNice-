@@ -3,18 +3,21 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Building2, CheckCircle2, Megaphone, Send, Users } from 'lucide-react';
+import { Briefcase, Building2, Calendar, CheckCircle2, Megaphone, Send, Users } from 'lucide-react';
 import { MediaImage } from '@/components/ui/MediaImage';
+import { TagChip } from '@/components/ui/TagChip';
+import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import {
   COLLABORATION_PROPOSAL_TYPES,
   collaborationProposalTypeLabels,
   type CollaborationProposalType,
   type DiscoverableCollaborationTarget,
   type DiscoverablePromotionOrg,
+  type PartnerOpportunity,
   type PromoterCollaborationRequest,
 } from '@/lib/partners';
 import type { AccountOrganization } from '@/lib/organizations';
-import { PersonalVerifiedBadge, PromoterOrgTag } from '@/components/ui/IdentityBadges';
+import { OrganizationVerifiedBadge, PersonalVerifiedBadge, PromoterOrgTag } from '@/components/ui/IdentityBadges';
 
 export function PromoterWorkspace({
   signedIn,
@@ -24,6 +27,7 @@ export function PromoterWorkspace({
   accountPromotionOrgs,
   targets,
   outgoingRequests,
+  opportunities = [],
 }: {
   signedIn: boolean;
   isPromoter: boolean;
@@ -32,6 +36,7 @@ export function PromoterWorkspace({
   accountPromotionOrgs: AccountOrganization[];
   targets: DiscoverableCollaborationTarget[];
   outgoingRequests: PromoterCollaborationRequest[];
+  opportunities?: PartnerOpportunity[];
 }) {
   const router = useRouter();
   const [refreshing, startTransition] = useTransition();
@@ -480,6 +485,107 @@ export function PromoterWorkspace({
       </div>
 
       {isPromoter && (
+        <section aria-labelledby="promoter-opportunity-discovery-heading" className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h3 id="promoter-opportunity-discovery-heading" className="text-lg font-bold text-[#0F1F18]">
+                Opportunity Discovery
+              </h3>
+              <p className="text-xs text-[#475B50]">
+                Public organizations open to promotional partnerships and campaign collaborations. Select an organization to pre-fill your proposal.
+              </p>
+            </div>
+            <Link href="#partner-opportunities-heading" className="text-xs font-semibold text-[#064E3B] hover:underline">
+              Browse open events
+            </Link>
+          </div>
+
+          {targets.length > 0 ? (
+            <div className="grid gap-4 md:grid-cols-2">
+              {targets.slice(0, 6).map((target) => {
+                const existingRequest = outgoingRequests.find((r) => r.targetOrganizationId === target.id);
+                const relatedEvent = opportunities.find((opp) => opp.organization_id === target.id);
+                return (
+                  <article
+                    key={target.id}
+                    className="flex flex-col justify-between gap-3 rounded-2xl border border-[#DFE7E0] bg-white p-4 shadow-[var(--shadow-card)]"
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <AvatarBadge name={target.name} className="size-10 shrink-0 text-xs" />
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <Link
+                                href={`/org/${target.slug}`}
+                                className="truncate text-sm font-bold text-[#0F1F18] hover:text-[#064E3B]"
+                              >
+                                {target.name}
+                              </Link>
+                              <OrganizationVerifiedBadge verified={target.verifiedStatus === 'VERIFIED'} compact />
+                            </div>
+                            <p className="text-xs text-[#047857]">{target.category}</p>
+                          </div>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
+                            existingRequest?.status === 'ACCEPTED'
+                              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                              : existingRequest?.status === 'PENDING'
+                                ? 'border-amber-200 bg-amber-50 text-amber-950'
+                                : 'border-[#DFE7E0] bg-[#EEF5F0] text-[#064E3B]'
+                          }`}
+                        >
+                          {existingRequest ? existingRequest.status : 'Open'}
+                        </span>
+                      </div>
+
+                      {target.mission && (
+                        <p className="line-clamp-2 text-xs leading-relaxed text-[#475B50]">
+                          {target.mission}
+                        </p>
+                      )}
+
+                      {relatedEvent && (
+                        <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F1F18]">
+                          <Calendar className="size-3.5 text-[#047857]" aria-hidden="true" />
+                          <span>
+                            Upcoming: {relatedEvent.event_title} ({relatedEvent.event_date})
+                          </span>
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DFE7E0]/70 pt-2.5">
+                      <TagChip tag={target.category} size="xs" variant="subtle" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTargetOrgId(target.id);
+                          setTargetMemberId('');
+                          if (relatedEvent && !proposalTitle) {
+                            setProposalTitle(`Promote ${relatedEvent.event_title}`.slice(0, 140));
+                          }
+                          window.document.getElementById('collab-title')?.focus();
+                        }}
+                        className="btn-tactile inline-flex min-h-10 cursor-pointer items-center rounded-lg bg-[#064E3B] px-3.5 text-xs font-semibold text-white hover:bg-[#043927]"
+                      >
+                        Request Collaboration
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="rounded-2xl border border-[#DFE7E0] bg-white p-4 text-sm text-[#475B50]">
+              No public collaboration targets available yet.
+            </p>
+          )}
+        </section>
+      )}
+
+      {isPromoter && (
         <div className="grid gap-6 lg:grid-cols-2">
           <form
             onSubmit={sendCollaboration}
@@ -668,6 +774,61 @@ export function PromoterWorkspace({
             )}
           </div>
         </div>
+      )}
+
+      {isPromoter && (
+        <section aria-labelledby="promoter-my-campaigns-heading" className="rounded-2xl border border-[#DFE7E0] bg-white p-5 sm:p-6 shadow-[var(--shadow-card)] space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 id="promoter-my-campaigns-heading" className="inline-flex items-center gap-2 text-base font-bold text-[#0F1F18]">
+                <Briefcase className="size-4 text-[#047857]" aria-hidden="true" />
+                <span>My Campaigns</span>
+              </h3>
+              <p className="text-xs text-[#475B50]">
+                Active accepted promotional collaborations between your account and host organizations.
+              </p>
+            </div>
+          </div>
+
+          {outgoingRequests.filter((r) => r.status === 'ACCEPTED').length === 0 ? (
+            <p className="rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] p-4 text-sm text-[#475B50]">
+              No accepted collaborations yet. Once an organization accepts your collaboration request, the active campaign appears here.
+            </p>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2">
+              {outgoingRequests
+                .filter((req) => req.status === 'ACCEPTED')
+                .map((campaign) => (
+                  <article
+                    key={campaign.id}
+                    className="rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] p-4 space-y-2"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h4 className="font-bold text-[#0F1F18] break-words">{campaign.title}</h4>
+                        <Link
+                          href={`/org/${campaign.targetOrganizationSlug}`}
+                          className="text-xs font-semibold text-[#064E3B] hover:underline"
+                        >
+                          Partner: {campaign.targetOrganizationName}
+                        </Link>
+                      </div>
+                      <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-900">
+                        Active collaboration
+                      </span>
+                    </div>
+                    <p className="line-clamp-2 text-xs leading-relaxed text-[#475B50]">{campaign.message}</p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DFE7E0]/70 pt-2 text-[11px] text-[#475B50]">
+                      <span>{collaborationProposalTypeLabels[campaign.proposalType]}</span>
+                      <span>
+                        Started {(campaign.respondedAt || campaign.createdAt).slice(0, 10)}
+                      </span>
+                    </div>
+                  </article>
+                ))}
+            </div>
+          )}
+        </section>
       )}
 
       {selectedTarget && selectedTarget.leaders.some((l) => l.isPersonalVerified) && (

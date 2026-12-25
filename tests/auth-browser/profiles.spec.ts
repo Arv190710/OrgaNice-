@@ -24,15 +24,20 @@ async function signIn(page: Page, email = 'account@example.test', next = '/setti
 const profileDocument = () => ({ fullName: 'Campus Profile Builder', handle: 'campus_builder', headline: 'Robotics coordinator', bio: 'A campus profile biography.', institutionAffiliation: 'Private Institute Marker', academicYear: 'Private Year Marker', avatarUrl: `${origin}/images/event-unavailable.svg`, coverPhotoUrl: `${origin}/images/event-unavailable.svg`, skills: ['Private Skill Marker'], eventPreferences: ['Robotics'], socialLinks: { github: 'https://github.com/private-profile-marker', linkedin: '', instagram: '', x: '', website: '' }, emailNotifications: false, isDiscoverable: true, fieldVisibility: { email: 'PRIVATE', institutionAffiliation: 'CONNECTIONS_ONLY', academicYear: 'PRIVATE', skills: 'PRIVATE', socialLinks: 'PRIVATE', eventPreferences: 'PUBLIC', registeredEvents: 'PRIVATE' } });
 
 test('live customization persists, refreshes identity and keeps private fields out of anonymous HTML', async ({ page, browser }) => {
-  await signIn(page);
-  await page.getByRole('textbox', { name: 'Full name', exact: true }).fill('Campus Profile Builder');
-  await page.getByRole('textbox', { name: 'Profile handle', exact: true }).fill('@Campus_Builder');
-  await page.getByRole('textbox', { name: 'Headline', exact: true }).fill('Robotics coordinator');
-  await page.getByRole('textbox', { name: 'Bio', exact: true }).fill('A campus profile biography.');
-  await page.getByRole('textbox', { name: 'Affiliation or institution (optional)', exact: true }).fill('Private Institute Marker');
-  await page.getByRole('textbox', { name: 'Cohort or academic year (optional)', exact: true }).fill('Private Year Marker');
-  await page.getByRole('textbox', { name: 'Avatar URL', exact: true }).fill(`${origin}/images/event-unavailable.svg`);
-  await page.getByRole('textbox', { name: 'Cover image URL', exact: true }).fill(`${origin}/images/event-unavailable.svg`);
+  await signIn(page, 'account@example.test', '/account');
+  await page.getByRole('textbox', { name: 'Display name', exact: true }).fill('Campus Profile Builder');
+  await page.getByRole('textbox', { name: 'Username handle', exact: true }).fill('@Campus_Builder');
+  await page.getByRole('textbox', { name: 'Public role or headline', exact: true }).fill('Robotics coordinator');
+  await page.getByRole('textbox', { name: 'Short bio', exact: true }).fill('A campus profile biography.');
+  await page.getByRole('textbox', { name: 'School, university, or institution', exact: true }).fill('Private Institute Marker');
+  await page.getByRole('textbox', { name: 'Grade, cohort, or class (optional)', exact: true }).fill('Private Year Marker');
+  await page.getByRole('textbox', { name: 'Custom image URL', exact: true }).fill(`${origin}/images/event-unavailable.svg`);
+  await page.getByRole('textbox', { name: 'Custom cover image URL (optional)', exact: true }).fill(`${origin}/images/event-unavailable.svg`);
+  await page.getByRole('textbox', { name: 'GitHub URL', exact: true }).fill('https://github.com/private-profile-marker');
+  await page.getByRole('button', { name: 'Save profile', exact: true }).click();
+  await expect(page.getByText('Profile photo, identity, and affiliation changes saved.')).toBeVisible();
+
+  await page.goto('/settings');
   await page.getByRole('textbox', { name: 'Add skills', exact: true }).fill('Private Skill Marker');
   await page.getByRole('button', { name: 'Add skills', exact: true }).click();
   await page.getByRole('textbox', { name: 'Add skills', exact: true }).fill('Temporary skill');
@@ -43,23 +48,26 @@ test('live customization persists, refreshes identity and keeps private fields o
   await page.getByRole('textbox', { name: 'Add topics', exact: true }).fill('Temporary topic');
   await page.getByRole('button', { name: 'Add topics', exact: true }).click();
   await page.getByRole('button', { name: 'Remove Temporary topic from topics', exact: true }).click();
-  await page.getByRole('textbox', { name: 'GitHub URL', exact: true }).fill('https://github.com/private-profile-marker');
+
+  await page.getByRole('tab', { name: 'Privacy & Discovery' }).click();
   await page.getByRole('combobox', { name: 'Affiliation or institution visibility', exact: true }).selectOption('CONNECTIONS_ONLY');
   for (const name of ['Cohort or academic year', 'Skills', 'Social links', 'Event history']) await page.getByRole('combobox', { name: `${name} visibility`, exact: true }).selectOption('PRIVATE');
+
+  await page.getByRole('tab', { name: 'Account Preferences' }).click();
   await page.getByRole('checkbox', { name: /^Email notification preference/ }).uncheck();
   await page.getByRole('button', { name: 'Save profile settings', exact: true }).click();
   await expect(page.getByRole('main').getByRole('status')).toContainText('settings are saved');
-  await expect(page.getByRole('link', { name: 'Your account, Campus Profile Builder', exact: true })).toBeVisible();
+
   await page.reload();
-  await expect(page.getByRole('textbox', { name: 'Profile handle', exact: true })).toHaveValue('campus_builder');
+  await expect(page.getByRole('main')).toContainText('@campus_builder');
+  await page.getByRole('tab', { name: 'Account Preferences' }).click();
   await expect(page.getByRole('checkbox', { name: /^Email notification preference/ })).not.toBeChecked();
+  await page.getByRole('tab', { name: 'Privacy & Discovery' }).click();
   await expect(page.getByRole('combobox', { name: 'Skills visibility', exact: true })).toHaveValue('PRIVATE');
-  await page.getByRole('textbox', { name: 'Full name', exact: true }).fill('Temporary unsaved name');
-  await page.getByRole('button', { name: 'Reset unsaved changes', exact: true }).click();
-  await expect(page.getByRole('textbox', { name: 'Full name', exact: true })).toHaveValue('Campus Profile Builder');
-  await page.getByRole('textbox', { name: 'Full name', exact: true }).press('Enter');
+  await page.getByRole('button', { name: 'Save profile settings', exact: true }).click();
   await expect(page.getByRole('main').getByRole('status')).toContainText('settings are saved');
   await page.getByRole('link', { name: 'View your profile', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Your account, Campus Profile Builder', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Campus Profile Builder', exact: true })).toBeVisible();
   await expect(page.getByText('Private Institute Marker', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'GitHub', exact: true })).toHaveAttribute('href', 'https://github.com/private-profile-marker');
@@ -81,21 +89,23 @@ test('live customization persists, refreshes identity and keeps private fields o
 test('stale profile forms preserve unsaved input and download it before reloading the latest save', async ({ page, context }) => {
   await signIn(page);
   const stale = await context.newPage(); await stale.goto(`${origin}/settings`);
-  await page.getByRole('textbox', { name: 'Full name', exact: true }).fill('First saved profile');
+  await page.getByRole('textbox', { name: 'Add topics', exact: true }).fill('First saved topic');
+  await page.getByRole('button', { name: 'Add topics', exact: true }).click();
   await page.getByRole('button', { name: 'Save profile settings', exact: true }).click();
   await expect(page.getByRole('main').getByRole('status')).toContainText('settings are saved');
-  await stale.getByRole('textbox', { name: 'Bio', exact: true }).fill('My preserved unsaved draft');
+  await stale.getByRole('textbox', { name: 'Add skills', exact: true }).fill('My preserved unsaved skill');
+  await stale.getByRole('button', { name: 'Add skills', exact: true }).click();
   await stale.getByRole('button', { name: 'Save profile settings', exact: true }).click();
   await expect(stale.getByRole('main').getByRole('alert')).toContainText('another tab');
-  await expect(stale.getByRole('textbox', { name: 'Bio', exact: true })).toHaveValue('My preserved unsaved draft');
+  await expect(stale.getByText('My preserved unsaved skill', { exact: true })).toBeVisible();
   const downloaded = stale.waitForEvent('download');
   await stale.getByRole('button', { name: 'Download unsaved settings', exact: true }).click();
   const download = await downloaded;
   expect(download.suggestedFilename()).toBe('organice-profile-draft.json');
-  expect(JSON.parse(await readFile((await download.path())!, 'utf8')).bio).toBe('My preserved unsaved draft');
+  expect(JSON.parse(await readFile((await download.path())!, 'utf8')).skills).toContain('My preserved unsaved skill');
   stale.once('dialog', dialog => dialog.accept());
   await stale.getByRole('button', { name: 'Reload latest profile', exact: true }).click();
-  await expect(stale.getByRole('textbox', { name: 'Full name', exact: true })).toHaveValue('First saved profile');
+  await expect(stale.getByText('First saved topic', { exact: true })).toBeVisible();
   await stale.close();
 });
 
@@ -116,7 +126,7 @@ test('live profile API rejects spoofed fields, unsafe URLs, invalid privacy and 
     const peer = await other.newPage(); await signIn(peer, 'other@example.test');
     const duplicate = await peer.request.post('/api/profile', { headers, data: { expectedRevision: 1, document } });
     expect(duplicate.status()).toBe(409); expect((await duplicate.json()).error.code).toBe('HANDLE_TAKEN');
-    await peer.reload(); await expect(peer.getByRole('textbox', { name: 'Full name', exact: true })).toHaveValue('Other Account Fixture');
+    await peer.reload(); await expect(peer.getByRole('main')).toContainText('Other Account Fixture');
     await peer.goto('/account'); await expect(peer.getByRole('main')).toContainText('GENERAL USER');
   } finally { await other.close(); }
 });
@@ -125,6 +135,7 @@ test('unlisted and unknown profiles return real 404s and Auth-revoked settings c
   await signIn(page);
   const saved = await page.request.post('/api/profile', { headers: { origin }, data: { expectedRevision: 1, document: profileDocument() } }); expect(saved.status()).toBe(200);
   await page.reload();
+  await page.getByRole('tab', { name: 'Privacy & Discovery' }).click();
   await page.getByRole('checkbox', { name: /^Make my profile discoverable/ }).uncheck();
   await page.getByRole('button', { name: 'Save profile settings', exact: true }).click();
   await expect(page.getByRole('main').getByRole('status')).toContainText('settings are saved');

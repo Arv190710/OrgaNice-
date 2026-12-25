@@ -133,6 +133,19 @@ export function LiveEventCard({ event }: { event: VisibleEvent }) {
           )}
         </p>
         <p className="line-clamp-2 text-sm leading-relaxed text-[#475B50]">{event.description}</p>
+        {event.tags && event.tags.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {event.tags.slice(0, 3).map((tag) => (
+              <Link
+                key={tag}
+                href={`/topics/${tag}`}
+                className="inline-flex items-center rounded-md border border-[#DFE7E0] bg-[#F9FAF8] px-2 py-0.5 text-xs font-medium text-[#475B50] hover:border-[#047857]/40 hover:bg-[#EEF5F0] hover:text-[#064E3B]"
+              >
+                #{tag}
+              </Link>
+            ))}
+          </div>
+        )}
         <div className="mt-auto flex flex-wrap justify-between gap-2 border-t border-[#EDF2EE] pt-3 text-sm">
           <span className="font-bold text-[#0F1F18]">
             {event.fee === 0 ? 'Free' : `Rp ${event.fee.toLocaleString('id-ID')}`}

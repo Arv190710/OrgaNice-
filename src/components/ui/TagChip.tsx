@@ -12,7 +12,7 @@ export interface TagChipProps {
   tag: string;
   /** Explicit slug override. If omitted, generated via normalizeTag(tag) */
   slug?: string;
-  /** Explicit href override. Default: `/tags/${normalizeTag(tag)}` */
+  /** Explicit href override. Default: `/topics/${normalizeTag(tag)}` */
   href?: string;
   /** Active / selected state (inverts colors to high-contrast charcoal) */
   active?: boolean;
@@ -53,25 +53,25 @@ export const TagChip: React.FC<TagChipProps> = ({
   const displayText = children || formatTagDisplay(cleanTag, showHash);
 
   const baseStyles =
-    'inline-flex items-center font-medium rounded-full transition-all duration-150 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-1';
+    'inline-flex max-w-full items-center font-medium rounded-md transition-colors duration-150 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#064E3B]';
 
   const sizeStyles = {
-    xs: 'text-[10px] px-2 py-0.5 gap-1',
-    sm: 'text-[11px] px-2.5 py-0.5 gap-1.5',
-    md: 'text-xs px-3 py-1 gap-1.5',
+    xs: 'text-xs px-2 py-0.5 gap-1 leading-5',
+    sm: 'text-xs px-2.5 py-1 gap-1.5 leading-5',
+    md: 'text-sm px-3 py-1 gap-1.5 leading-5',
   };
 
   const variantStyles = {
     default:
-      'bg-slate-100 text-slate-700 border border-slate-200/80 hover:bg-slate-200/80 hover:text-slate-900 hover:border-slate-300',
+      'bg-[#EEF5F0] text-[#064E3B] border border-[#DFE7E0] hover:bg-[#E1EDE4] hover:border-[#047857]/40',
     active:
-      'bg-slate-900 text-white border border-slate-900 shadow-sm hover:bg-slate-800',
+      'bg-[#064E3B] text-white border border-[#064E3B] shadow-xs hover:bg-[#043927]',
     subtle:
-      'bg-slate-50 text-slate-600 border border-slate-200/60 hover:bg-slate-100 hover:text-slate-800',
+      'bg-[#F9FAF8] text-[#475B50] border border-[#DFE7E0] hover:bg-[#EEF5F0] hover:text-[#064E3B] hover:border-[#047857]/40',
     outline:
-      'bg-transparent text-slate-600 border border-slate-300 hover:bg-slate-50 hover:text-slate-900',
+      'bg-white text-[#0F1F18] border border-[#DFE7E0] hover:bg-[#F9FAF8] hover:border-[#047857]',
     emerald:
-      'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 hover:border-emerald-300',
+      'bg-[#EEF5F0] text-[#064E3B] border border-[#047857]/30 hover:bg-[#E1EDE4] hover:border-[#047857]',
   };
 
   // Determine active styling
@@ -135,12 +135,12 @@ export const TagChip: React.FC<TagChipProps> = ({
     );
   }
 
-  // 3. Navigation Link Mode (Live feed tag filtering)
-  const targetHref = href || `/feed?tag=${encodeURIComponent(targetSlug)}`;
+  // 3. Navigation Link Mode (Unified Topic & Tag Discovery Hub)
+  const targetHref = href || `/topics/${encodeURIComponent(targetSlug)}`;
 
   return (
     <Link href={targetHref} className={combinedClasses}>
-      <span>{displayText}</span>
+      <span className="min-w-0 truncate whitespace-nowrap">{displayText}</span>
       {renderRemoveButton()}
     </Link>
   );

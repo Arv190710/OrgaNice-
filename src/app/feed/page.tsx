@@ -1,20 +1,23 @@
 import Link from 'next/link';
-import { Lock } from 'lucide-react';
+import { Compass, MapPin, Tag } from 'lucide-react';
 import { getPublicSupabaseConfig } from '@/lib/auth/config';
 import { getVerifiedIdentity } from '@/lib/auth/identity';
 import { communityFiltersSchema } from '@/lib/community';
-import { decodeCommunityCursor, listCommunityPosts, getCommunityHype } from '@/lib/server/community';
-import { listVisibleEvents } from '@/lib/server/events';
-import { eventFiltersSchema } from '@/lib/events';
-import { listAccountOrganizations, listVisibleOrganizations } from '@/lib/server/organizations';
-import { organizationFiltersSchema } from '@/lib/organizations';
-import { HypePreview } from '@/components/feed/HypePreview';
-import { FeedComposerToggle } from '@/components/feed/FeedComposerToggle';
-import { CommunityPostCard } from '@/components/feed/CommunityPostCard';
-import { ContextInspector } from '@/components/layout/ContextInspector';
-import { MediaImage } from '@/components/ui/MediaImage';
-import { PersonalVerifiedBadge, PromoterOrgTag } from '@/components/ui/IdentityBadges';
+import { eventTagSlugs, scoreEventForViewer, type DiscoverySort, type DiscoveryTab } from '@/lib/discovery';
+import type { VisibleEvent } from '@/lib/events';
+import { decodeCommunityCursor, getCommunityHype, listCommunityPosts } from '@/lib/server/community';
+import { getGeneralUserDiscovery } from '@/lib/server/discovery';
 import type { HypeSlideItem } from '@/lib/ranking/hype';
+import { normalizeTag } from '@/lib/tags';
+import { CommunityPostCard } from '@/components/feed/CommunityPostCard';
+import { FeedComposerToggle } from '@/components/feed/FeedComposerToggle';
+import { FeedDiscoveryControls } from '@/components/feed/FeedDiscoveryControls';
+import { FeedSplitLayout } from '@/components/feed/FeedSplitLayout';
+import { HypePreview } from '@/components/feed/HypePreview';
+import { InformationFirstEventCard } from '@/components/events/InformationFirstEventCard';
+import { AvatarBadge } from '@/components/ui/AvatarBadge';
+import { OrganizationVerifiedBadge, PersonalVerifiedBadge, PromoterOrgTag } from '@/components/ui/IdentityBadges';
+import { MediaImage } from '@/components/ui/MediaImage';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,6 +28,101 @@ function formatDateTile(dateString: string) {
     month: parsed.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }).toUpperCase(),
     day: String(parsed.getUTCDate()).padStart(2, '0'),
   };
+}
+
+function getJakartaGreeting(): string {
+  const hourStr = new Intl.DateTimeFormat('en-US', {
+    hour: 'numeric',
+    hour12: false,
+    timeZone: 'Asia/Jakarta',
+  }).format(new Date());
+  const hour = Number(hourStr);
+  if (!Number.isNaN(hour) && hour < 12) return 'Good morning';
+  if (!Number.isNaN(hour) && hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+function parseTab(raw: unknown, view: string): DiscoveryTab {
+  if (view === 'FOLLOWING') return 'FOLLOWING';
+  if (view === 'SAVED') return 'SAVED';
+  const val = typeof raw === 'string' ? raw.toUpperCase() : '';
+  if (val === 'TRENDING' || val === 'FOLLOWING' || val === 'LATEST' || val === 'FOR_YOU') {
+    return val;
+  }
+  return 'FOR_YOU';
+}
+
+function parseSort(raw: unknown): DiscoverySort {
+  const val = typeof raw === 'string' ? raw.toUpperCase() : '';
+  if (val === 'TRENDING' || val === 'NEWEST' || val === 'UPCOMING') return val;
+  return 'RELEVANCE';
+}
+
+function filterAndSortEvents(
+  events: VisibleEvent[],
+  options: {
+    eq: string;
+    selectedTags: string[];
+    location: string;
+    tab: DiscoveryTab;
+    sort: DiscoverySort;
+    followedOrgIds: Set<string>;
+    interests: string[];
+    interestPriorities: Record<string, 'PRIMARY' | 'SECONDARY'>;
+  }
+) {
+  const q = options.eq.trim().toLowerCase();
+  const loc = options.location.trim().toLowerCase();
+
+  let filtered = events.filter((event) => !event.cancelled_at);
+
+  if (options.tab === 'FOLLOWING') {
+    filtered = filtered.filter((event) => options.followedOrgIds.has(event.organization_id));
+  }
+  if (q) {
+    filtered = filtered.filter((event) => {
+      const tagSlugs = eventTagSlugs(event);
+      const haystack = `${event.title} ${event.description} ${event.organization_name} ${event.location} ${event.category} ${tagSlugs.join(' ')}`.toLowerCase();
+      return haystack.includes(q);
+    });
+  }
+  if (options.selectedTags.length > 0) {
+    filtered = filtered.filter((event) => {
+      const slugs = eventTagSlugs(event);
+      return options.selectedTags.some((tag) => slugs.includes(tag));
+    });
+  }
+  if (loc) {
+    filtered = filtered.filter((event) =>
+      loc === 'online'
+        ? Boolean(event.is_online)
+        : event.location.toLowerCase().includes(loc) || event.organization_name.toLowerCase().includes(loc)
+    );
+  }
+
+  const scored = filtered.map((event) =>
+    scoreEventForViewer(event, {
+      interests: options.interests,
+      interestPriorities: options.interestPriorities,
+      preferredLocation: options.location,
+      followedOrgIds: options.followedOrgIds,
+    })
+  );
+
+  scored.sort((a, b) => {
+    if (options.sort === 'TRENDING' || options.tab === 'TRENDING') {
+      return b.popularitySignal - a.popularitySignal || a.event.event_date.localeCompare(b.event.event_date);
+    }
+    if (options.sort === 'NEWEST' || options.tab === 'LATEST') {
+      return b.event.revision - a.event.revision || b.event.event_date.localeCompare(a.event.event_date);
+    }
+    if (options.sort === 'UPCOMING') {
+      return a.event.event_date.localeCompare(b.event.event_date) || a.event.event_time.localeCompare(b.event.event_time);
+    }
+    return b.score - a.score || a.event.event_date.localeCompare(b.event.event_date);
+  });
+
+  return scored;
 }
 
 export default async function FeedPage({
@@ -42,7 +140,14 @@ export default async function FeedPage({
       </p>
     );
   }
-  const parsed = communityFiltersSchema.safeParse(await searchParams);
+
+  const rawParams = await searchParams;
+  const parsed = communityFiltersSchema.safeParse({
+    view: rawParams.view,
+    tag: rawParams.tag,
+    cursor: rawParams.cursor,
+  });
+
   try {
     if (!parsed.success) throw new Error('Invalid');
     decodeCommunityCursor(parsed.data.cursor);
@@ -56,15 +161,21 @@ export default async function FeedPage({
       </div>
     );
   }
-  if (!parsed.success) return null;
+
   const filters = parsed.data;
+  const eqParam = typeof rawParams.eq === 'string' ? rawParams.eq.slice(0, 80) : '';
+  const locParam = typeof rawParams.loc === 'string' ? rawParams.loc.slice(0, 80) : '';
+  const rawTagsList = typeof rawParams.tags === 'string'
+    ? rawParams.tags.split(',').map((item) => normalizeTag(item)).filter(Boolean).slice(0, 6)
+    : [];
+  const discoveryTab = parseTab(rawParams.tab, filters.view);
+  const discoverySort = parseSort(rawParams.sort);
+
   const identity = await getVerifiedIdentity();
-  const [page, hype, eventPage, organizationPage, accountOrganizations] = await Promise.all([
+  const [page, hype, discovery] = await Promise.all([
     listCommunityPosts(filters),
     getCommunityHype(),
-    listVisibleEvents(eventFiltersSchema.parse({ period: 'UPCOMING' })),
-    listVisibleOrganizations(organizationFiltersSchema.parse({})),
-    identity ? listAccountOrganizations(identity.client, identity.userId) : Promise.resolve([]),
+    getGeneralUserDiscovery(identity?.client || null, identity?.userId || null, locParam),
   ]);
 
   const slides: HypeSlideItem[] = hype.map((item, index) => ({
@@ -88,31 +199,47 @@ export default async function FeedPage({
     badgeLabel: item.kind === 'EVENT' ? 'Event' : 'Community post',
   }));
 
-  const allowedPublishOrgs = accountOrganizations.filter(
+  const allowedPublishOrgs = discovery.accountOrganizations.filter(
     (org) =>
       org.membershipStatus === 'ACTIVE' &&
       (org.permissions?.publishEventsAndPosts ??
         ['ORG_OWNER', 'ORG_ADMIN', 'EVENT_MANAGER'].includes(org.membershipRole))
   );
 
-  const hasElevatedOrgRole = accountOrganizations.some(
-    (org) =>
-      org.membershipStatus === 'ACTIVE' &&
-      (org.membershipRole !== 'ORG_MEMBER' ||
-        Boolean(
-          org.permissions?.manageMembersAndRoles ||
-            org.permissions?.editOrganization ||
-            org.permissions?.publishEventsAndPosts ||
-            org.permissions?.viewFinance
-        ))
-  );
-
   const activePromotionOrg = identity?.profile.promotion_org_id
-    ? accountOrganizations.find(
+    ? discovery.accountOrganizations.find(
         (org) =>
           org.id === identity.profile.promotion_org_id && org.membershipStatus === 'ACTIVE'
       ) || null
     : null;
+
+  const followedOrgIds = new Set(discovery.followedOrganizations.map((org) => org.id));
+  const interests = discovery.profile?.eventPreferences || [];
+  const activeLocation = locParam || discovery.profile?.preferredLocation || '';
+
+  const hasExplicitEventFilter = Boolean(
+    eqParam.trim() ||
+      rawTagsList.length > 0 ||
+      locParam.trim() ||
+      discoveryTab !== 'FOR_YOU' ||
+      discoverySort !== 'RELEVANCE'
+  );
+
+  const filteredEvents = hasExplicitEventFilter
+    ? filterAndSortEvents(discovery.events, {
+        eq: eqParam,
+        selectedTags: rawTagsList,
+        location: activeLocation,
+        tab: discoveryTab,
+        sort: discoverySort,
+        followedOrgIds,
+        interests,
+        interestPriorities: discovery.profile?.interestPriorities || {},
+      })
+    : [];
+
+  const greeting = getJakartaGreeting();
+  const displayName = identity?.profile.full_name || 'Explorer';
 
   const href = (view: string, cursor?: string) =>
     `/feed?${new URLSearchParams({
@@ -121,27 +248,24 @@ export default async function FeedPage({
       ...(cursor ? { cursor } : {}),
     })}`;
 
-  return (
-    <div className="mx-auto grid w-full max-w-7xl gap-5 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-0">
-      <section
-        aria-label="Community feed"
-        tabIndex={0}
-        className="min-w-0 space-y-5 p-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#064E3B] sm:p-6 lg:min-h-0 lg:overflow-y-auto"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
+  const greetingBanner = (
+    <div className="space-y-4">
+      {/* Personalized Greeting & Contextual Multi-Role Identity */}
+      <header className="space-y-3 rounded-2xl border border-[#DFE7E0] bg-white p-4 shadow-[var(--shadow-card)] sm:p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-[#0F1F18]">Community feed</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-[#0F1F18] sm:text-[26px]">
+              {greeting}, {displayName}
+            </h1>
             <p className="mt-1 text-sm text-[#475B50]">
-              Shared General User updates, event calls, and organization recaps.
+              Here are events worth exploring based on your interests.
             </p>
           </div>
           {identity && (
-            <div className="flex flex-wrap items-center gap-2">
-              {!hasElevatedOrgRole && (
-                <span className="inline-flex items-center rounded-full border border-[#CFE0D4] bg-[#EEF5F0] px-2.5 py-0.5 text-xs font-semibold text-[#064E3B]">
-                  General User
-                </span>
-              )}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center rounded-full border border-[#DFE7E0] bg-[#F9FAF8] px-2.5 py-1 text-xs font-semibold text-[#0F1F18]">
+                General User
+              </span>
               <PersonalVerifiedBadge verified={identity.profile.is_personal_verified} />
               <PromoterOrgTag
                 isPromoter={identity.profile.is_promoter}
@@ -152,284 +276,610 @@ export default async function FeedPage({
           )}
         </div>
 
-        {identity ? (
-          <FeedComposerToggle
-            key={identity.userId}
-            viewerId={identity.userId}
-            viewerName={identity.profile.full_name}
-            viewerAvatar={identity.profile.avatar_url}
-            organizations={allowedPublishOrgs}
-            events={eventPage.events}
-          />
+        {identity && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DFE7E0]/70 pt-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#475B50]">
+                <Tag className="size-3.5 text-[#047857]" aria-hidden="true" />
+                <span>Interests:</span>
+              </span>
+              {interests.length > 0 ? (
+                interests.slice(0, 6).map((item) => {
+                  const slug = normalizeTag(item);
+                  return (
+                    <Link
+                      key={item}
+                      href={slug ? `/topics/${slug}` : '/topics'}
+                      className="inline-flex items-center rounded-md border border-[#DFE7E0] bg-[#EEF5F0] px-2 py-0.5 text-xs font-medium text-[#064E3B] hover:border-[#047857]"
+                    >
+                      #{item.replace(/^#+/, '')}
+                    </Link>
+                  );
+                })
+              ) : (
+                <span className="text-xs text-[#475B50]">None selected yet</span>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
+              {activeLocation && (
+                <span className="inline-flex items-center gap-1 text-[#475B50]">
+                  <MapPin className="size-3.5 text-[#047857]" aria-hidden="true" />
+                  <span>{activeLocation}</span>
+                </span>
+              )}
+              <Link href="/settings?section=interests#profile-topics-heading" className="text-[#064E3B] hover:underline">
+                Customize interests
+              </Link>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* Community Hype Dashboard directly below greeting */}
+      <HypePreview slides={slides} live />
+
+      {/* Compact Event Discovery Tabs & Filter Drawer (without duplicate search box) */}
+      <FeedDiscoveryControls
+        initialTab={discoveryTab}
+        initialSort={discoverySort}
+        initialQuery={eqParam}
+        initialLocation={activeLocation}
+        initialTags={rawTagsList}
+        savedView={filters.view}
+        topicTag={filters.tag}
+        availableTags={discovery.availableTags}
+      />
+    </div>
+  );
+
+  const centerDiscoveryAndPosts = (
+    <div className="space-y-6">
+        {filters.view === 'SAVED' ? (
+          <section aria-labelledby="saved-events-heading" className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 id="saved-events-heading" className="text-lg font-bold text-[#0F1F18]">
+                Saved Events
+              </h2>
+              <Link href="/events" className="text-xs font-semibold text-[#064E3B] hover:underline">
+                Browse all events
+              </Link>
+            </div>
+            {discovery.savedEvents.length > 0 ? (
+              <div className="space-y-3">
+                {discovery.savedEvents.map((event) => (
+                  <InformationFirstEventCard
+                    key={event.id}
+                    event={event}
+                    isAuthenticated={Boolean(identity)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-[#DFE7E0] bg-white p-5">
+                <p className="text-sm font-semibold text-[#0F1F18]">No saved events yet</p>
+                <p className="mt-1 text-xs text-[#475B50]">
+                  Save upcoming events from your discovery feed to keep quick access here.
+                </p>
+              </div>
+            )}
+          </section>
+        ) : hasExplicitEventFilter ? (
+          <section aria-labelledby="filtered-events-heading" className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="filtered-events-heading" className="text-lg font-bold text-[#0F1F18]">
+                {discoveryTab === 'FOLLOWING'
+                  ? 'Events from Organizations You Follow'
+                  : discoveryTab === 'TRENDING'
+                    ? 'Trending Events'
+                    : discoveryTab === 'LATEST'
+                      ? 'Latest Events'
+                      : 'Filtered Events'}
+              </h2>
+              <span className="text-xs font-medium text-[#475B50]">
+                {filteredEvents.length} {filteredEvents.length === 1 ? 'event' : 'events'}
+              </span>
+            </div>
+
+            {filteredEvents.length > 0 ? (
+              <div className="space-y-3">
+                {filteredEvents.slice(0, 10).map((item) => (
+                  <InformationFirstEventCard
+                    key={item.event.id}
+                    event={item.event}
+                    isAuthenticated={Boolean(identity)}
+                    reason={item.reason}
+                    isOutsideInterests={item.isOutsideInterests}
+                    isTrending={discoveryTab === 'TRENDING'}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-[#DFE7E0] bg-white p-5 space-y-2">
+                <p className="text-sm font-semibold text-[#0F1F18]">No events match those filters</p>
+                <p className="text-xs text-[#475B50]">
+                  Try clearing one or more tags, broadening your area, or browsing all public events.
+                </p>
+                <Link href="/feed" className="inline-flex min-h-9 items-center text-xs font-semibold text-[#064E3B] underline">
+                  Reset discovery filters
+                </Link>
+              </div>
+            )}
+          </section>
+        ) : discovery.events.length > 0 ? (
+          <div className="space-y-7">
+            {/* A. Trending for You */}
+            <section aria-labelledby="trending-for-you-heading" className="space-y-3">
+              <div className="flex items-end justify-between gap-2">
+                <div>
+                  <h2 id="trending-for-you-heading" className="text-lg font-bold tracking-tight text-[#0F1F18]">
+                    Trending for You
+                  </h2>
+                  <p className="text-xs text-[#475B50]">
+                    Active upcoming events ranked from registrations, saves, and your interest tags.
+                  </p>
+                </div>
+                <Link href="/feed?tab=TRENDING" className="text-xs font-semibold text-[#064E3B] hover:underline">
+                  See trending
+                </Link>
+              </div>
+              <div className="space-y-3">
+                {discovery.recommendations.trendingForYou.slice(0, 3).map((item) => (
+                  <InformationFirstEventCard
+                    key={item.event.id}
+                    event={item.event}
+                    isAuthenticated={Boolean(identity)}
+                    reason={item.reason}
+                    isTrending
+                    isOutsideInterests={item.isOutsideInterests}
+                  />
+                ))}
+              </div>
+            </section>
+
+            {/* B. Popular in Your Interests */}
+            <section aria-labelledby="popular-interests-heading" className="space-y-3">
+              <div className="flex items-end justify-between gap-2">
+                <div>
+                  <h2 id="popular-interests-heading" className="text-lg font-bold tracking-tight text-[#0F1F18]">
+                    Popular in Your Interests
+                  </h2>
+                  <p className="text-xs text-[#475B50]">
+                    Events matching your primary and secondary topics, regardless of crowd size.
+                  </p>
+                </div>
+                <Link href="/settings#profile-topics-heading" className="text-xs font-semibold text-[#064E3B] hover:underline">
+                  Edit interests
+                </Link>
+              </div>
+
+              {discovery.recommendations.popularInInterests.length > 0 ? (
+                <div className="space-y-3">
+                  {discovery.recommendations.popularInInterests.slice(0, 3).map((item) => (
+                    <InformationFirstEventCard
+                      key={`int-${item.event.id}`}
+                      event={item.event}
+                      isAuthenticated={Boolean(identity)}
+                      reason={item.reason}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DFE7E0] bg-white p-4">
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-semibold text-[#0F1F18]">
+                      {interests.length > 0
+                        ? 'No upcoming events directly match those tags yet'
+                        : 'Select interests to unlock tailored event picks'}
+                    </p>
+                    <p className="text-xs text-[#475B50]">
+                      Choose primary and secondary interests in your profile preferences.
+                    </p>
+                  </div>
+                  <Link
+                    href="/settings#profile-topics-heading"
+                    className="inline-flex min-h-10 items-center rounded-lg border border-[#047857] bg-[#EEF5F0] px-3.5 text-xs font-semibold text-[#064E3B] hover:bg-[#E1EDE4]"
+                  >
+                    Customize interests
+                  </Link>
+                </div>
+              )}
+            </section>
+
+            {/* C. Upcoming in Your Area */}
+            {(activeLocation || discovery.recommendations.upcomingNearYou.length > 0) && (
+              <section aria-labelledby="upcoming-area-heading" className="space-y-3">
+                <div className="flex items-end justify-between gap-2">
+                  <div>
+                    <h2 id="upcoming-area-heading" className="text-lg font-bold tracking-tight text-[#0F1F18]">
+                      Upcoming in Your Area{activeLocation ? ` · ${activeLocation}` : ''}
+                    </h2>
+                    <p className="text-xs text-[#475B50]">
+                      Local and accessible sessions matched to your preferred location.
+                    </p>
+                  </div>
+                  <Link href="/settings#profile-basics-heading" className="text-xs font-semibold text-[#064E3B] hover:underline">
+                    Change location
+                  </Link>
+                </div>
+                {discovery.recommendations.upcomingNearYou.length > 0 ? (
+                  <div className="space-y-3">
+                    {discovery.recommendations.upcomingNearYou.slice(0, 2).map((item) => (
+                      <InformationFirstEventCard
+                        key={`loc-${item.event.id}`}
+                        event={item.event}
+                        isAuthenticated={Boolean(identity)}
+                        reason={item.reason}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <p className="rounded-xl border border-[#DFE7E0] bg-white px-4 py-3 text-xs text-[#475B50]">
+                    No upcoming events listed for &ldquo;{activeLocation}&rdquo; yet.
+                  </p>
+                )}
+              </section>
+            )}
+
+            {/* D. Recently Added & E. Discover Something New */}
+            {discovery.recommendations.recentlyAdded.length > 0 && (
+              <section aria-labelledby="recently-added-heading" className="space-y-3">
+                <div className="flex items-end justify-between gap-2">
+                  <div>
+                    <h2 id="recently-added-heading" className="text-lg font-bold tracking-tight text-[#0F1F18]">
+                      Recently Added
+                    </h2>
+                    <p className="text-xs text-[#475B50]">Freshly updated public events across communities.</p>
+                  </div>
+                  <Link href="/feed?tab=LATEST" className="text-xs font-semibold text-[#064E3B] hover:underline">
+                    View latest
+                  </Link>
+                </div>
+                <div className="space-y-3">
+                  {discovery.recommendations.recentlyAdded.slice(0, 2).map((item) => (
+                    <InformationFirstEventCard
+                      key={`rec-${item.event.id}`}
+                      event={item.event}
+                      isAuthenticated={Boolean(identity)}
+                      reason={item.reason}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {discovery.recommendations.discoverSomethingNew.length > 0 && (
+              <section aria-labelledby="discover-new-heading" className="space-y-3">
+                <div className="flex items-end justify-between gap-2">
+                  <div>
+                    <h2 id="discover-new-heading" className="inline-flex items-center gap-1.5 text-lg font-bold tracking-tight text-[#0F1F18]">
+                      <Compass className="size-4 text-[#047857]" aria-hidden="true" />
+                      <span>Discover Something New</span>
+                    </h2>
+                    <p className="text-xs text-[#475B50]">
+                      Events outside your saved interests so you can explore adjacent communities.
+                    </p>
+                  </div>
+                  <Link href="/topics" className="text-xs font-semibold text-[#064E3B] hover:underline">
+                    Browse all tags
+                  </Link>
+                </div>
+                <div className="space-y-3">
+                  {discovery.recommendations.discoverSomethingNew.slice(0, 2).map((item) => (
+                    <InformationFirstEventCard
+                      key={`new-${item.event.id}`}
+                      event={item.event}
+                      isAuthenticated={Boolean(identity)}
+                      reason={item.reason}
+                      isOutsideInterests
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DFE7E0] bg-white p-4">
-            <p className="text-sm text-[#475B50]">
-              Sign in as a General User to share updates, comment, and save posts.
-            </p>
+            <div className="space-y-0.5">
+              <p className="text-sm font-semibold text-[#0F1F18]">Event recommendations activate as events publish</p>
+              <p className="text-xs text-[#475B50]">
+                Set your preferred location and interest tags now so new events surface automatically.
+              </p>
+            </div>
             <Link
-              href="/login?next=%2Ffeed%23compose"
-              className="btn-tactile inline-flex min-h-11 items-center rounded-xl bg-[#064E3B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#043927]"
+              href="/settings#profile-topics-heading"
+              className="inline-flex min-h-10 items-center rounded-lg border border-[#047857] bg-[#EEF5F0] px-3.5 text-xs font-semibold text-[#064E3B] hover:bg-[#E1EDE4]"
             >
-              Sign in to post
+              Edit interests
             </Link>
           </div>
         )}
 
-        <HypePreview slides={slides} live />
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <nav aria-label="Feed views" className="flex flex-wrap gap-1.5">
-            {[
-              ['FOR_YOU', 'For you'],
-              ['FOLLOWING', 'Following'],
-              ['SAVED', 'Saved posts'],
-            ].map(([value, label]) => (
-              <Link
-                key={value}
-                href={href(value)}
-                aria-current={filters.view === value ? 'page' : undefined}
-                className={`inline-flex min-h-10 items-center rounded-full border px-4 py-1.5 text-xs font-semibold transition-colors ${
-                  filters.view === value
-                    ? 'border-[#064E3B] bg-[#064E3B] text-white'
-                    : 'border-[#DFE7E0] bg-white text-[#0F1F18] hover:bg-[#EEF5F0]'
-                }`}
-              >
-                {label}
-              </Link>
-            ))}
-          </nav>
-
-          <form
-            action="/feed"
-            aria-label="Filter feed by topic"
-            className="flex flex-wrap items-center gap-2"
-          >
-            <input type="hidden" name="view" value={filters.view} />
-            <label htmlFor="feed-topic-tag" className="sr-only">
-              Topic tag
-            </label>
-            <input
-              id="feed-topic-tag"
-              name="tag"
-              defaultValue={filters.tag}
-              maxLength={100}
-              placeholder="#robotics"
-              className="min-h-10 w-36 rounded-full border border-[#DFE7E0] bg-white px-3.5 text-xs text-[#0F1F18] placeholder-[#475B50] focus:border-[#064E3B] focus-visible:outline-none sm:w-44"
-            />
-            <button
-              type="submit"
-              className="btn-tactile min-h-10 rounded-full border border-[#CFE0D4] bg-white px-4 text-xs font-semibold text-[#064E3B] hover:bg-[#EEF5F0]"
-            >
-              Filter topic
-            </button>
-            {filters.tag && (
-              <Link
-                href={`/feed?view=${filters.view}`}
-                className="inline-flex min-h-10 items-center text-xs font-semibold text-[#064E3B] underline"
-              >
-                Clear topic
-              </Link>
-            )}
-          </form>
-        </div>
-
-        {filters.view === 'FOR_YOU' && (
-          <details className="text-sm text-[#475B50]">
-            <summary className="flex min-h-11 cursor-pointer items-center font-medium">
-              Why these posts appear
-            </summary>
-            <p>
-              Audience access comes first. Ranking combines your follows, saved topics/skills, freshness, recorded engagement and institutional representation, with a penalty for opened posts. Activity can change rank between pages. Following is chronological. Representation is not a quality or finance audit.
-            </p>
-          </details>
-        )}
-
-        {page.posts.length ? (
-          page.posts.map((post) => (
-            <CommunityPostCard key={post.id} post={post} signedIn={Boolean(identity)} />
-          ))
-        ) : (
-          <div className="space-y-3 rounded-2xl border border-[#DFE7E0] bg-white p-5">
-            <h2 className="text-lg font-semibold text-[#0F1F18]">
-              {filters.view === 'FOLLOWING'
-                ? 'No updates from your follows yet'
-                : filters.view === 'SAVED'
-                ? 'No saved posts on this page'
-                : 'No matching community updates yet'}
-            </h2>
-            <p className="text-base text-[#475B50]">
-              {filters.view === 'FOLLOWING'
-                ? 'Follow people or organizations from Connections, then return here.'
-                : filters.view === 'SAVED'
-                ? 'Save an update you can access. Saved content still follows its current audience permissions.'
-                : 'Share an update or clear the topic filter to explore more.'}
-            </p>
-            <Link
-              href={filters.view === 'FOLLOWING' ? '/connections' : '/feed#compose'}
-              className="inline-flex min-h-11 items-center font-semibold text-[#064E3B] underline"
-            >
-              {filters.view === 'FOLLOWING' ? 'Find your community' : 'Share an update'}
-            </Link>
-            {!identity && (
-              <Link
-                href="/login?next=%2Ffeed"
-                className="ml-4 inline-flex min-h-11 items-center font-semibold text-[#064E3B] underline"
-              >
-                Sign in
-              </Link>
-            )}
-          </div>
-        )}
-
-        {page.nextCursor && (
-          <Link
-            href={href(filters.view, page.nextCursor)}
-            className="inline-flex min-h-11 items-center font-semibold text-[#064E3B] underline"
-          >
-            More posts
-          </Link>
-        )}
-      </section>
-
-      {/* Right Rail matching Reference 1 & 2 */}
-      <aside
-        aria-label="Community opportunities"
-        className="space-y-5 border-[#DFE7E0] px-4 pb-6 sm:px-6 lg:min-h-0 lg:overflow-y-auto lg:border-l lg:py-6"
-      >
-        <section
-          aria-labelledby="live-upcoming"
-          className="editorial-surface rounded-2xl p-4 space-y-3"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <h2 id="live-upcoming" className="text-sm font-bold text-[#0F1F18]">
-              Upcoming Events
-            </h2>
-            <Link href="/events" className="text-xs font-semibold text-[#064E3B] hover:underline">
-              See all
-            </Link>
-          </div>
-          {eventPage.events.filter((e) => !e.cancelled_at).length > 0 ? (
-            <ul className="space-y-2.5">
-              {eventPage.events
-                .filter((event) => !event.cancelled_at)
-                .slice(0, 3)
-                .map((event) => {
-                  const tile = formatDateTile(event.event_date);
-                  const thumb = event.poster_url || '/images/ui/event-thumb-community.jpg';
-                  return (
-                    <li
-                      key={event.id}
-                      className="flex items-center gap-3 rounded-xl border border-[#EDF2EE] bg-[#FAFBF8] p-2.5 transition-colors hover:border-[#CFE0D4] hover:bg-white"
-                    >
-                      <div className="relative size-12 shrink-0 overflow-hidden rounded-xl border border-[#CFE0D4] bg-[#EEF5F0]">
-                        <MediaImage src={thumb} alt="" className="h-full w-full object-cover" />
-                        <span className="sr-only">
-                          {tile.month} {tile.day}
-                        </span>
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <Link
-                          href={`/events/${event.id}`}
-                          className="block truncate text-xs font-bold text-[#0F1F18] hover:text-[#064E3B] hover:underline"
-                        >
-                          {event.title}
-                        </Link>
-                        <p className="mt-0.5 truncate text-xs text-[#475B50]">
-                          {tile.month} {tile.day} · {event.organization_name}
-                        </p>
-                      </div>
-                    </li>
-                  );
-                })}
-            </ul>
-          ) : (
-            <p className="text-xs text-[#475B50]">No upcoming events on this discovery page.</p>
-          )}
-        </section>
-
-        <section
-          aria-labelledby="live-recommended"
-          className="editorial-surface rounded-2xl p-4 space-y-3"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <h2 id="live-recommended" className="text-sm font-bold text-[#0F1F18]">
-              Popular Organizations
-            </h2>
-            <Link href="/organizations" className="text-xs font-semibold text-[#064E3B] hover:underline">
-              See all
-            </Link>
-          </div>
-          {organizationPage.organizations.length > 0 ? (
-            <ul className="space-y-2.5">
-              {organizationPage.organizations.slice(0, 3).map((org) => {
-                const initials = org.name
-                  .split(/\s+/)
-                  .slice(0, 2)
-                  .map((w) => w[0]?.toUpperCase() || '')
-                  .join('');
-                return (
-                  <li
-                    key={org.id}
-                    className="flex items-center gap-3 rounded-xl border border-[#EDF2EE] bg-[#FAFBF8] p-2.5 transition-colors hover:border-[#CFE0D4] hover:bg-white"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#064E3B] text-xs font-bold text-white"
-                    >
-                      {initials || 'OR'}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <Link
-                        href={`/org/${org.slug}`}
-                        className="block truncate text-xs font-bold text-[#0F1F18] hover:text-[#064E3B] hover:underline"
-                      >
-                        {org.name}
-                      </Link>
-                      <p className="truncate text-xs text-[#475B50]">
-                        {org.category} · {org.memberCount} members
-                      </p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="text-xs text-[#475B50]">The directory has no visible suggestions yet.</p>
-          )}
-        </section>
-
-        {/* Organization Role / Capability Gate Card matching Reference 2 */}
-        <section
-          aria-labelledby="feed-org-access-heading"
-          className="rounded-2xl border border-[#CFE0D4] bg-[#EEF5F0] p-4 shadow-[var(--shadow-card)] space-y-3"
-        >
-          <div className="flex items-start gap-2.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#064E3B] border border-[#CFE0D4]">
-              <Lock className="size-4" aria-hidden="true" />
-            </span>
-            <div className="space-y-1">
-              <h2 id="feed-org-access-heading" className="text-xs font-bold text-[#0F1F18]">
-                {allowedPublishOrgs.length > 0
-                  ? `Organization publishing enabled (${allowedPublishOrgs.length})`
-                  : 'Organization features require an organization role'}
+        {/* Secondary Social Companion Stream (visually subordinate to event discovery) */}
+        <section aria-labelledby="community-activity-heading" className="space-y-4 border-t border-[#DFE7E0] pt-6">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 id="community-activity-heading" className="text-lg font-bold tracking-tight text-[#0F1F18]">
+                Community Activity
               </h2>
-              <p className="text-xs leading-relaxed text-[#475B50]">
-                {allowedPublishOrgs.length > 0
-                  ? 'You can publish posts and events for your authorized organizations.'
-                  : 'General User access is active. Join or create an organization to unlock leader and publishing controls.'}
+              <p className="text-xs text-[#475B50]">
+                Updates, recaps, and discussions shared by organizations and members.
               </p>
             </div>
           </div>
-          <Link
-            href={allowedPublishOrgs.length > 0 ? '/dashboard/org' : '/organizations'}
-            className="btn-tactile inline-flex min-h-10 w-full items-center justify-center rounded-full bg-[#064E3B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#043927]"
-          >
-            {allowedPublishOrgs.length > 0 ? 'Open organization workspace' : 'Join or create organization'}
-          </Link>
-        </section>
 
-        <ContextInspector mode="ranking" embedded />
-      </aside>
-    </div>
+          {identity ? (
+            <FeedComposerToggle
+              key={identity.userId}
+              viewerId={identity.userId}
+              viewerName={identity.profile.full_name}
+              viewerAvatar={identity.profile.avatar_url}
+              organizations={allowedPublishOrgs}
+              events={discovery.events}
+            />
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DFE7E0] bg-white p-4">
+              <p className="text-sm text-[#475B50]">
+                Sign in as a General User to share updates, comment, and save posts.
+              </p>
+              <Link
+                href="/login?next=%2Ffeed%23compose"
+                className="btn-tactile inline-flex min-h-11 items-center rounded-xl bg-[#064E3B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#043927]"
+              >
+                Sign in to post
+              </Link>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <nav aria-label="Feed views" className="flex flex-wrap gap-1.5">
+              {[
+                ['FOR_YOU', 'For you'],
+                ['FOLLOWING', 'Following'],
+                ['SAVED', 'Saved posts'],
+              ].map(([value, label]) => (
+                <Link
+                  key={value}
+                  href={href(value)}
+                  aria-current={filters.view === value ? 'page' : undefined}
+                  className={`inline-flex min-h-10 items-center rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                    filters.view === value
+                      ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                      : 'border-[#DFE7E0] bg-white text-[#0F1F18] hover:bg-[#EEF5F0]'
+                  }`}
+                >
+                  {label}
+                </Link>
+              ))}
+            </nav>
+
+            <form
+              action="/feed"
+              aria-label="Filter feed by topic"
+              className="flex flex-wrap items-center gap-2"
+            >
+              <input type="hidden" name="view" value={filters.view} />
+              <label htmlFor="feed-topic-tag" className="sr-only">
+                Topic tag
+              </label>
+              <input
+                id="feed-topic-tag"
+                name="tag"
+                defaultValue={filters.tag}
+                maxLength={100}
+                placeholder="#robotics"
+                className="min-h-10 w-36 rounded-lg border border-[#DFE7E0] bg-white px-3 text-xs text-[#0F1F18] placeholder-[#475B50] focus:border-[#064E3B] focus-visible:outline-none sm:w-44"
+              />
+              <button
+                type="submit"
+                className="btn-tactile min-h-10 rounded-lg border border-[#CFE0D4] bg-white px-3.5 text-xs font-semibold text-[#064E3B] hover:bg-[#EEF5F0]"
+              >
+                Filter topic
+              </button>
+              {filters.tag && (
+                <Link
+                  href={`/feed?view=${filters.view}`}
+                  className="inline-flex min-h-10 items-center text-xs font-semibold text-[#064E3B] underline"
+                >
+                  Clear topic
+                </Link>
+              )}
+            </form>
+          </div>
+
+          {filters.view === 'FOR_YOU' && (
+            <details className="text-sm text-[#475B50]">
+              <summary className="flex min-h-10 cursor-pointer items-center font-medium">
+                Why these posts appear
+              </summary>
+              <p className="mt-1 text-xs leading-relaxed">
+                Audience access comes first. Ranking combines your follows, saved topics/skills, freshness, recorded engagement and institutional representation, with a penalty for opened posts. Following is chronological.
+              </p>
+            </details>
+          )}
+
+          {page.posts.length ? (
+            page.posts.map((post) => (
+              <CommunityPostCard key={post.id} post={post} signedIn={Boolean(identity)} />
+            ))
+          ) : (
+            <div className="space-y-3 rounded-2xl border border-[#DFE7E0] bg-white p-5">
+              <h2 className="text-lg font-semibold text-[#0F1F18]">
+                {filters.view === 'FOLLOWING'
+                  ? 'No updates from your follows yet'
+                  : filters.view === 'SAVED'
+                    ? 'No saved posts on this page'
+                    : 'No matching community updates yet'}
+              </h2>
+              <p className="text-sm text-[#475B50]">
+                {filters.view === 'FOLLOWING'
+                  ? 'Follow people or organizations from Connections, then return here.'
+                  : filters.view === 'SAVED'
+                    ? 'Save an update you can access. Saved content still follows its current audience permissions.'
+                    : 'Share an update or clear the topic filter to explore more.'}
+              </p>
+              <Link
+                href={filters.view === 'FOLLOWING' ? '/connections' : '/feed#compose'}
+                className="inline-flex min-h-10 items-center font-semibold text-[#064E3B] underline"
+              >
+                {filters.view === 'FOLLOWING' ? 'Find your community' : 'Share an update'}
+              </Link>
+              {!identity && (
+                <Link
+                  href="/login?next=%2Ffeed"
+                  className="ml-4 inline-flex min-h-10 items-center font-semibold text-[#064E3B] underline"
+                >
+                  Sign in
+                </Link>
+              )}
+            </div>
+          )}
+
+          {page.nextCursor && (
+            <Link
+              href={href(filters.view, page.nextCursor)}
+              className="inline-flex min-h-11 items-center font-semibold text-[#064E3B] underline"
+            >
+              More posts
+            </Link>
+          )}
+        </section>
+            </div>
+          );
+
+          const rightRailBody = (
+            <div className="space-y-3">
+              {/* 1. Upcoming events */}
+              <section aria-labelledby="live-upcoming" className="editorial-surface rounded-2xl p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 id="live-upcoming" className="text-sm font-bold text-[#0F1F18]">
+                    Upcoming Events
+                  </h2>
+                  <Link href="/events" className="text-xs font-semibold text-[#064E3B] hover:underline">
+                    See all
+                  </Link>
+                </div>
+                {discovery.events.filter((e) => !e.cancelled_at).length > 0 ? (
+                  <ul className="space-y-2">
+                    {discovery.events
+                      .filter((event) => !event.cancelled_at)
+                      .slice(0, 2)
+                      .map((event) => {
+                        const tile = formatDateTile(event.event_date);
+                        const thumb = event.poster_url || '/images/ui/event-thumb-community.jpg';
+                        return (
+                          <li
+                            key={event.id}
+                            className="flex items-center gap-2.5 rounded-xl border border-[#DFE7E0]/80 bg-[#F9FAF8] p-2 transition-colors hover:border-[#047857]/40 hover:bg-white"
+                          >
+                            <div className="relative size-10 shrink-0 overflow-hidden rounded-lg border border-[#DFE7E0] bg-[#EEF5F0]">
+                              <MediaImage src={thumb} alt="" className="h-full w-full object-cover" />
+                              <span className="sr-only">
+                                {tile.month} {tile.day}
+                              </span>
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <Link
+                                href={`/events/${event.id}`}
+                                className="block truncate text-xs font-bold text-[#0F1F18] hover:text-[#064E3B] hover:underline"
+                              >
+                                {event.title}
+                              </Link>
+                              <p className="truncate text-[11px] text-[#475B50]">
+                                {tile.month} {tile.day} · {event.organization_name}
+                              </p>
+                            </div>
+                          </li>
+                        );
+                      })}
+                  </ul>
+                ) : (
+                  <p className="text-xs text-[#475B50]">No upcoming events listed yet.</p>
+                )}
+              </section>
+
+              {/* 2. Organizations You Follow */}
+              {identity && (
+                <section aria-labelledby="followed-orgs-heading" className="editorial-surface rounded-2xl p-3.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 id="followed-orgs-heading" className="text-sm font-bold text-[#0F1F18]">
+                      Organizations You Follow
+                    </h2>
+                    <Link href="/connections?mode=ORGANIZATIONS&following=FOLLOWING" className="text-xs font-semibold text-[#064E3B] hover:underline">
+                      Manage
+                    </Link>
+                  </div>
+                  {discovery.followedOrganizations.length > 0 ? (
+                    <ul className="space-y-1.5">
+                      {discovery.followedOrganizations.slice(0, 2).map((org) => (
+                        <li
+                          key={org.id}
+                          className="flex items-center gap-2 rounded-xl border border-[#DFE7E0]/80 bg-[#F9FAF8] p-2 hover:bg-white"
+                        >
+                          <AvatarBadge src={org.logoUrl} name={org.name} className="size-8 shrink-0 text-xs" />
+                          <div className="min-w-0 flex-1">
+                            <Link href={`/org/${org.slug}`} className="block truncate text-xs font-bold text-[#0F1F18] hover:text-[#064E3B]">
+                              {org.name}
+                            </Link>
+                            <p className="truncate text-[11px] text-[#475B50]">{org.category}</p>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-xs text-[#475B50]">
+                      Follow public communities to prioritize them here.
+                    </p>
+                  )}
+                </section>
+              )}
+
+              {/* 3. Suggested Organizations */}
+              <section aria-labelledby="live-recommended" className="editorial-surface rounded-2xl p-3.5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 id="live-recommended" className="text-sm font-bold text-[#0F1F18]">
+                    Suggested Organizations
+                  </h2>
+                  <Link href="/organizations" className="text-xs font-semibold text-[#064E3B] hover:underline">
+                    See all
+                  </Link>
+                </div>
+                {discovery.suggestedOrganizations.length > 0 ? (
+                  <ul className="space-y-1.5">
+                    {discovery.suggestedOrganizations.slice(0, 2).map((org) => (
+                      <li
+                        key={org.id}
+                        className="flex items-center gap-2 rounded-xl border border-[#DFE7E0]/80 bg-[#F9FAF8] p-2 transition-colors hover:border-[#047857]/40 hover:bg-white"
+                      >
+                        <AvatarBadge src={org.logoUrl || null} name={org.name} className="size-8 shrink-0 text-xs" />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1">
+                            <Link
+                              href={`/org/${org.slug}`}
+                              className="block truncate text-xs font-bold text-[#0F1F18] hover:text-[#064E3B] hover:underline"
+                            >
+                              {org.name}
+                            </Link>
+                            <OrganizationVerifiedBadge verified={org.verifiedStatus === 'VERIFIED'} compact />
+                          </div>
+                          <p className="truncate text-[11px] text-[#475B50]">
+                            {org.category} · {org.memberCount} {org.memberCount === 1 ? 'member' : 'members'}
+                          </p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-xs text-[#475B50]">No new suggestions yet.</p>
+                )}
+              </section>
+            </div>
+          );
+
+  return (
+    <FeedSplitLayout
+      centerTopBar={greetingBanner}
+      centerBody={centerDiscoveryAndPosts}
+      rightRailBody={rightRailBody}
+    />
   );
 }

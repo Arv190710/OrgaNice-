@@ -249,6 +249,64 @@ export interface Database {
         Args: { application_id: string; decision: string; notes: string; expected_revision: number };
         Returns: { id: string; status: string; reviewedAt: string | null; revision: number };
       };
+      create_or_find_tag: {
+        Args: { tag_name: string; category_domain?: string | null };
+        Returns: { id: string; slug: string; name: string; categoryDomain: string | null; usageCount: number; created: boolean };
+      };
+      set_event_tags: {
+        Args: { target_event: string; raw_tags: string[] };
+        Returns: { eventId: string; tags: string[]; tagDetails: { slug: string; name: string }[] };
+      };
+      set_organization_tags: {
+        Args: { target_org: string; raw_tags: string[] };
+        Returns: string[];
+      };
+      toggle_event_bookmark: {
+        Args: { target_event: string; make_saved?: boolean | null };
+        Returns: { eventId: string; saved: boolean };
+      };
+      save_discovery_preferences: {
+        Args: { location_text?: string; priorities?: Record<string, 'PRIMARY' | 'SECONDARY'>; notify_tags?: boolean };
+        Returns: { preferredLocation: string; interestPriorities: Record<string, 'PRIMARY' | 'SECONDARY'>; notifyFollowedTags: boolean };
+      };
+      event_discovery_meta: {
+        Args: { event_ids: string[] };
+        Returns: { id: string; tags: string[]; tagDetails: { slug: string; name: string }[]; bookmarked: boolean; bookmarkCount: number }[];
+      };
+      search_tags: {
+        Args: { query_text?: string; page_size?: number };
+        Returns: { id: string; slug: string; name: string; categoryDomain: string | null; description: string | null; eventCount: number; orgCount: number; postCount: number; activityScore: number }[];
+      };
+      trending_tags: {
+        Args: { page_size?: number };
+        Returns: { id: string; slug: string; name: string; categoryDomain: string | null; description: string | null; eventCount: number; orgCount: number; postCount: number; activityScore: number }[];
+      };
+      discover_tag_hub: {
+        Args: { tag_slug: string };
+        Returns: {
+          slug: string;
+          name: string;
+          categoryDomain: string | null;
+          description: string | null;
+          exists: boolean;
+          events: Record<string, unknown>[];
+          organizations: Record<string, unknown>[];
+          posts: Record<string, unknown>[];
+          relatedTags: { slug: string; name: string; usageCount: number }[];
+        };
+      };
+      merge_tags: {
+        Args: { source_slug: string; target_slug: string };
+        Returns: { mergedFrom: string; mergedInto: string; relocatedLinks: number };
+      };
+      upload_profile_avatar: {
+        Args: { p_mime_type: string; p_content_base64: string; p_size_bytes: number };
+        Returns: string;
+      };
+      get_profile_avatar: {
+        Args: { avatar_id: string };
+        Returns: { id: string; mimeType: string; contentBase64: string } | null;
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

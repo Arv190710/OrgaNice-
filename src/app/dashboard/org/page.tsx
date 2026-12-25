@@ -1,15 +1,528 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import {
+  ArrowRight,
+  Building2,
+  CalendarPlus,
+  FileEdit,
+  Landmark,
+  Lock,
+  MapPin,
+  MessageSquarePlus,
+  Shield,
+  UserPlus,
+  Users,
+} from 'lucide-react';
 import { getVerifiedIdentity } from '@/lib/auth/identity';
-import { listAccountOrganizations } from '@/lib/server/organizations';
+import { organizationManagerFilters } from '@/lib/organizations';
+import { listCommunityPosts } from '@/lib/server/community';
+import {
+  getOrganizationManagement,
+  getVisibleOrganization,
+  listAccountOrganizations,
+  listOrganizationEvents,
+} from '@/lib/server/organizations';
+import { InformationFirstEventCard } from '@/components/events/InformationFirstEventCard';
+import { CommunityPostCard } from '@/components/feed/CommunityPostCard';
+import { AvatarBadge } from '@/components/ui/AvatarBadge';
+import { OrganizationVerifiedBadge, PersonalVerifiedBadge } from '@/components/ui/IdentityBadges';
 
 export const dynamic = 'force-dynamic';
-export const metadata:Metadata={title:'Organization workspaces',robots:{index:false,follow:false}};
-export default async function OrganizationDashboard({searchParams}:{searchParams:Promise<{organization?:string|string[]}>}) {
-  const identity=await getVerifiedIdentity();if(!identity)redirect('/login?next=%2Fdashboard%2Forg');
-  const organizations=(await listAccountOrganizations(identity.client,identity.userId)).filter(organization=>organization.membershipStatus==='ACTIVE'&&(organization.permissions?.manageMembersAndRoles||organization.permissions?.editOrganization||['ORG_OWNER','ORG_ADMIN'].includes(organization.membershipRole)));
-  const selected=(await searchParams).organization;
-  if(selected){if(typeof selected!=='string'||!organizations.some(organization=>organization.id===selected))notFound();redirect(`/org/${selected}/manage`);}
-  return <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6"><h1 className="text-2xl font-bold text-[#0F1F18] sm:text-3xl">Organization workspaces</h1><p className="text-sm text-[#475B50]">Choose an organization you actively manage. Each workspace applies its own membership and privacy rules.</p>{organizations.length ? <><form action="/dashboard/org" className="editorial-surface space-y-4 rounded-2xl p-5"><label className="block text-sm font-semibold text-[#0F1F18]">Organization workspace<select name="organization" className="mt-1.5 min-h-11 w-full rounded-xl border border-[#DFE7E0] bg-[#FAFBF8] px-3 py-2 text-sm text-[#0F1F18] focus:border-[#064E3B] focus:bg-white">{organizations.map(organization=><option key={organization.id} value={organization.id}>{organization.name}</option>)}</select></label><button type="submit" className="btn-tactile min-h-11 rounded-full bg-[#064E3B] px-5 py-2 text-sm font-semibold text-white hover:bg-[#043927]">Open workspace</button></form><ul className="space-y-3">{organizations.map(organization=><li key={organization.id} className="editorial-card rounded-2xl p-4"><Link href={`/org/${organization.id}/manage`} className="inline-flex min-h-11 items-center break-words text-base font-bold text-[#064E3B] hover:underline">{organization.name}</Link><p className="text-sm text-[#475B50]">{organization.membershipRole.replaceAll('_',' ')} · {organization.isPublic?'Public':'Private'}</p></li>)}</ul></> : <p className="editorial-surface rounded-2xl p-5 text-sm text-[#475B50]">You have no organization management role yet. Create an organization or ask an owner to assign a scoped role.</p>}<Link href="/account" className="inline-flex min-h-11 items-center font-semibold text-[#064E3B] hover:underline">Create or view your organizations</Link></div>;
+export const metadata: Metadata = {
+  title: 'Organization workspaces',
+  robots: { index: false, follow: false },
+};
+
+const PERMISSION_DEFINITIONS = [
+  {
+    key: 'manageMembersAndRoles',
+    title: 'Manage Members',
+    description: 'Add, remove, approve, and manage organization members.',
+    icon: Users,
+  },
+  {
+    key: 'manageRoles',
+    title: 'Manage Roles',
+    description: 'Assign roles and modify explicit role permissions.',
+    icon: Shield,
+  },
+  {
+    key: 'editOrganization',
+    title: 'Edit Organization',
+    description: 'Modify organization profile information, recruitment, and visibility.',
+    icon: FileEdit,
+  },
+  {
+    key: 'publishEventsAndPosts',
+    title: 'Publish Events & Posts',
+    description: 'Create and publish organization events, tags, announcements, and community updates.',
+    icon: CalendarPlus,
+  },
+  {
+    key: 'viewFinance',
+    title: 'View Finance',
+    description: 'Access financial information (restricted to authorized finance roles).',
+    icon: Landmark,
+  },
+] as const;
+
+export default async function OrganizationDashboard({
+  searchParams,
+}: {
+  searchParams: Promise<{ organization?: string | string[] }>;
+}) {
+  const identity = await getVerifiedIdentity();
+  if (!identity) redirect('/login?next=%2Fdashboard%2Forg');
+
+  const allAccountOrgs = await listAccountOrganizations(identity.client, identity.userId);
+  const organizations = allAccountOrgs.filter(
+    (organization) =>
+      organization.membershipStatus === 'ACTIVE' &&
+      (organization.permissions?.manageMembersAndRoles ||
+        organization.permissions?.editOrganization ||
+        ['ORG_OWNER', 'ORG_ADMIN'].includes(organization.membershipRole))
+  );
+
+  const selected = (await searchParams).organization;
+  if (selected) {
+    if (
+      typeof selected !== 'string' ||
+      !organizations.some((organization) => organization.id === selected)
+    ) {
+      notFound();
+    }
+    redirect(`/org/${selected}/manage`);
+  }
+
+  const primaryMembership =
+    organizations[0] ||
+    allAccountOrgs.find((org) => org.membershipStatus === 'ACTIVE') ||
+    null;
+
+  const [primaryOrg, primaryEvents, managementData, feedResult] = primaryMembership
+    ? await Promise.all([
+        getVisibleOrganization(primaryMembership.id).catch(() => null),
+        listOrganizationEvents(primaryMembership.id).catch(() => ({ events: [], nextCursor: null })),
+        (primaryMembership.permissions?.manageMembersAndRoles ||
+          ['ORG_OWNER', 'ORG_ADMIN'].includes(primaryMembership.membershipRole))
+          ? getOrganizationManagement(
+              identity.client,
+              primaryMembership.id,
+              organizationManagerFilters.parse({})
+            ).catch(() => null)
+          : Promise.resolve(null),
+        listCommunityPosts({ view: 'FOR_YOU', tag: '' }).catch(() => ({ posts: [], nextCursor: null })),
+      ])
+    : [null, { events: [], nextCursor: null }, null, { posts: [], nextCursor: null }];
+
+  const orgPosts = primaryOrg
+    ? feedResult.posts.filter((post) => post.organizationId === primaryOrg.id).slice(0, 4)
+    : [];
+
+  const upcomingOrgEvents = primaryEvents.events.filter((e) => !e.cancelled_at);
+  const perms = primaryMembership?.permissions || {
+    manageMembersAndRoles: false,
+    editOrganization: false,
+    publishEventsAndPosts: false,
+    viewFinance: false,
+  };
+  const canManageRoles = primaryMembership?.membershipRole === 'ORG_OWNER';
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
+      {/* Workspace Selector Header (preserves exact tests & quick switching across managed orgs) */}
+      <div className="flex min-w-0 flex-col gap-4 rounded-2xl border border-[#DFE7E0] bg-white p-5 shadow-[var(--shadow-card)] lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#047857]">
+            Organization Dashboard
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0F1F18]">
+            Organization workspaces
+          </h1>
+          <p className="mt-1 text-sm text-[#475B50]">
+            Manage community activity, upcoming events, member permissions, and recruitment from one hub.
+          </p>
+        </div>
+
+        {organizations.length > 0 && (
+          <form action="/dashboard/org" className="flex min-w-0 w-full flex-wrap items-end gap-2.5 lg:w-auto">
+            <label className="block min-w-0 w-full flex-1 text-xs font-semibold text-[#475B50] sm:w-auto">
+              Organization workspace
+              <select
+                name="organization"
+                defaultValue={organizations[0].id}
+                className="mt-1 block min-h-11 w-full max-w-full rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] px-3 py-2 text-sm font-medium text-[#0F1F18]"
+              >
+                {organizations.map((organization) => (
+                  <option key={organization.id} value={organization.id}>
+                    {organization.name} ({organization.membershipRole.replaceAll('_', ' ')})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="submit"
+              className="btn-tactile min-h-11 shrink-0 rounded-xl bg-[#064E3B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#043927]"
+            >
+              Open workspace
+            </button>
+          </form>
+        )}
+      </div>
+
+      {!primaryOrg || !primaryMembership ? (
+        <section className="rounded-2xl border border-[#DFE7E0] bg-white p-8 text-center space-y-4">
+          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-[#EEF5F0] text-[#064E3B]">
+            <Building2 className="size-6" aria-hidden="true" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-lg font-bold text-[#0F1F18]">You have no active organization workspaces yet</h2>
+            <p className="mx-auto max-w-md text-sm text-[#475B50]">
+              Create a new community organization or request access to an existing one from the directory. Your General User discovery experience remains active either way.
+            </p>
+          </div>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Link
+              href="/organizations"
+              className="btn-tactile inline-flex min-h-11 items-center rounded-xl bg-[#064E3B] px-5 text-sm font-semibold text-white hover:bg-[#043927]"
+            >
+              Browse organizations
+            </Link>
+            <Link
+              href="/partners"
+              className="inline-flex min-h-11 items-center rounded-xl border border-[#DFE7E0] bg-white px-5 text-sm font-semibold text-[#0F1F18] hover:bg-[#F9FAF8]"
+            >
+              Create or join Promotion Org
+            </Link>
+          </div>
+        </section>
+      ) : (
+        <>
+          {/* Organization Header Identity & Actions */}
+          <section
+            aria-labelledby="org-hub-masthead"
+            className="rounded-2xl border border-[#DFE7E0] bg-white p-5 shadow-[var(--shadow-card)] sm:p-6"
+          >
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+              <div className="flex min-w-0 items-start gap-4">
+                <AvatarBadge
+                  src={primaryOrg.logoUrl || null}
+                  name={primaryOrg.name}
+                  className="size-16 shrink-0 text-base sm:size-20 sm:text-lg"
+                />
+                <div className="min-w-0 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 id="org-hub-masthead" className="text-xl font-bold text-[#0F1F18] sm:text-2xl">
+                      {primaryOrg.name}
+                    </h2>
+                    <OrganizationVerifiedBadge verified={primaryOrg.verifiedStatus === 'VERIFIED'} />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-[#475B50]">
+                    <span className="font-semibold text-[#047857]">{primaryOrg.category}</span>
+                    {primaryOrg.institutionAffiliation && (
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="size-3.5 text-[#047857]" aria-hidden="true" />
+                        <span>{primaryOrg.institutionAffiliation}</span>
+                      </span>
+                    )}
+                    <span className="inline-flex items-center gap-1">
+                      <Users className="size-3.5 text-[#047857]" aria-hidden="true" />
+                      <span>
+                        {primaryOrg.memberCount} {primaryOrg.memberCount === 1 ? 'member' : 'members'}
+                      </span>
+                    </span>
+                    <span className="rounded-md border border-[#DFE7E0] bg-[#EEF5F0] px-2 py-0.5 font-semibold text-[#064E3B]">
+                      {primaryOrg.openRecruitment ? 'Recruitment open' : 'Recruitment closed'}
+                    </span>
+                  </div>
+                  {primaryOrg.mission && (
+                    <p className="max-w-2xl text-sm leading-relaxed text-[#475B50]">
+                      {primaryOrg.mission}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <Link
+                  href={`/org/${primaryOrg.slug}`}
+                  className="inline-flex min-h-11 items-center rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] px-3.5 text-xs font-semibold text-[#0F1F18] hover:border-[#047857] hover:bg-[#EEF5F0]"
+                >
+                  View public profile
+                </Link>
+                {(perms.editOrganization || ['ORG_OWNER', 'ORG_ADMIN'].includes(primaryMembership.membershipRole)) && (
+                  <Link
+                    href={`/org/${primaryOrg.id}/manage`}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#DFE7E0] bg-white px-3.5 text-xs font-semibold text-[#0F1F18] hover:border-[#047857]"
+                  >
+                    <FileEdit className="size-3.5 text-[#047857]" aria-hidden="true" />
+                    <span>Edit organization</span>
+                  </Link>
+                )}
+                {(perms.manageMembersAndRoles || ['ORG_OWNER', 'ORG_ADMIN'].includes(primaryMembership.membershipRole)) && (
+                  <Link
+                    href={`/org/${primaryOrg.id}/manage#organization-roster-heading`}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#DFE7E0] bg-white px-3.5 text-xs font-semibold text-[#0F1F18] hover:border-[#047857]"
+                  >
+                    <UserPlus className="size-3.5 text-[#047857]" aria-hidden="true" />
+                    <span>Invite members</span>
+                  </Link>
+                )}
+                {perms.publishEventsAndPosts && (
+                  <>
+                    <Link
+                      href="/events/new"
+                      className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#064E3B] px-4 text-xs font-semibold text-white hover:bg-[#043927]"
+                    >
+                      <CalendarPlus className="size-3.5" aria-hidden="true" />
+                      <span>Create event</span>
+                    </Link>
+                    <Link
+                      href="/feed#compose"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#047857] bg-[#EEF5F0] px-3.5 text-xs font-semibold text-[#064E3B] hover:bg-[#E1EDE4]"
+                    >
+                      <MessageSquarePlus className="size-3.5" aria-hidden="true" />
+                      <span>Create post</span>
+                    </Link>
+                  </>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* Main 2-column Organization Hub */}
+          <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-12">
+            {/* Left Main Stream (Overview, Events, Community Activity) */}
+            <div className="min-w-0 space-y-6 lg:col-span-8">
+              {/* A. Organization Overview */}
+              <section aria-labelledby="org-overview-heading" className="rounded-2xl border border-[#DFE7E0] bg-white p-5 shadow-[var(--shadow-card)] space-y-4">
+                <h2 id="org-overview-heading" className="text-base font-bold text-[#0F1F18]">
+                  Organization Overview
+                </h2>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className="rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] p-3">
+                    <p className="text-xs font-medium text-[#475B50]">Active events</p>
+                    <p className="mt-1 text-xl font-bold text-[#0F1F18]">{upcomingOrgEvents.length}</p>
+                  </div>
+                  <div className="rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] p-3">
+                    <p className="text-xs font-medium text-[#475B50]">Recent posts</p>
+                    <p className="mt-1 text-xl font-bold text-[#0F1F18]">{orgPosts.length}</p>
+                  </div>
+                  <div className="rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] p-3">
+                    <p className="text-xs font-medium text-[#475B50]">Active members</p>
+                    <p className="mt-1 text-xl font-bold text-[#0F1F18]">{primaryOrg.memberCount}</p>
+                  </div>
+                  <div className="rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] p-3">
+                    <p className="text-xs font-medium text-[#475B50]">Recruitment</p>
+                    <p className="mt-1 text-sm font-bold text-[#064E3B]">
+                      {primaryOrg.openRecruitment ? 'Open' : 'Closed'}
+                    </p>
+                  </div>
+                </div>
+              </section>
+
+              {/* B. Organization Events */}
+              <section aria-labelledby="org-events-hub-heading" className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 id="org-events-hub-heading" className="text-lg font-bold text-[#0F1F18]">
+                      Organization Events
+                    </h2>
+                    <p className="text-xs text-[#475B50]">
+                      Upcoming and active schedules published under {primaryOrg.name}.
+                    </p>
+                  </div>
+                  {perms.publishEventsAndPosts && (
+                    <Link
+                      href="/events/new"
+                      className="btn-tactile inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#064E3B] px-3.5 text-xs font-semibold text-white hover:bg-[#043927]"
+                    >
+                      <CalendarPlus className="size-3.5" aria-hidden="true" />
+                      <span>Create Event</span>
+                    </Link>
+                  )}
+                </div>
+
+                {primaryEvents.events.length > 0 ? (
+                  <div className="space-y-3">
+                    {primaryEvents.events.slice(0, 6).map((event) => (
+                      <InformationFirstEventCard
+                        key={event.id}
+                        event={event}
+                        isAuthenticated
+                        showManageLink
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border border-[#DFE7E0] bg-white p-6 space-y-2">
+                    <p className="text-sm font-semibold text-[#0F1F18]">No events published yet</p>
+                    <p className="text-xs text-[#475B50]">
+                      Publish an event with canonical topic tags so matching attendees can discover {primaryOrg.name}.
+                    </p>
+                  </div>
+                )}
+              </section>
+
+              {/* C. Community Activity */}
+              <section aria-labelledby="org-activity-hub-heading" className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 id="org-activity-hub-heading" className="text-lg font-bold text-[#0F1F18]">
+                      Community Activity
+                    </h2>
+                    <p className="text-xs text-[#475B50]">
+                      Recent announcements and discussions published under {primaryOrg.name}.
+                    </p>
+                  </div>
+                  {perms.publishEventsAndPosts && (
+                    <Link href="/feed#compose" className="text-xs font-semibold text-[#064E3B] hover:underline">
+                      Create Post
+                    </Link>
+                  )}
+                </div>
+
+                {orgPosts.length > 0 ? (
+                  <div className="space-y-3">
+                    {orgPosts.map((post) => (
+                      <CommunityPostCard key={post.id} post={post} signedIn />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border border-[#DFE7E0] bg-white p-5">
+                    <p className="text-sm text-[#475B50]">
+                      No recent organization posts yet. Announcements published under {primaryOrg.name} appear here.
+                    </p>
+                  </div>
+                )}
+              </section>
+            </div>
+
+            {/* Right Sidebar: Member Overview + Permission-Gated Management */}
+            <aside className="min-w-0 space-y-5 lg:col-span-4">
+              {/* D. Member Overview */}
+              <section aria-labelledby="org-member-overview-heading" className="rounded-2xl border border-[#DFE7E0] bg-white p-5 shadow-[var(--shadow-card)] space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 id="org-member-overview-heading" className="text-sm font-bold text-[#0F1F18]">
+                    Member Overview ({primaryOrg.memberCount})
+                  </h2>
+                  {(perms.manageMembersAndRoles || ['ORG_OWNER', 'ORG_ADMIN'].includes(primaryMembership.membershipRole)) && (
+                    <Link
+                      href={`/org/${primaryOrg.id}/manage#organization-roster-heading`}
+                      className="text-xs font-semibold text-[#064E3B] hover:underline"
+                    >
+                      Manage Members
+                    </Link>
+                  )}
+                </div>
+
+                {managementData && managementData.members.length > 0 ? (
+                  <ul className="space-y-2.5">
+                    {managementData.members.slice(0, 6).map((member) => (
+                      <li
+                        key={member.id}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-[#DFE7E0]/80 bg-[#F9FAF8] p-2.5"
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <AvatarBadge name={member.name} className="size-8 shrink-0 text-xs" />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1">
+                              <p className="truncate text-xs font-bold text-[#0F1F18]">{member.name}</p>
+                              <PersonalVerifiedBadge verified={member.isPersonalVerified} compact />
+                            </div>
+                            <p className="truncate text-[11px] text-[#475B50]">
+                              {member.role.replaceAll('_', ' ')}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="shrink-0 rounded-md border border-[#DFE7E0] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#064E3B]">
+                          {member.status}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-xs text-[#475B50]">
+                    Roster details require Manage Members permission. You hold role{' '}
+                    <span className="font-semibold text-[#0F1F18]">
+                      {primaryMembership.membershipRole.replaceAll('_', ' ')}
+                    </span>
+                    .
+                  </p>
+                )}
+              </section>
+
+              {/* E. Organization Management (Explicit Permission Labels) */}
+              <section
+                aria-labelledby="org-management-permissions-heading"
+                className="rounded-2xl border border-[#DFE7E0] bg-[#EEF5F0] p-5 shadow-[var(--shadow-card)] space-y-3"
+              >
+                <div className="space-y-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#064E3B]">
+                    Organization Management
+                  </p>
+                  <h2 id="org-management-permissions-heading" className="text-base font-bold text-[#0F1F18]">
+                    Your Role Capabilities
+                  </h2>
+                  <p className="text-xs text-[#475B50]">
+                    Active role: <span className="font-semibold text-[#0F1F18]">{primaryMembership.membershipRole.replaceAll('_', ' ')}</span>
+                  </p>
+                </div>
+
+                <ul className="space-y-2">
+                  {PERMISSION_DEFINITIONS.map((item) => {
+                    const Icon = item.icon;
+                    const allowed =
+                      item.key === 'manageRoles'
+                        ? canManageRoles
+                        : Boolean(perms[item.key]);
+                    return (
+                      <li
+                        key={item.key}
+                        className="rounded-xl border border-[#DFE7E0] bg-white p-3 space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F1F18]">
+                            {allowed ? (
+                              <Icon className="size-3.5 text-[#047857]" aria-hidden="true" />
+                            ) : (
+                              <Lock className="size-3.5 text-[#475B50]" aria-hidden="true" />
+                            )}
+                            <span>{item.title}</span>
+                          </span>
+                          <span
+                            className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
+                              allowed
+                                ? 'bg-[#EEF5F0] text-[#064E3B]'
+                                : 'bg-[#F9FAF8] text-[#475B50]'
+                            }`}
+                          >
+                            {allowed ? 'Enabled' : 'Restricted'}
+                          </span>
+                        </div>
+                        <p className="text-[11px] leading-relaxed text-[#475B50]">
+                          {item.description}
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ul>
+
+                {(perms.manageMembersAndRoles || perms.editOrganization) && (
+                  <Link
+                    href={`/org/${primaryOrg.id}/manage`}
+                    className="btn-tactile inline-flex min-h-11 w-full items-center justify-between rounded-xl bg-[#064E3B] px-4 text-xs font-semibold text-white hover:bg-[#043927]"
+                  >
+                    <span>Open full management settings</span>
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  </Link>
+                )}
+              </section>
+            </aside>
+          </div>
+        </>
+      )}
+    </div>
+  );
 }

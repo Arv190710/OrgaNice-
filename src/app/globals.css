@@ -3,17 +3,17 @@
 @tailwind utilities;
 
 :root {
-  /* Exact Botanical Editorial tokens */
-  --canvas-alabaster: #F5F6F1;
+  /* Exact Botanical Editorial tokens aligned to #F9FAF8 canvas and #064E3B primary */
+  --canvas-alabaster: #F9FAF8;
   --surface-elevated: #FFFFFF;
-  --surface-sage: #EBF0EC;
-  --surface-rail: #FAFBF8;
+  --surface-sage: #EEF5F0;
+  --surface-rail: #F6F8F5;
   --brand-cypress: #043927;
   --brand-cypress-hover: #064E3B;
   --trust-emerald: #059669;
-  --ink-primary: #0C1712;
-  --ink-muted: #4B5E54;
-  --border-hairline: rgba(4, 57, 39, 0.12);
+  --ink-primary: #0F1F18;
+  --ink-muted: #475B50;
+  --border-hairline: #DFE7E0;
   --status-danger: #BE123C;
 
   /* Coherent semantic mappings */
@@ -38,6 +38,11 @@
   --shadow-elevated: 0 14px 32px -14px rgba(4, 57, 39, 0.16), 0 4px 10px -4px rgba(12, 23, 20, 0.06);
   --hype-slide-duration: 400ms;
   --hype-slide-easing: cubic-bezier(.22, 1, .36, 1);
+}
+
+html {
+  scroll-padding-top: 5.5rem;
+  scroll-padding-bottom: 5.5rem;
 }
 
 body {
@@ -266,6 +271,12 @@ pre {
 .hype-slide-enter[data-direction="previous"] { animation-name: hype-slide-enter-previous; }
 .hype-slide-exit[data-direction="previous"] { animation-name: hype-slide-exit-previous; }
 @media (min-width: 1024px) {
+  html:has([data-feed-shell="true"]),
+  body:has([data-feed-shell="true"]) {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
   .feed-shell { position: fixed; inset: 0; height: 100dvh; }
   .feed-shell > p[role="note"] { flex-shrink: 0; }
   .feed-shell .desktop-navigation > aside { height: 100%; overflow-y: auto; }
@@ -273,6 +284,15 @@ pre {
 
 /* Scroll anchors remain visible below the mobile header. */
 #compose, [data-post-id] { scroll-margin-top: 5rem; }
+
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .hype-slide-enter { animation: none !important; transform: none; }
