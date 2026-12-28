@@ -6,8 +6,10 @@ import { getVerifiedIdentity } from '@/lib/auth/identity';
 import { eventFiltersSchema } from '@/lib/events';
 import { getGeneralUserDiscovery, getPublicHomepageDiscovery } from '@/lib/server/discovery';
 import { decodeEventCursor, listVisibleEvents } from '@/lib/server/events';
+import { FeedText } from '@/components/feed/FeedText';
 import { InformationFirstEventCard } from '@/components/events/InformationFirstEventCard';
-import { EventFiltersForm, LiveEventCard, nextEventsHref } from '@/components/events/LiveEvents';
+import { EventFiltersForm } from '@/components/events/EventFiltersForm';
+import { LiveEventCard, nextEventsHref } from '@/components/events/LiveEvents';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -50,7 +52,7 @@ export default async function EventsPage({
         <h1 className="text-2xl font-semibold">Check your event filters</h1>
         <p className="text-sm text-slate-600">{parsed.error.issues[0]?.message}</p>
         <Link href="/events" className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline">
-          Clear filters
+          <FeedText k="events.clearFilters" />
         </Link>
       </div>
     );
@@ -64,7 +66,7 @@ export default async function EventsPage({
         <h1 className="text-2xl font-semibold">This event page is invalid</h1>
         <p className="text-sm text-slate-600">Clear the page filter to browse events again.</p>
         <Link href="/events" className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline">
-          Clear filters
+          <FeedText k="events.clearFilters" />
         </Link>
       </div>
     );
@@ -113,7 +115,7 @@ export default async function EventsPage({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <h1 className="text-2xl font-bold tracking-tight text-[#0F1F18] sm:text-3xl">
-              {identity ? `${greeting}, ${identity.profile.full_name}` : 'Events'}
+              {identity ? `${greeting}, ${identity.profile.full_name}` : <FeedText k="events.title" />}
             </h1>
             <p className="text-sm text-[#475B50]">
               {identity
@@ -149,7 +151,7 @@ export default async function EventsPage({
             <div>
               <h2 id="events-trending-heading" className="inline-flex items-center gap-2 text-lg font-bold text-[#0F1F18]">
                 <TrendingUp className="size-4 text-[#047857]" aria-hidden="true" />
-                <span>Trending Events</span>
+                <FeedText k="events.trendingEvents" />
               </h2>
               <p className="text-xs text-[#475B50]">
                 {userDiscovery?.recommendations.hasSavedInterests
@@ -181,7 +183,7 @@ export default async function EventsPage({
       {remainingEvents.length > 0 ? (
         <div className="space-y-3">
           {isDefaultBrowse && trendingItems.length > 0 && (
-            <h2 className="text-lg font-bold text-[#0F1F18]">More Upcoming Events</h2>
+            <h2 className="text-lg font-bold text-[#0F1F18]"><FeedText k="events.moreUpcomingEvents" /></h2>
           )}
           <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             {remainingEvents.map((event) => (

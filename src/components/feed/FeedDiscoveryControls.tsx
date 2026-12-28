@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowUpDown, MapPin, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { INTEREST_CATALOG, type DiscoverySort, type DiscoveryTab, type TagSummary } from '@/lib/discovery';
 import { normalizeTag } from '@/lib/tags';
+import { useI18n } from '@/lib/i18n';
 
 export interface FeedDiscoveryControlsProps {
   initialTab: DiscoveryTab;
@@ -27,6 +28,7 @@ export function FeedDiscoveryControls({
   topicTag,
   availableTags,
 }: FeedDiscoveryControlsProps) {
+  const { t } = useI18n();
   const router = useRouter();
   const [location, setLocation] = useState(initialLocation);
   const [sort, setSort] = useState<DiscoverySort>(initialSort);
@@ -87,13 +89,13 @@ export function FeedDiscoveryControls({
   return (
     <div className="space-y-3 rounded-2xl border border-[#DFE7E0] bg-white p-3.5 shadow-[var(--shadow-card)] sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Discovery modes">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('feed.discovery.modesAria')}>
           {(
             [
-              ['FOR_YOU', 'For You'],
-              ['TRENDING', 'Trending'],
-              ['FOLLOWING', 'Following'],
-              ['LATEST', 'Latest'],
+              ['FOR_YOU', t('feed.discovery.forYou')],
+              ['TRENDING', t('feed.discovery.trending')],
+              ['FOLLOWING', t('feed.discovery.following')],
+              ['LATEST', t('feed.discovery.latest')],
             ] as const
           ).map(([tabKey, label]) => {
             const active = initialTab === tabKey;
@@ -127,7 +129,7 @@ export function FeedDiscoveryControls({
               className="inline-flex min-h-9 cursor-pointer items-center gap-1 text-xs font-semibold text-[#064E3B] hover:underline"
             >
               <RotateCcw className="size-3.5" aria-hidden="true" />
-              <span>Reset discovery</span>
+              <span>{t('feed.discovery.reset')}</span>
             </button>
           )}
           <button
@@ -137,7 +139,7 @@ export function FeedDiscoveryControls({
             className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[#DFE7E0] bg-white px-3 text-xs font-semibold text-[#0F1F18] hover:border-[#047857] hover:bg-[#F9FAF8]"
           >
             <SlidersHorizontal className="size-3.5 text-[#047857]" aria-hidden="true" />
-            <span>Filters</span>
+            <span>{t('feed.discovery.filters')}</span>
           </button>
         </div>
       </div>
@@ -148,7 +150,7 @@ export function FeedDiscoveryControls({
             <div className="flex min-h-10 items-center gap-2 rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] px-3">
               <MapPin className="size-3.5 shrink-0 text-[#047857]" aria-hidden="true" />
               <label htmlFor="discovery-location" className="sr-only">
-                Preferred area
+                {t('feed.discovery.preferredArea')}
               </label>
               <input
                 id="discovery-location"
@@ -160,7 +162,7 @@ export function FeedDiscoveryControls({
                     pushUrl({ loc: location });
                   }
                 }}
-                placeholder="Area (e.g. Jakarta, Bandung, Online)"
+                placeholder={t('feed.discovery.areaPlaceholder')}
                 maxLength={80}
                 className="w-full min-w-0 bg-transparent text-xs text-[#0F1F18] placeholder:text-[#475B50] focus:outline-none"
               />
@@ -169,7 +171,7 @@ export function FeedDiscoveryControls({
             <div className="flex min-h-10 items-center gap-2 rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] px-3">
               <ArrowUpDown className="size-3.5 shrink-0 text-[#047857]" aria-hidden="true" />
               <label htmlFor="discovery-sort" className="whitespace-nowrap text-xs font-medium text-[#475B50]">
-                Sort by
+                {t('feed.discovery.sortBy')}
               </label>
               <select
                 id="discovery-sort"
@@ -181,17 +183,17 @@ export function FeedDiscoveryControls({
                 }}
                 className="w-full min-w-0 bg-transparent text-xs font-semibold text-[#0F1F18] focus:outline-none"
               >
-                <option value="RELEVANCE">Relevance</option>
-                <option value="TRENDING">Trending</option>
-                <option value="UPCOMING">Upcoming date</option>
-                <option value="NEWEST">Newest</option>
+                <option value="RELEVANCE">{t('feed.discovery.sortRelevance')}</option>
+                <option value="TRENDING">{t('feed.discovery.sortTrending')}</option>
+                <option value="UPCOMING">{t('feed.discovery.sortUpcoming')}</option>
+                <option value="NEWEST">{t('feed.discovery.sortNewest')}</option>
               </select>
             </div>
           </div>
 
           <div className="space-y-1.5">
             <p className="text-xs font-semibold text-[#475B50]">
-              Multi-tag filter {selectedTags.length > 0 ? `(${selectedTags.length} selected)` : ''}
+              {t('feed.discovery.multiTagFilter')} {selectedTags.length > 0 ? `(${selectedTags.length} ${t('feed.discovery.selectedSuffix')})` : ''}
             </p>
             <div className="flex flex-wrap gap-1.5">
               {tagChips.map((chip) => {

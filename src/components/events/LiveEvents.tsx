@@ -1,78 +1,7 @@
 import Link from 'next/link';
 import { Calendar, MapPin, ShieldCheck, Users } from 'lucide-react';
 import { MediaImage } from '@/components/ui/MediaImage';
-import { eventCategories, type EventFilters, type VisibleEvent } from '@/lib/events';
-
-export function EventFiltersForm({ filters }: { filters: EventFilters }) {
-  const control =
-    'min-h-11 w-full rounded-xl border border-[#DFE7E0] bg-[#FAFBF8] px-3 py-2 text-sm text-[#0F1F18] focus:border-[#064E3B] focus:bg-white';
-  return (
-    <form action="/events" aria-label="Filter events" className="editorial-surface rounded-2xl p-5 space-y-4">
-      <div>
-        <label htmlFor="event-search" className="block text-sm font-semibold text-[#0F1F18] mb-1">
-          Search events
-        </label>
-        <input
-          id="event-search"
-          name="q"
-          type="search"
-          maxLength={100}
-          defaultValue={filters.q}
-          placeholder="Event, organizer or topic"
-          className={control}
-        />
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <label className="text-sm font-medium text-[#0F1F18]">
-          Category
-          <select name="category" defaultValue={filters.category} className={`${control} mt-1`}>
-            <option value="ALL">All categories</option>
-            {eventCategories.map((category) => (
-              <option key={category} value={category}>
-                {category.replaceAll('_', ' ')}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-sm font-medium text-[#0F1F18]">
-          Location
-          <select name="format" defaultValue={filters.format} className={`${control} mt-1`}>
-            <option value="ALL">All locations</option>
-            <option value="ONLINE">Online</option>
-            <option value="OFFLINE">In person</option>
-          </select>
-        </label>
-        <label className="text-sm font-medium text-[#0F1F18]">
-          Fee
-          <select name="fee" defaultValue={filters.fee} className={`${control} mt-1`}>
-            <option value="ALL">All fees</option>
-            <option value="FREE">Free</option>
-            <option value="PAID">Paid</option>
-          </select>
-        </label>
-        <label className="text-sm font-medium text-[#0F1F18]">
-          Dates
-          <select name="period" defaultValue={filters.period} className={`${control} mt-1`}>
-            <option value="UPCOMING">Upcoming</option>
-            <option value="PAST">Past events</option>
-            <option value="ALL">All dates</option>
-          </select>
-        </label>
-      </div>
-      <div className="flex flex-wrap items-center gap-4">
-        <button
-          type="submit"
-          className="btn-tactile min-h-11 rounded-full bg-[#064E3B] px-5 py-2 text-sm font-semibold text-white hover:bg-[#043927]"
-        >
-          Apply filters
-        </button>
-        <Link href="/events" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#475B50] underline hover:text-[#064E3B]">
-          Clear filters
-        </Link>
-      </div>
-    </form>
-  );
-}
+import type { EventFilters, VisibleEvent } from '@/lib/events';
 
 function dateTile(dateStr: string) {
   const parsed = new Date(`${dateStr}T00:00:00Z`);

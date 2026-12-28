@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { getPublicSupabaseConfig } from '@/lib/auth/config';
 import { organizationCategories, organizationFiltersSchema } from '@/lib/organizations';
 import { decodeOrganizationCursor, listVisibleOrganizations } from '@/lib/server/organizations';
+import { FeedText } from '@/components/feed/FeedText';
 import { MediaImage } from '@/components/ui/MediaImage';
 import { OrganizationVerifiedBadge } from '@/components/ui/IdentityBadges';
 
@@ -43,7 +44,7 @@ export default async function OrganizationsPage({
         <h1 className="text-2xl font-bold">Check your organization filters</h1>
         <p className="text-sm text-slate-600">Use a supported search, category or page filter.</p>
         <Link href="/organizations" className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline">
-          Clear filters
+          <FeedText k="organizations.clearFilters" />
         </Link>
       </div>
     );
@@ -67,23 +68,23 @@ export default async function OrganizationsPage({
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-[#0F1F18] sm:text-3xl">Organizations</h1>
+          <h1 className="text-2xl font-bold text-[#0F1F18] sm:text-3xl"><FeedText k="organizations.title" /></h1>
           <p className="mt-2 max-w-prose text-sm text-[#475B50]">
-            Find communities, explore their activities, and request a regular membership. Organization roles stay separate from your platform account.
+            <FeedText k="organizations.description" />
           </p>
         </div>
         <Link
           href="/account"
           className="btn-tactile inline-flex min-h-11 items-center rounded-full bg-[#064E3B] px-5 py-2 text-sm font-semibold text-white hover:bg-[#043927]"
         >
-          Create an organization
+          <FeedText k="organizations.create" />
         </Link>
       </div>
 
       <form key={JSON.stringify(filters)} action="/organizations" className="editorial-surface space-y-4 rounded-2xl p-5">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 [&>label]:min-w-0">
           <label className="text-sm font-semibold text-[#0F1F18]">
-            Search organizations
+            <FeedText k="organizations.search" />
             <input
               type="search"
               name="q"
@@ -93,37 +94,37 @@ export default async function OrganizationsPage({
             />
           </label>
           <label className="text-sm font-semibold text-[#0F1F18]">
-            Category
+            <FeedText k="organizations.category" />
             <select
               name="category"
               defaultValue={filters.category}
               className="mt-1 min-h-11 w-full rounded-xl border border-[#DFE7E0] bg-[#FAFBF8] px-3 py-2 text-sm focus:border-[#064E3B] focus:bg-white"
             >
-              <option value="ALL">All categories</option>
+              <option value="ALL"><FeedText k="organizations.allCategories" /></option>
               {categories.map((category) => (
                 <option key={category}>{category}</option>
               ))}
             </select>
           </label>
           <label className="text-sm font-semibold text-[#0F1F18]">
-            Representation
+            <FeedText k="organizations.representation" />
             <select
               name="verified"
               defaultValue={filters.verified}
               className="mt-1 min-h-11 w-full rounded-xl border border-[#DFE7E0] bg-[#FAFBF8] px-3 py-2 text-sm focus:border-[#064E3B] focus:bg-white"
             >
-              <option value="ALL">All organizations</option>
+              <option value="ALL"><FeedText k="organizations.allOrganizations" /></option>
               <option value="VERIFIED">Verified representation</option>
             </select>
           </label>
           <label className="text-sm font-semibold text-[#0F1F18]">
-            Recruitment
+            <FeedText k="organizations.recruitment" />
             <select
               name="recruitment"
               defaultValue={filters.recruitment}
               className="mt-1 min-h-11 w-full rounded-xl border border-[#DFE7E0] bg-[#FAFBF8] px-3 py-2 text-sm focus:border-[#064E3B] focus:bg-white"
             >
-              <option value="ALL">Any status</option>
+              <option value="ALL"><FeedText k="organizations.anyStatus" /></option>
               <option value="OPEN">Open recruitment</option>
             </select>
           </label>
@@ -133,10 +134,10 @@ export default async function OrganizationsPage({
             type="submit"
             className="btn-tactile min-h-11 rounded-full bg-[#064E3B] px-5 py-2 text-sm font-semibold text-white hover:bg-[#043927]"
           >
-            Apply organization filters
+            <FeedText k="organizations.applyFilters" />
           </button>
           <Link href="/organizations" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#475B50] underline hover:text-[#064E3B]">
-            Clear filters
+            <FeedText k="organizations.clearFilters" />
           </Link>
         </div>
       </form>

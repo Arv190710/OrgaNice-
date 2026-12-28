@@ -7,6 +7,8 @@ import { getTrendingTags, searchTags } from '@/lib/server/tags';
 import { normalizeTag } from '@/lib/tags';
 import { AdminTagMergeForm } from '@/components/tags/AdminTagMergeForm';
 import { TagChip } from '@/components/ui/TagChip';
+import { FeedText } from '@/components/feed/FeedText';
+import { TopicsSearchInput } from './TopicsSearchInput';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -37,13 +39,13 @@ export default async function TagsIndexPage({
           <div className="space-y-1">
             <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#047857]">
               <Compass className="size-3.5" aria-hidden="true" />
-              <span>Unified Discovery Ecosystem</span>
+              <span><FeedText k="topics.eyebrow" /></span>
             </p>
             <h1 className="text-2xl font-bold tracking-tight text-[#0F1F18] sm:text-3xl">
-              Explore Topics &amp; Tags
+              <FeedText k="topics.title" />
             </h1>
             <p className="max-w-2xl text-sm text-[#475B50]">
-              Every tag links directly across events, active organizations, community posts, and your personal interests.
+              <FeedText k="topics.subtitle" />
             </p>
           </div>
 
@@ -52,7 +54,7 @@ export default async function TagsIndexPage({
               href="/settings#profile-topics-heading"
               className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#064E3B] px-4 text-xs font-semibold text-white hover:bg-[#043927]"
             >
-              <span>Manage your interests</span>
+              <span><FeedText k="topics.manageInterests" /></span>
               <ArrowRight className="size-3.5" aria-hidden="true" />
             </Link>
           )}
@@ -64,21 +66,13 @@ export default async function TagsIndexPage({
             <label htmlFor="tags-search-input" className="sr-only">
               Search topics and tags
             </label>
-            <input
-              id="tags-search-input"
-              type="search"
-              name="q"
-              defaultValue={query}
-              placeholder="Search topics like Sustainability, Robotics, Volunteering..."
-              maxLength={60}
-              className="w-full min-w-0 bg-transparent text-sm text-[#0F1F18] placeholder:text-[#475B50] focus:outline-none"
-            />
+            <TopicsSearchInput defaultValue={query} />
           </div>
           <button
             type="submit"
             className="btn-tactile min-h-11 rounded-xl border border-[#DFE7E0] bg-white px-4 text-sm font-semibold text-[#0F1F18] hover:border-[#047857] hover:bg-[#EEF5F0]"
           >
-            Filter tags
+            <FeedText k="topics.filterTags" />
           </button>
           {query && (
             <Link href="/topics" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#064E3B] underline">
@@ -144,7 +138,7 @@ export default async function TagsIndexPage({
       ) : (
         <section aria-labelledby="tag-categories-heading" className="space-y-4">
           <h2 id="tag-categories-heading" className="text-lg font-bold text-[#0F1F18]">
-            Interest Categories &amp; Related Tags
+            <FeedText k="topics.categoriesHeading" />
           </h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {INTEREST_CATALOG.map((category) => (
@@ -163,7 +157,7 @@ export default async function TagsIndexPage({
                     href={`/topics/${category.slug}`}
                     className="text-xs font-semibold text-[#064E3B] hover:underline"
                   >
-                    Explore
+                    <FeedText k="topics.explore" />
                   </Link>
                 </div>
                 {category.subTags.length > 0 ? (

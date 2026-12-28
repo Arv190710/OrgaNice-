@@ -13,6 +13,7 @@ import { CommunityPostCard } from '@/components/feed/CommunityPostCard';
 import { FeedComposerToggle } from '@/components/feed/FeedComposerToggle';
 import { FeedDiscoveryControls } from '@/components/feed/FeedDiscoveryControls';
 import { FeedSplitLayout } from '@/components/feed/FeedSplitLayout';
+import { FeedText } from '@/components/feed/FeedText';
 import { HypePreview } from '@/components/feed/HypePreview';
 import { InformationFirstEventCard } from '@/components/events/InformationFirstEventCard';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
@@ -37,9 +38,9 @@ function getJakartaGreeting(): string {
     timeZone: 'Asia/Jakarta',
   }).format(new Date());
   const hour = Number(hourStr);
-  if (!Number.isNaN(hour) && hour < 12) return 'Good morning';
-  if (!Number.isNaN(hour) && hour < 17) return 'Good afternoon';
-  return 'Good evening';
+  if (!Number.isNaN(hour) && hour < 12) return 'feed.greeting.morning';
+  if (!Number.isNaN(hour) && hour < 17) return 'feed.greeting.afternoon';
+  return 'feed.greeting.evening';
 }
 
 function parseTab(raw: unknown, view: string): DiscoveryTab {
@@ -255,16 +256,16 @@ export default async function FeedPage({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-[#0F1F18] sm:text-[26px]">
-              {greeting}, {displayName}
+              <FeedText k={greeting} />, {displayName}
             </h1>
             <p className="mt-1 text-sm text-[#475B50]">
-              Here are events worth exploring based on your interests.
+              <FeedText k="feed.greeting.eventsSubtitle" />
             </p>
           </div>
           {identity && (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="inline-flex items-center rounded-full border border-[#DFE7E0] bg-[#F9FAF8] px-2.5 py-1 text-xs font-semibold text-[#0F1F18]">
-                General User
+                <FeedText k="feed.greeting.generalUser" />
               </span>
               <PersonalVerifiedBadge verified={identity.profile.is_personal_verified} />
               <PromoterOrgTag
@@ -308,7 +309,7 @@ export default async function FeedPage({
                 </span>
               )}
               <Link href="/settings?section=interests#profile-topics-heading" className="text-[#064E3B] hover:underline">
-                Customize interests
+                <FeedText k="feed.greeting.customizeInterests" />
               </Link>
             </div>
           </div>
@@ -412,14 +413,14 @@ export default async function FeedPage({
               <div className="flex items-end justify-between gap-2">
                 <div>
                   <h2 id="trending-for-you-heading" className="text-lg font-bold tracking-tight text-[#0F1F18]">
-                    Trending for You
+                    <FeedText k="feed.trending.heading" />
                   </h2>
                   <p className="text-xs text-[#475B50]">
                     Active upcoming events ranked from registrations, saves, and your interest tags.
                   </p>
                 </div>
                 <Link href="/feed?tab=TRENDING" className="text-xs font-semibold text-[#064E3B] hover:underline">
-                  See trending
+                  <FeedText k="feed.trending.seeTrending" />
                 </Link>
               </div>
               <div className="space-y-3">
@@ -479,7 +480,7 @@ export default async function FeedPage({
                     href="/settings#profile-topics-heading"
                     className="inline-flex min-h-10 items-center rounded-lg border border-[#047857] bg-[#EEF5F0] px-3.5 text-xs font-semibold text-[#064E3B] hover:bg-[#E1EDE4]"
                   >
-                    Customize interests
+                    <FeedText k="feed.greeting.customizeInterests" />
                   </Link>
                 </div>
               )}
@@ -752,10 +753,10 @@ export default async function FeedPage({
               <section aria-labelledby="live-upcoming" className="editorial-surface rounded-2xl p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <h2 id="live-upcoming" className="text-sm font-bold text-[#0F1F18]">
-                    Upcoming Events
+                    <FeedText k="feed.sidebar.upcomingEvents" />
                   </h2>
                   <Link href="/events" className="text-xs font-semibold text-[#064E3B] hover:underline">
-                    See all
+                    <FeedText k="feed.sidebar.seeAll" />
                   </Link>
                 </div>
                 {discovery.events.filter((e) => !e.cancelled_at).length > 0 ? (
@@ -802,10 +803,10 @@ export default async function FeedPage({
                 <section aria-labelledby="followed-orgs-heading" className="editorial-surface rounded-2xl p-3.5 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <h2 id="followed-orgs-heading" className="text-sm font-bold text-[#0F1F18]">
-                      Organizations You Follow
+                      <FeedText k="feed.sidebar.orgsYouFollow" />
                     </h2>
                     <Link href="/connections?mode=ORGANIZATIONS&following=FOLLOWING" className="text-xs font-semibold text-[#064E3B] hover:underline">
-                      Manage
+                      <FeedText k="feed.sidebar.manage" />
                     </Link>
                   </div>
                   {discovery.followedOrganizations.length > 0 ? (
@@ -827,7 +828,7 @@ export default async function FeedPage({
                     </ul>
                   ) : (
                     <p className="text-xs text-[#475B50]">
-                      Follow public communities to prioritize them here.
+                      <FeedText k="feed.sidebar.followedOrgsEmpty" />
                     </p>
                   )}
                 </section>
@@ -837,10 +838,10 @@ export default async function FeedPage({
               <section aria-labelledby="live-recommended" className="editorial-surface rounded-2xl p-3.5 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <h2 id="live-recommended" className="text-sm font-bold text-[#0F1F18]">
-                    Suggested Organizations
+                    <FeedText k="feed.sidebar.suggestedOrgs" />
                   </h2>
                   <Link href="/organizations" className="text-xs font-semibold text-[#064E3B] hover:underline">
-                    See all
+                    <FeedText k="feed.sidebar.seeAll" />
                   </Link>
                 </div>
                 {discovery.suggestedOrganizations.length > 0 ? (

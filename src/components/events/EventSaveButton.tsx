@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Bookmark, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/lib/i18n';
 
 export interface EventSaveButtonProps {
   eventId: string;
@@ -22,6 +23,7 @@ export function EventSaveButton({
   onSavedChange,
   className,
 }: EventSaveButtonProps) {
+  const { t } = useI18n();
   const router = useRouter();
   const [saved, setSaved] = useState(initialSaved);
   const [busy, setBusy] = useState(false);
@@ -55,7 +57,7 @@ export function EventSaveButton({
       }
     } catch {
       setSaved(!optimistic);
-      setError('Connection failed while saving.');
+      setError(t('events.connectionFailedWhileSaving'));
     } finally {
       setBusy(false);
     }
@@ -68,7 +70,7 @@ export function EventSaveButton({
         onClick={handleToggle}
         disabled={busy}
         aria-pressed={saved}
-        aria-label={saved ? 'Remove event from saved' : 'Save event'}
+        aria-label={saved ? t('events.removeEventFromSaved') : t('events.saveEvent')}
         className={cn(
           'btn-tactile inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#064E3B] disabled:opacity-60',
           size === 'sm' ? 'min-h-11 px-3 text-xs sm:min-h-9' : 'min-h-11 px-3.5 text-sm',
@@ -82,7 +84,7 @@ export function EventSaveButton({
         ) : (
           <Bookmark className="size-3.5 shrink-0 text-[#475B50]" aria-hidden="true" />
         )}
-        <span className="whitespace-nowrap">{saved ? 'Saved' : 'Save'}</span>
+        <span className="whitespace-nowrap">{saved ? t('events.saved') : t('events.save')}</span>
       </button>
       {error && (
         <span role="alert" className="text-[11px] font-medium text-[#BE123C]">

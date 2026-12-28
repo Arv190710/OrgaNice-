@@ -11,6 +11,7 @@ import { getVerifiedIdentity } from '@/lib/auth/identity';
 import { LiveConnectionActions } from '@/components/profile/LiveConnectionActions';
 import { profileActivityFiltersSchema } from '@/lib/profile-activity';
 import { ProfileParticipation } from '@/components/profile/ProfileParticipation';
+import { FeedText } from '@/components/feed/FeedText';
 import { normalizeTag } from '@/lib/tags';
 import { PersonalVerifiedBadge, PromoterOrgTag } from '@/components/ui/IdentityBadges';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
@@ -300,7 +301,7 @@ export default async function ProfilePage({ params, searchParams }: Props) {
               className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] px-4 text-sm font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0]"
             >
               <CalendarDays className="size-4 text-[#047857]" aria-hidden="true" />
-              <span>Explore campus events</span>
+              <span><FeedText k="profile.exploreCampusEvents" /></span>
             </Link>
             {profile.canEdit && (
               <Link
@@ -308,7 +309,7 @@ export default async function ProfilePage({ params, searchParams }: Props) {
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] px-4 text-sm font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0]"
               >
                 <Users className="size-4 text-[#047857]" aria-hidden="true" />
-                <span>Your organization memberships</span>
+                <span><FeedText k="profile.orgMemberships" /></span>
               </Link>
             )}
           </div>

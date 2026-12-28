@@ -31,19 +31,22 @@ import { MobileBottomNav } from './MobileBottomNav';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { PersonalVerifiedBadge } from '@/components/ui/IdentityBadges';
 import { ContextInspector } from './ContextInspector';
+import { LanguageToggle } from '@/components/LanguageToggle';
+import { useI18n } from '@/lib/i18n';
 
 const navigation = [
-  { label: 'Home', href: '/feed', icon: Home },
-  { label: 'Explore', href: '/topics', icon: Compass },
-  { label: 'Events', href: '/events', icon: Calendar },
-  { label: 'Organizations', href: '/organizations', icon: Building2 },
-  { label: 'Saved', href: '/feed?view=SAVED', icon: Bookmark },
-  { label: 'My Activity', href: '/profile#profile-participation-heading', icon: Activity },
-  { label: 'Profile', href: '/profile', icon: User },
-  { label: 'Connections', href: '/connections', icon: Users },
+  { labelKey: 'nav.home', href: '/feed', icon: Home },
+  { labelKey: 'nav.explore', href: '/topics', icon: Compass },
+  { labelKey: 'nav.events', href: '/events', icon: Calendar },
+  { labelKey: 'nav.organizations', href: '/organizations', icon: Building2 },
+  { labelKey: 'nav.saved', href: '/feed?view=SAVED', icon: Bookmark },
+  { labelKey: 'nav.myActivity', href: '/profile#profile-participation-heading', icon: Activity },
+  { labelKey: 'nav.profile', href: '/profile', icon: User },
+  { labelKey: 'nav.connections', href: '/connections', icon: Users },
 ];
 
 function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNavigate?: () => void }) {
+  const { t } = useI18n();
   const pathname = usePathname();
   const active = (href: string) =>
     pathname === href ||
@@ -80,7 +83,7 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
                 <PersonalVerifiedBadge verified={viewer.isPersonalVerified} compact />
               </div>
               <div className="mt-0.5 flex flex-wrap items-center gap-1">
-                <span className="text-[11px] font-medium text-[#475B50]">General User</span>
+                <span className="text-[11px] font-medium text-[#475B50]">{t('nav.generalUser')}</span>
                 {viewer.isPromoter && (
                   <span className="inline-flex items-center rounded border border-[#E5D3A3] bg-[#FFFBEB] px-1.5 py-0.5 text-[10px] font-semibold text-[#78350F]">
                     Promoter
@@ -93,7 +96,7 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
       )}
 
       <nav aria-label="Primary navigation" className="scrollbar-none flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
-        {navigation.map(({ label, href, icon: Icon }) => (
+        {navigation.map(({ labelKey, href, icon: Icon }) => (
           <Link
             key={href}
             href={href}
@@ -107,7 +110,7 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
           >
             <span className="flex items-center gap-2.5">
               <Icon className="size-4 shrink-0" aria-hidden="true" />
-              {label}
+              {t(labelKey)}
             </span>
           </Link>
         ))}
@@ -124,7 +127,7 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
             }`}
           >
             <Handshake className="size-4 shrink-0" aria-hidden="true" />
-            Promoters &amp; Partners
+            {t('nav.promotersAndPartners')}
           </Link>
           <Link
             href="/dashboard/org"
@@ -137,7 +140,7 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
             }`}
           >
             <LayoutDashboard className="size-4 shrink-0" aria-hidden="true" />
-            Organization Workspace
+            {t('nav.orgWorkspace')}
           </Link>
           <Link
             href="/identity/verification"
@@ -195,7 +198,7 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
                 onClick={onNavigate}
                 className="text-[11px] font-semibold text-[#064E3B] hover:underline"
               >
-                Edit interests
+                {t('settings.editInterests')}
               </Link>
             </div>
             {viewer.interests && viewer.interests.length > 0 ? (
@@ -231,17 +234,17 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
               <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-[#EEF5F0] text-[#059669]">
                 <ShieldCheck className="size-3.5" aria-hidden="true" />
               </span>
-              <p className="font-bold text-[#064E3B]">Verify your account</p>
+              <p className="font-bold text-[#064E3B]">{t('nav.verifyYourAccount')}</p>
             </div>
             <p className="text-[11px] leading-snug text-[#475B50]">
-              Get a personal verified check beside your name with private evidence review.
+              {t('nav.verifyDesc')}
             </p>
             <Link
               href="/identity/verification"
               onClick={onNavigate}
               className="btn-tactile inline-flex min-h-9 w-full items-center justify-center rounded-full bg-[#064E3B] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#043927]"
             >
-              Verify now
+              {t('nav.verifyNow')}
             </Link>
           </>
         ) : viewer ? (
@@ -249,7 +252,7 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
             <p className="font-bold text-[#064E3B] [overflow-wrap:anywhere]">{viewer.name}</p>
             <div className="flex flex-wrap gap-1.5">
               <span className="rounded-md bg-white px-2 py-0.5 font-medium text-[#064E3B] border border-[#CFE0D4]">
-                General User
+                {t('nav.generalUser')}
               </span>
               {viewer.isPromoter && (
                 <span className="rounded-md bg-white px-2 py-0.5 font-medium text-[#064E3B] border border-[#CFE0D4]">
@@ -291,6 +294,7 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
 }
 
 export function LiveShell({ viewer, children }: { viewer: LiveViewer | null; children: React.ReactNode }) {
+  const { t } = useI18n();
   const pathname = usePathname();
   const router = useRouter();
   const feed = pathname === '/feed';
@@ -343,12 +347,12 @@ export function LiveShell({ viewer, children }: { viewer: LiveViewer | null; chi
                 type="search"
                 name="q"
                 aria-label="Search events or hashtag topics"
-                placeholder="Search events, orgs, or #topics..."
+                placeholder={t('nav.searchPlaceholder')}
                 maxLength={100}
                 className="min-h-10 min-w-0 w-full flex-1 bg-transparent px-2 text-sm text-[#0F1F18] placeholder-[#475B50] focus-visible:outline-none"
               />
               <button type="submit" className="min-h-10 shrink-0 px-2.5 text-xs font-semibold text-[#064E3B] sm:px-3">
-                Search
+                {t('common.search')}
               </button>
             </form>
             {!feed && (
@@ -367,19 +371,20 @@ export function LiveShell({ viewer, children }: { viewer: LiveViewer | null; chi
                 ) : (
                   <PanelRightOpen className="size-4 text-[#059669]" aria-hidden="true" />
                 )}
-                <span>Inspector</span>
+                <span>{t('nav.inspector')}</span>
               </button>
             )}
+            <LanguageToggle className="shrink-0 text-[#0F1F18]" />
             <Link
               href="/events/new"
               className="btn-tactile hidden min-h-11 items-center rounded-full bg-[#064E3B] hover:bg-[#043927] px-4 text-xs font-semibold text-white sm:inline-flex"
             >
-              Publish event
+              {t('nav.publishEvent')}
             </Link>
             {viewer ? (
               <div className="flex shrink-0 items-center gap-2">
                 <span className="hidden rounded-full border border-[#DFE7E0] bg-[#EEF5F0] px-2.5 py-1 text-xs font-semibold text-[#064E3B] lg:inline-flex">
-                  General User
+                  {t('nav.generalUser')}
                 </span>
                 {viewer.isPromoter && (
                   <Link

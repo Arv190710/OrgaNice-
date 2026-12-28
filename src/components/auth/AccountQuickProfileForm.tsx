@@ -25,18 +25,19 @@ import type { AccountOrganization } from '@/lib/organizations';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { PersonalVerifiedBadge, PromoterOrgTag } from '@/components/ui/IdentityBadges';
 import { MediaImage } from '@/components/ui/MediaImage';
+import { useI18n } from '@/lib/i18n';
 
 const AVATAR_PRESETS = [
-  { label: 'Community Photo', path: '/images/ui/event-thumb-community.jpg' },
-  { label: 'Campus Photo', path: '/images/landing/hero-campus.jpg' },
-  { label: 'Organizer Photo', path: '/images/landing/mindmap-organizer.jpg' },
-  { label: 'Students Photo', path: '/images/landing/mindmap-students.jpg' },
+  { labelKey: 'auth.quickProfile.presets.communityPhoto', path: '/images/ui/event-thumb-community.jpg' },
+  { labelKey: 'auth.quickProfile.presets.campusPhoto', path: '/images/landing/hero-campus.jpg' },
+  { labelKey: 'auth.quickProfile.presets.organizerPhoto', path: '/images/landing/mindmap-organizer.jpg' },
+  { labelKey: 'auth.quickProfile.presets.studentsPhoto', path: '/images/landing/mindmap-students.jpg' },
 ] as const;
 
 const COVER_PRESETS = [
-  { label: 'Botanical Cove', path: '/images/ui/org-cover-botanical.jpg' },
-  { label: 'Campus Street', path: '/images/landing/campus-street.jpg' },
-  { label: 'Partners', path: '/images/landing/mindmap-partners.jpg' },
+  { labelKey: 'auth.quickProfile.presets.botanicalCove', path: '/images/ui/org-cover-botanical.jpg' },
+  { labelKey: 'auth.quickProfile.presets.campusStreet', path: '/images/landing/campus-street.jpg' },
+  { labelKey: 'auth.quickProfile.presets.partners', path: '/images/landing/mindmap-partners.jpg' },
 ] as const;
 
 const fieldClass =
@@ -71,6 +72,7 @@ export function AccountQuickProfileForm({
   organizations,
   activePromotionOrg,
 }: AccountQuickProfileFormProps) {
+  const { t } = useI18n();
   const router = useRouter();
   const [doc, setDoc] = useState<ProfileDocument>(initial);
   const [savedDoc, setSavedDoc] = useState<ProfileDocument>(initial);
@@ -111,7 +113,7 @@ export function AccountQuickProfileForm({
     setStatusMessage('');
 
     if (file.size > 2 * 1024 * 1024) {
-      setErrorMessage('Profile image must be 2 MB or smaller.');
+      setErrorMessage(t('auth.quickProfile.imageTooLarge'));
       return;
     }
 
@@ -125,16 +127,16 @@ export function AccountQuickProfileForm({
       });
       const result = await res.json();
       if (!res.ok || !result?.url) {
-        throw new Error(result?.error?.message || 'Unable to upload this image file.');
+        throw new Error(result?.error?.message || t('auth.quickProfile.uploadError'));
       }
       const fullUrl =
         typeof window !== 'undefined' && String(result.url).startsWith('/')
           ? `${window.location.origin}${result.url}`
           : String(result.url);
       setDoc((prev) => ({ ...prev, avatarUrl: fullUrl }));
-      setStatusMessage('Photo uploaded from device. Click Save profile to apply it.');
+      setStatusMessage(t('auth.quickProfile.uploadSuccess'));
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Unable to upload image.');
+      setErrorMessage(err instanceof Error ? err.message : t('auth.quickProfile.uploadGenericError'));
     } finally {
       setUploadingAvatar(false);
     }
@@ -162,7 +164,7 @@ export function AccountQuickProfileForm({
       });
       const result = await res.json();
       if (!res.ok) {
-        throw new Error(result.error?.message || 'Unable to save profile changes.');
+        throw new Error(result.error?.message || t('auth.quickProfile.saveError'));
       }
 
       if (preferredLocation.trim() !== savedLocation.trim()) {
@@ -188,10 +190,10 @@ export function AccountQuickProfileForm({
       if (Number.isInteger(result.revision)) {
         setRevision(result.revision);
       }
-      setStatusMessage('Profile photo, identity, and affiliation changes saved.');
+      setStatusMessage(t('auth.quickProfile.saveSuccess'));
       router.refresh();
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Unable to save profile.');
+      setErrorMessage(err instanceof Error ? err.message : t('auth.quickProfile.saveGenericError'));
     } finally {
       setPending(false);
     }
@@ -224,7 +226,7 @@ export function AccountQuickProfileForm({
               <div className="w-fit shrink-0 rounded-full border-4 border-white bg-white shadow-sm">
                 <AvatarBadge
                   src={isProfileHttpUrl(doc.avatarUrl) ? doc.avatarUrl : null}
-                  name={doc.fullName || 'User'}
+                  name={doc.fullName || t('auth.quickProfile.userFallback')}
                   className="size-20 text-xl sm:size-24 sm:text-2xl"
                 />
               </div>
@@ -243,7 +245,7 @@ export function AccountQuickProfileForm({
 
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full border border-[#DFE7E0] bg-[#EEF5F0] px-3 py-1 text-xs font-semibold text-[#064E3B]">
-                General User
+                {t('auth.quickProfile.generalUser')}
               </span>
               <span className="rounded-full border border-[#DFE7E0] bg-[#F9FAF8] px-3 py-1 text-xs font-semibold text-[#475B50]">
                 {platformRole.replaceAll('_', ' ')}
@@ -254,7 +256,7 @@ export function AccountQuickProfileForm({
                   ['ORG_OWNER', 'ORG_ADMIN'].includes(org.membershipRole)
               ) && (
                 <span className="rounded-full border border-[#DFE7E0] bg-[#EEF5F0] px-3 py-1 text-xs font-semibold text-[#064E3B]">
-                  Organization Leader
+                  {t('auth.quickProfile.orgLeader')}
                 </span>
               )}
               <PromoterOrgTag
@@ -295,17 +297,17 @@ export function AccountQuickProfileForm({
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DFE7E0]/80 pb-4">
           <div>
             <h2 id="quick-profile-editor-heading" className="text-lg font-bold text-[#0F1F18]">
-              Customize your profile identity
+              {t('auth.quickProfile.customizeHeading')}
             </h2>
             <p className="mt-1 text-xs text-[#475B50]">
-              Upload a photo from your device, update your name, high school or university, social links, and organization roles.
+              {t('auth.quickProfile.customizeSubtitle')}
             </p>
           </div>
           <Link
             href={`/profile/${userId}`}
             className="inline-flex min-h-10 items-center rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] px-3.5 text-xs font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0]"
           >
-            Preview public page
+            {t('auth.quickProfile.previewPublicPage')}
           </Link>
         </div>
 
@@ -314,7 +316,7 @@ export function AccountQuickProfileForm({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#064E3B]">
               <ImageIcon className="size-3.5" aria-hidden="true" />
-              <span>Profile Picture</span>
+              <span>{t('auth.quickProfile.profilePicture')}</span>
             </span>
             {doc.avatarUrl && (
               <button
@@ -322,7 +324,7 @@ export function AccountQuickProfileForm({
                 onClick={() => update('avatarUrl', '')}
                 className="text-xs font-semibold text-[#475B50] hover:text-[#BE123C]"
               >
-                Use initials instead
+                {t('auth.quickProfile.useInitials')}
               </button>
             )}
           </div>
@@ -330,7 +332,7 @@ export function AccountQuickProfileForm({
           <div className="flex flex-wrap items-start gap-3.5">
             <AvatarBadge
               src={isProfileHttpUrl(doc.avatarUrl) ? doc.avatarUrl : null}
-              name={doc.fullName || 'User'}
+              name={doc.fullName || t('auth.quickProfile.userFallback')}
               className="size-16 shrink-0 text-sm"
             />
             <div className="min-w-0 flex-1 space-y-2.5">
@@ -350,9 +352,9 @@ export function AccountQuickProfileForm({
                   }`}
                 >
                   <Upload className="size-3.5" aria-hidden="true" />
-                  <span>{uploadingAvatar ? 'Uploading photo...' : 'Choose image file'}</span>
+                  <span>{uploadingAvatar ? t('auth.quickProfile.uploadingPhoto') : t('auth.quickProfile.chooseImageFile')}</span>
                 </label>
-                <span className="text-[11px] text-[#475B50]">PNG, JPEG, or WebP (max 2 MB)</span>
+                <span className="text-[11px] text-[#475B50]">{t('auth.quickProfile.imageHint')}</span>
               </div>
 
               <div className="flex flex-wrap gap-2">
@@ -375,14 +377,14 @@ export function AccountQuickProfileForm({
                         alt=""
                         className="size-6 shrink-0 rounded-full border border-[#DFE7E0] object-cover"
                       />
-                      <span>{preset.label}</span>
+                      <span>{t(preset.labelKey)}</span>
                     </button>
                   );
                 })}
               </div>
 
               <label className="block text-xs font-semibold text-[#475B50]">
-                Custom image URL
+                {t('auth.quickProfile.customImageUrl')}
                 <input
                   type="url"
                   maxLength={1000}
@@ -397,7 +399,7 @@ export function AccountQuickProfileForm({
 
           <div className="space-y-2 border-t border-[#DFE7E0]/70 pt-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-[#475B50]">Cover banner theme</span>
+              <span className="text-xs font-semibold text-[#475B50]">{t('auth.quickProfile.coverBannerTheme')}</span>
               <div className="flex flex-wrap gap-1.5">
                 {COVER_PRESETS.map((preset) => {
                   const active = doc.coverPhotoUrl.endsWith(preset.path);
@@ -413,14 +415,14 @@ export function AccountQuickProfileForm({
                           : 'border-[#DFE7E0] bg-white text-[#475B50] hover:border-[#047857] hover:text-[#0F1F18]'
                       }`}
                     >
-                      {preset.label}
+                      {t(preset.labelKey)}
                     </button>
                   );
                 })}
               </div>
             </div>
             <label className="block text-xs font-semibold text-[#475B50]">
-              Custom cover image URL (optional)
+              {t('auth.quickProfile.customCoverUrl')}
               <input
                 type="url"
                 maxLength={1000}
@@ -436,7 +438,7 @@ export function AccountQuickProfileForm({
         {/* Name, Handle, School / Institution */}
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-semibold text-[#0F1F18]">
-            Display name
+            {t('auth.quickProfile.displayName')}
             <input
               required
               minLength={2}
@@ -447,7 +449,7 @@ export function AccountQuickProfileForm({
             />
           </label>
           <label className="text-sm font-semibold text-[#0F1F18]">
-            Username handle
+            {t('auth.quickProfile.usernameHandle')}
             <input
               required
               maxLength={41}
@@ -459,7 +461,7 @@ export function AccountQuickProfileForm({
 
           <div>
             <label htmlFor="quick-institution-input" className="text-sm font-semibold text-[#0F1F18]">
-              School, university, or institution
+              {t('auth.quickProfile.institution')}
             </label>
             <input
               id="quick-institution-input"
@@ -467,27 +469,27 @@ export function AccountQuickProfileForm({
               maxLength={150}
               value={doc.institutionAffiliation}
               onChange={(e) => update('institutionAffiliation', e.target.value)}
-              placeholder="e.g. SMA Negeri 8 Jakarta, Universitas Indonesia"
+              placeholder={t('auth.quickProfile.institutionPlaceholder')}
               className={fieldClass}
             />
             <p id="quick-institution-help" className="mt-1 text-xs font-normal text-[#475B50]">
-              High school students, university students, and professionals can enter their current school or workplace.
+              {t('auth.quickProfile.institutionHelp')}
             </p>
           </div>
 
           <label className="text-sm font-semibold text-[#0F1F18]">
-            Grade, cohort, or class (optional)
+            {t('auth.quickProfile.academicYear')}
             <input
               maxLength={60}
               value={doc.academicYear}
               onChange={(e) => update('academicYear', e.target.value)}
-              placeholder="e.g. Grade 11, Class of 2027"
+              placeholder={t('auth.quickProfile.academicYearPlaceholder')}
               className={fieldClass}
             />
           </label>
 
           <label className="text-sm font-semibold text-[#0F1F18]">
-            City or discovery area
+            {t('auth.quickProfile.city')}
             <input
               maxLength={120}
               value={preferredLocation}
@@ -495,18 +497,18 @@ export function AccountQuickProfileForm({
                 setPreferredLocation(e.target.value);
                 setStatusMessage('');
               }}
-              placeholder="e.g. Jakarta, Bandung, or Online"
+              placeholder={t('auth.quickProfile.cityPlaceholder')}
               className={fieldClass}
             />
           </label>
 
           <label className="text-sm font-semibold text-[#0F1F18]">
-            Public role or headline
+            {t('auth.quickProfile.headline')}
             <input
               maxLength={100}
               value={doc.headline}
               onChange={(e) => update('headline', e.target.value)}
-              placeholder="e.g. Student Volunteer · GreenFuture Community"
+              placeholder={t('auth.quickProfile.headlinePlaceholder')}
               className={fieldClass}
             />
           </label>
@@ -517,15 +519,15 @@ export function AccountQuickProfileForm({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#064E3B]">
               <Building2 className="size-3.5" aria-hidden="true" />
-              <span>Organizations &amp; Promotion Affiliation</span>
+              <span>{t('auth.quickProfile.orgsHeading')}</span>
             </span>
             <div className="flex flex-wrap gap-2 text-xs font-semibold">
               <Link href="/organizations" className="text-[#064E3B] hover:underline">
-                Browse organizations
+                {t('auth.quickProfile.browseOrgs')}
               </Link>
               <span aria-hidden="true">·</span>
               <Link href="/partners" className="text-[#064E3B] hover:underline">
-                Promoter workspace
+                {t('auth.quickProfile.promoterWorkspace')}
               </Link>
             </div>
           </div>
@@ -540,31 +542,31 @@ export function AccountQuickProfileForm({
                     'headline',
                     `${
                       org.membershipRole === 'ORG_OWNER' || org.membershipRole === 'ORG_ADMIN'
-                        ? 'Leader'
-                        : 'Member'
-                    } at ${org.name}`.slice(0, 100)
+                        ? t('auth.quickProfile.leaderAt')
+                        : t('auth.quickProfile.memberAt')
+                    } ${t('auth.quickProfile.at')} ${org.name}`.slice(0, 100)
                   )
                 }
                 className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[#DFE7E0] bg-white px-3 text-xs font-medium text-[#0F1F18] hover:border-[#047857] hover:bg-[#EEF5F0]"
               >
                 <Building2 className="size-3.5 text-[#047857]" aria-hidden="true" />
-                <span>Feature {org.name}</span>
+                <span>{t('auth.quickProfile.feature')} {org.name}</span>
               </button>
             ))}
             {activePromoOrgs.map((org) => (
               <button
                 key={org.id}
                 type="button"
-                onClick={() => update('headline', `Promoter · ${org.name}`.slice(0, 100))}
+                onClick={() => update('headline', `${t('auth.quickProfile.promoterPrefix')} ${org.name}`.slice(0, 100))}
                 className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[#E5D3A3] bg-[#FFFBEB] px-3 text-xs font-medium text-[#78350F] hover:bg-[#FEF3C7]"
               >
                 <Megaphone className="size-3.5" aria-hidden="true" />
-                <span>Feature {org.name}</span>
+                <span>{t('auth.quickProfile.feature')} {org.name}</span>
               </button>
             ))}
             {activeLeaderOrgs.length === 0 && activePromoOrgs.length === 0 && (
               <p className="text-xs text-[#475B50]">
-                Create or join a community organization below, or set up a Promotion Organization in the Promoter workspace to display your affiliation.
+                {t('auth.quickProfile.noOrgsHint')}
               </p>
             )}
           </div>
@@ -574,7 +576,7 @@ export function AccountQuickProfileForm({
         <div className="space-y-3 rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] p-4">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#064E3B]">
             <Link2 className="size-3.5" aria-hidden="true" />
-            <span>Connected social &amp; website links</span>
+            <span>{t('auth.quickProfile.socialHeading')}</span>
           </span>
           <div className="grid gap-3 sm:grid-cols-2">
             {socialProviders.map((provider) => (
@@ -587,8 +589,8 @@ export function AccountQuickProfileForm({
                       ? 'LinkedIn'
                       : provider === 'instagram'
                         ? 'Instagram'
-                        : 'Website'}{' '}
-                URL
+                        : t('auth.quickProfile.websiteLabel')}{' '}
+                {t('auth.quickProfile.urlSuffix')}
                 <input
                   type="url"
                   maxLength={1000}
@@ -608,13 +610,13 @@ export function AccountQuickProfileForm({
         </div>
 
         <label className="block text-sm font-semibold text-[#0F1F18]">
-          Short bio
+          {t('auth.quickProfile.shortBio')}
           <textarea
             rows={3}
             maxLength={2000}
             value={doc.bio}
             onChange={(e) => update('bio', e.target.value)}
-            placeholder="Share your interests, activities, or community goals..."
+            placeholder={t('auth.quickProfile.shortBioPlaceholder')}
             className={fieldClass}
           />
         </label>
@@ -644,7 +646,7 @@ export function AccountQuickProfileForm({
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#DFE7E0] bg-white px-4 text-sm font-semibold text-[#0F1F18] hover:border-[#047857] hover:bg-[#F9FAF8]"
             >
               <ArrowLeft className="size-4" aria-hidden="true" />
-              <span>Back</span>
+              <span>{t('auth.quickProfile.back')}</span>
             </Link>
             {dirty && (
               <button
@@ -657,7 +659,7 @@ export function AccountQuickProfileForm({
                 }}
                 className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] px-4 text-sm font-semibold text-[#475B50] hover:text-[#0F1F18]"
               >
-                Reset
+                {t('auth.quickProfile.reset')}
               </button>
             )}
           </div>
@@ -668,7 +670,7 @@ export function AccountQuickProfileForm({
             className="btn-tactile inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[#064E3B] px-5 text-sm font-semibold text-white hover:bg-[#043927] disabled:opacity-60"
           >
             <Save className="size-4" aria-hidden="true" />
-            <span>{pending ? 'Saving...' : 'Save profile'}</span>
+            <span>{pending ? t('auth.quickProfile.saving') : t('auth.quickProfile.saveProfile')}</span>
           </button>
         </div>
       </form>

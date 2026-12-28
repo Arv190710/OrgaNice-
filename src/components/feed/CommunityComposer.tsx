@@ -8,6 +8,7 @@ import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { communitySaveSchema, type CommunityPost } from '@/lib/community';
 import type { AccountOrganization } from '@/lib/organizations';
 import type { VisibleEvent } from '@/lib/events';
+import { useI18n } from '@/lib/i18n';
 
 const draftSchema = z
   .object({
@@ -47,6 +48,7 @@ export function CommunityComposer({
   events: VisibleEvent[];
   post?: CommunityPost;
 }) {
+  const { t } = useI18n();
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [refreshing, startTransition] = useTransition();
@@ -169,12 +171,12 @@ export function CommunityComposer({
       },
     });
     if (!result.success) {
-      setError(result.error.issues[0]?.message || 'Check your post.');
+      setError(result.error.issues[0]?.message || t('feed.composer.checkError'));
       return;
     }
     const payload = JSON.stringify(result.data);
     if (new TextEncoder().encode(payload).byteLength > 16384) {
-      setError('This post is too large. Shorten the text or image addresses.');
+      setError(t('feed.composer.tooLargeError'));
       return;
     }
     write({ ...draft, requestId });
@@ -188,11 +190,11 @@ export function CommunityComposer({
       const data = await response.json();
       if (!response.ok) {
         if (data.error?.code === 'STALE_POST') setConflict(true);
-        setError(data.error?.message || 'The post could not be published.');
+        setError(data.error?.message || t('feed.composer.publishError'));
         return;
       }
       if (!data.post?.id) {
-        setError('Publication could not be confirmed. Check your feed before retrying.');
+        setError(t('feed.composer.unconfirmedError'));
         return;
       }
       clear();
@@ -201,7 +203,7 @@ export function CommunityComposer({
         router.refresh();
       });
     } catch {
-      setError('Publication could not be confirmed. Your draft is retained; check your feed before retrying.');
+      setError(t('feed.composer.unavailableError'));
     } finally {
       setSaving(false);
     }
@@ -217,7 +219,7 @@ export function CommunityComposer({
       className="editorial-surface ui-enter scroll-mt-24 space-y-3 rounded-2xl p-4"
     >
       <h2 id="community-composer-heading" className="sr-only">
-        {post ? 'Edit your post' : 'Share something with the community'}
+        {post ? t('feed.composer.editHeading') : t('feed.composer.createHeading')}
       </h2>
 
       {(!parsed.success || stale) && (
@@ -227,8 +229,8 @@ export function CommunityComposer({
         >
           <p>
             {stale
-              ? 'This draft is based on an older revision. Download it before reloading the saved post.'
-              : 'The saved browser draft is unreadable. Download it before clearing it.'}
+              ? t('feed.composer.staleDraft')
+              : t('feed.composer.unreadableDraft')}
           </p>
           <button
             type="button"
@@ -238,14 +240,14 @@ export function CommunityComposer({
             }}
             className={secondaryBtn}
           >
-            Clear draft and reload
+            {t('feed.composer.clearAndReload')}
           </button>
         </div>
       )}
 
       <form
         onSubmit={publish}
-        aria-label={post ? 'Edit community post' : 'Publish community post'}
+        aria-label={post ? t('feed.composer.editAria') : t('feed.composer.createAria')}
         aria-busy={pending}
         className="space-y-3"
       >
@@ -254,7 +256,7 @@ export function CommunityComposer({
             <AvatarBadge src={viewerAvatar} name={viewerName} className="mt-0.5 size-10 text-xs" />
             <div className="min-w-0 flex-1 space-y-2">
               <label htmlFor="community-post-content" className="sr-only">
-                Your update
+                {t('feed.composer.yourUpdate')}
               </label>
               <textarea
                 id="community-post-content"
@@ -263,26 +265,26 @@ export function CommunityComposer({
                 required
                 maxLength={6000}
                 rows={post ? 4 : 2}
-                placeholder="Share something with the community..."
+                placeholder={t('feed.composer.contentPlaceholder')}
                 className="w-full resize-y rounded-2xl border border-[#DFE7E0] bg-[#FAFBF8] px-4 py-2.5 text-sm text-[#0F1F18] placeholder-[#475B50] transition-colors focus:border-[#064E3B] focus:bg-white focus-visible:outline-none"
               />
 
               <div className="flex flex-wrap items-center gap-2">
                 <label className="sr-only" htmlFor="composer-tags-input">
-                  Topic tags, separated by commas
+                  {t('feed.composer.tagsAria')}
                 </label>
                 <input
                   id="composer-tags-input"
                   value={draft.tagText}
                   onChange={(event) => update('tagText', event.target.value)}
                   maxLength={1000}
-                  placeholder="# Topic tags (comma separated, e.g. robotics, campus-life)"
+                  placeholder={t('feed.composer.tagsPlaceholder')}
                   className="min-h-9 min-w-0 w-full flex-1 rounded-full border border-[#DFE7E0] bg-[#FAFBF8] px-3.5 py-1 text-xs text-[#0F1F18] placeholder-[#475B50] focus:border-[#064E3B] focus:bg-white focus-visible:outline-none"
                 />
                 {draft.organizationId && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF5F0] px-2.5 py-1 text-[11px] font-semibold text-[#064E3B]">
                     <Building2 className="size-3" aria-hidden="true" />
-                    <span>{organizations.find((o) => o.id === draft.organizationId)?.name || 'Org post'}</span>
+                    <span>{organizations.find((o) => o.id === draft.organizationId)?.name || t('feed.composer.orgPostFallback')}</span>
                   </span>
                 )}
               </div>
@@ -292,14 +294,14 @@ export function CommunityComposer({
           {activePanel === 'OPTIONS' && (
             <div className="ui-enter grid gap-3 rounded-xl border border-[#EDF2EE] bg-[#FAFBF8] p-3 sm:grid-cols-3">
               <label className="block text-xs font-semibold text-[#475B50]">
-                Publish as
+                {t('feed.composer.publishAs')}
                 <select
                   value={draft.organizationId}
                   disabled={Boolean(post)}
                   onChange={(event) => update('organizationId', event.target.value)}
                   className={control}
                 >
-                  <option value="">Your personal profile</option>
+                  <option value="">{t('feed.composer.personalProfile')}</option>
                   {organizations.map((org) => (
                     <option key={org.id} value={org.id}>
                       {org.name}
@@ -308,19 +310,19 @@ export function CommunityComposer({
                 </select>
               </label>
               <label className="block text-xs font-semibold text-[#475B50]">
-                Audience
+                {t('feed.composer.audience')}
                 <select
                   value={draft.audience}
                   onChange={(event) => update('audience', event.target.value as Draft['audience'])}
                   className={control}
                 >
-                  <option value="CAMPUS">Campus</option>
-                  <option value="CONNECTIONS">Approved connections</option>
-                  {draft.organizationId && <option value="MEMBERS">Organization members</option>}
+                  <option value="CAMPUS">{t('feed.composer.audienceCampus')}</option>
+                  <option value="CONNECTIONS">{t('feed.composer.audienceConnections')}</option>
+                  {draft.organizationId && <option value="MEMBERS">{t('feed.composer.audienceMembers')}</option>}
                 </select>
               </label>
               <label className="block text-xs font-semibold text-[#475B50]">
-                Post type
+                {t('feed.composer.postType')}
                 <select
                   value={draft.type}
                   onChange={(event) => update('type', event.target.value as Draft['type'])}
@@ -339,13 +341,13 @@ export function CommunityComposer({
           {activePanel === 'EVENT' && (
             <div className="ui-enter rounded-xl border border-[#EDF2EE] bg-[#FAFBF8] p-3">
               <label className="block text-xs font-semibold text-[#475B50]">
-                Linked event ID (optional)
+                {t('feed.composer.linkedEvent')}
                 <input
                   value={draft.eventId}
                   list="community-event-options"
                   onChange={(event) => update('eventId', event.target.value)}
                   maxLength={36}
-                  placeholder="Select or paste event ID"
+                  placeholder={t('feed.composer.eventPlaceholder')}
                   className={control}
                 />
                 <datalist id="community-event-options">
@@ -362,7 +364,7 @@ export function CommunityComposer({
           {activePanel === 'IMAGE' && (
             <div className="ui-enter rounded-xl border border-[#EDF2EE] bg-[#FAFBF8] p-3 space-y-1">
               <label htmlFor="community-post-media" className="block text-xs font-semibold text-[#475B50]">
-                Image URLs (one per line, up to four)
+                {t('feed.composer.imageUrls')}
               </label>
               <textarea
                 id="community-post-media"
@@ -378,7 +380,7 @@ export function CommunityComposer({
 
           {post?.hasEvent && !post.event && (
             <p className="text-xs text-amber-950">
-              The original event is unavailable. Saving clears that link.
+              {t('feed.composer.eventUnavailable')}
             </p>
           )}
 
@@ -391,7 +393,7 @@ export function CommunityComposer({
                 className={secondaryBtn}
               >
                 <ImageIcon className="size-3.5 text-[#064E3B]" aria-hidden="true" />
-                <span>Image</span>
+                <span>{t('feed.composer.imageBtn')}</span>
               </button>
               <button
                 type="button"
@@ -400,7 +402,7 @@ export function CommunityComposer({
                 className={secondaryBtn}
               >
                 <Calendar className="size-3.5 text-[#064E3B]" aria-hidden="true" />
-                <span>Event</span>
+                <span>{t('feed.composer.eventBtn')}</span>
               </button>
               <button
                 type="button"
@@ -409,14 +411,14 @@ export function CommunityComposer({
                 className={secondaryBtn}
               >
                 <SlidersHorizontal className="size-3.5 text-[#064E3B]" aria-hidden="true" />
-                <span>{organizations.length > 0 ? 'Organization & Options' : 'Options'}</span>
+                <span>{organizations.length > 0 ? t('feed.composer.orgOptionsBtn') : t('feed.composer.optionsBtn')}</span>
               </button>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
               <button type="button" onClick={download} className={secondaryBtn}>
                 <Download className="size-3.5 text-[#475B50]" aria-hidden="true" />
-                <span>Download post draft</span>
+                <span>{t('feed.composer.downloadDraft')}</span>
               </button>
 
               <button
@@ -424,7 +426,7 @@ export function CommunityComposer({
                 className="btn-tactile inline-flex min-h-10 items-center gap-2 rounded-full bg-[#064E3B] px-5 py-1.5 text-sm font-semibold text-white hover:bg-[#043927] disabled:opacity-50"
               >
                 <Send className="size-3.5" aria-hidden="true" />
-                <span>{pending ? 'Saving…' : post ? 'Save post changes' : 'Publish post'}</span>
+                <span>{pending ? t('feed.composer.saving') : post ? t('feed.composer.saveChanges') : t('feed.composer.publishPost')}</span>
               </button>
             </div>
           </div>

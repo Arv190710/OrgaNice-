@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Geist, JetBrains_Mono } from 'next/font/google';
 import { AppShell } from '@/components/layout/AppShell';
 import { ClockProvider } from '@/components/layout/Clock';
+import { I18nProvider } from '@/lib/i18n';
 import { getVerifiedIdentity } from '@/lib/auth/identity';
 import { getAppOrigin } from '@/lib/auth/config';
 import './globals.css';
@@ -61,9 +62,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // eslint-disable-next-line react-hooks/purity
   const initialNow = Date.now();
   return (
-    <html lang="en" className={`${geist.variable} ${jetbrainsMono.variable}`}>
-      <body className="min-h-screen bg-[var(--canvas-alabaster)] text-[var(--ink-primary)] flex flex-col font-sans">
-        <ClockProvider initialNow={initialNow}><AppShell liveViewer={liveViewer}>{children}</AppShell></ClockProvider>
+    <html lang="en" translate="no" className={`${geist.variable} ${jetbrainsMono.variable}`}>
+      <body className="notranslate min-h-screen bg-[var(--canvas-alabaster)] text-[var(--ink-primary)] flex flex-col font-sans">
+        <I18nProvider><ClockProvider initialNow={initialNow}><AppShell liveViewer={liveViewer}>{children}</AppShell></ClockProvider></I18nProvider>
       </body>
     </html>
   );

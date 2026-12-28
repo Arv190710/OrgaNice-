@@ -4,9 +4,11 @@ import { eventCategoryLabels, type EventCategory } from '@/lib/event-categories'
 import type { VisibleEvent } from '@/lib/events';
 import { cn } from '@/lib/utils';
 import { EventSaveButton } from './EventSaveButton';
+import { EventAvailabilityText } from './EventAvailabilityText';
 import { OrganizationVerifiedBadge } from '../ui/IdentityBadges';
 import { MediaImage } from '../ui/MediaImage';
 import { TagChip } from '../ui/TagChip';
+import { FeedText } from '../feed/FeedText';
 
 export interface InformationFirstEventCardProps {
   event: VisibleEvent;
@@ -31,7 +33,7 @@ function formatReadableEventDate(isoDate: string): string {
   }).format(parsed);
 }
 
-function formatRegistrationStatus(event: VisibleEvent): { label: string; tone: 'emerald' | 'amber' | 'rose' | 'neutral' } | null {
+function formatRegistrationStatus(event: VisibleEvent): { label: string; labelKey?: string; tone: 'emerald' | 'amber' | 'rose' | 'neutral' } | null {
   if (event.cancelled_at) {
     return { label: 'Cancelled', tone: 'rose' };
   }
@@ -46,7 +48,7 @@ function formatRegistrationStatus(event: VisibleEvent): { label: string; tone: '
   }
   const deadlineMs = Date.parse(event.registration_deadline);
   if (!Number.isNaN(deadlineMs) && deadlineMs < Date.now()) {
-    return { label: 'Registration closed', tone: 'amber' };
+    return { label: 'Registration closed', labelKey: 'feed.eventStatus.registrationClosed', tone: 'amber' };
   }
   return null;
 }
@@ -112,14 +114,14 @@ export function InformationFirstEventCard({
               {isTrending && (
                 <span className="inline-flex items-center gap-1 rounded-md border border-[#047857]/25 bg-[#EEF5F0] px-2 py-0.5 text-[11px] font-semibold text-[#064E3B]">
                   <TrendingUp className="size-3 shrink-0 text-[#047857]" aria-hidden="true" />
-                  <span>Trending</span>
+                  <FeedText k="events.trending" />
                 </span>
               )}
               <span className="inline-flex items-center rounded-md border border-[#DFE7E0] bg-[#F9FAF8] px-2 py-0.5 text-[11px] font-semibold text-[#475B50]">
                 {categoryLabel}
               </span>
               <span className="inline-flex items-center rounded-md border border-[#DFE7E0] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#0F1F18]">
-                {feeLabel}
+                {event.fee > 0 ? feeLabel : <FeedText k="feed.eventStatus.free" />}
               </span>
               {registrationState && (
                 <span
@@ -130,7 +132,7 @@ export function InformationFirstEventCard({
                     registrationState.tone === 'rose' && 'border-[#BE123C]/30 bg-rose-50 text-[#BE123C]'
                   )}
                 >
-                  {registrationState.label}
+                  {registrationState.labelKey ? <FeedText k={registrationState.labelKey} /> : registrationState.label}
                 </span>
               )}
               {reason && (
@@ -158,7 +160,7 @@ export function InformationFirstEventCard({
                 </Link>
               </h3>
               <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[#475B50]">
-                <span>Organized by</span>
+                <FeedText k="events.organizedBy" />
                 <Link
                   href={`/org/${event.organization_slug}`}
                   className="font-semibold text-[#0F1F18] underline-offset-2 hover:text-[#064E3B] hover:underline focus-visible:outline-2 focus-visible:outline-[#064E3B]"
@@ -195,7 +197,7 @@ export function InformationFirstEventCard({
                   <dt className="sr-only">Availability</dt>
                   <dd className="text-[#475B50]">
                     {remainingSpots > 0
-                      ? `${remainingSpots} of ${event.max_participants} spots left (${event.registered_count} joined)`
+                      ? <EventAvailabilityText remaining={remainingSpots} max={event.max_participants} registered={event.registered_count} />
                       : `Full capacity (${event.registered_count} of ${event.max_participants} joined)`}
                   </dd>
                 </div>
@@ -259,7 +261,7 @@ export function InformationFirstEventCard({
                 href={`/events/${event.id}`}
                 className="btn-tactile inline-flex min-h-11 items-center justify-center rounded-lg bg-[#064E3B] px-3.5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#043927] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#064E3B] sm:min-h-9"
               >
-                View event
+                <FeedText k="events.viewEvent" />
               </Link>
             </div>
           </div>
