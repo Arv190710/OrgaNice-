@@ -25,8 +25,10 @@ import {
 } from '@/lib/server/organizations';
 import { InformationFirstEventCard } from '@/components/events/InformationFirstEventCard';
 import { CommunityPostCard } from '@/components/feed/CommunityPostCard';
+import { FeedText } from '@/components/feed/FeedText';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { OrganizationVerifiedBadge, PersonalVerifiedBadge } from '@/components/ui/IdentityBadges';
+import { OrganizationDashboardDocumentTitle } from './OrganizationDashboardDocumentTitle';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -131,17 +133,18 @@ export default async function OrganizationDashboard({
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
+      <OrganizationDashboardDocumentTitle />
       {/* Workspace Selector Header (preserves exact tests & quick switching across managed orgs) */}
       <div className="flex min-w-0 flex-col gap-4 rounded-2xl border border-[#DFE7E0] bg-white p-5 shadow-[var(--shadow-card)] lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#047857]">
-            Organization Dashboard
+            <FeedText k="organizationDashboard.eyebrow" />
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0F1F18]">
-            Organization workspaces
+            <FeedText k="organizationDashboard.title" />
           </h1>
           <p className="mt-1 text-sm text-[#475B50]">
-            Manage community activity, upcoming events, member permissions, and recruitment from one hub.
+            <FeedText k="organizationDashboard.description" />
           </p>
         </div>
 
@@ -177,9 +180,11 @@ export default async function OrganizationDashboard({
             <Building2 className="size-6" aria-hidden="true" />
           </div>
           <div className="space-y-1">
-            <h2 className="text-lg font-bold text-[#0F1F18]">You have no active organization workspaces yet</h2>
+            <h2 className="text-lg font-bold text-[#0F1F18]">
+              <FeedText k="organizationDashboard.emptyTitle" />
+            </h2>
             <p className="mx-auto max-w-md text-sm text-[#475B50]">
-              Create a new community organization or request access to an existing one from the directory. Your General User discovery experience remains active either way.
+              <FeedText k="organizationDashboard.emptyDescription" />
             </p>
           </div>
           <div className="flex flex-wrap justify-center gap-3">
@@ -187,13 +192,13 @@ export default async function OrganizationDashboard({
               href="/organizations"
               className="btn-tactile inline-flex min-h-11 items-center rounded-xl bg-[#064E3B] px-5 text-sm font-semibold text-white hover:bg-[#043927]"
             >
-              Browse organizations
+              <FeedText k="organizationDashboard.browseOrganizations" />
             </Link>
             <Link
               href="/partners"
               className="inline-flex min-h-11 items-center rounded-xl border border-[#DFE7E0] bg-white px-5 text-sm font-semibold text-[#0F1F18] hover:bg-[#F9FAF8]"
             >
-              Create or join Promotion Org
+              <FeedText k="organizationDashboard.createOrJoinPromotionOrg" />
             </Link>
           </div>
         </section>

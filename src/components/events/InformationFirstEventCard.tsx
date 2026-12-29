@@ -9,6 +9,7 @@ import { OrganizationVerifiedBadge } from '../ui/IdentityBadges';
 import { MediaImage } from '../ui/MediaImage';
 import { TagChip } from '../ui/TagChip';
 import { FeedText } from '../feed/FeedText';
+import { LocalizedEventDate } from './LocalizedEventDate';
 
 export interface InformationFirstEventCardProps {
   event: VisibleEvent;
@@ -177,7 +178,7 @@ export function InformationFirstEventCard({
                 <Calendar className="size-3.5 shrink-0 text-[#047857]" aria-hidden="true" />
                 <dt className="sr-only">Date and time</dt>
                 <dd className="truncate font-medium">
-                  {formatReadableEventDate(event.event_date)} · {event.event_time} WIB
+                  <LocalizedEventDate isoDate={event.event_date} /> · {event.event_time} WIB
                 </dd>
               </div>
               <div className="flex items-center gap-1.5 min-w-0">

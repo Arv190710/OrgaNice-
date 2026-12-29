@@ -153,7 +153,7 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
             }`}
           >
             <UserCheck className="size-4 shrink-0" aria-hidden="true" />
-            Identity Verification
+            {t('nav.identityVerification')}
           </Link>
           {viewer?.role === 'PLATFORM_ADMIN' && (
             <Link
@@ -181,7 +181,7 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
             }`}
           >
             <Settings className="size-4 shrink-0" aria-hidden="true" />
-            Settings
+            {t('nav.settings')}
           </Link>
         </div>
 
@@ -191,7 +191,7 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F1F18]">
                 <Tag className="size-3.5 text-[#047857]" aria-hidden="true" />
-                Your interests
+                {t('settings.yourInterests')}
               </span>
               <Link
                 href="/settings?section=interests#profile-topics-heading"
@@ -219,7 +219,7 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
               </div>
             ) : (
               <p className="mt-1 text-[11px] leading-snug text-[#475B50]">
-                Pick topics to tailor event recommendations.
+                {t('settings.pickTopicsHint')}
               </p>
             )}
           </div>

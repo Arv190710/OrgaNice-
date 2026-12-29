@@ -24,9 +24,9 @@ function getJakartaGreeting(): string {
     timeZone: 'Asia/Jakarta',
   }).format(new Date());
   const hour = Number(hourStr);
-  if (!Number.isNaN(hour) && hour < 12) return 'Good morning';
-  if (!Number.isNaN(hour) && hour < 17) return 'Good afternoon';
-  return 'Good evening';
+  if (!Number.isNaN(hour) && hour < 12) return 'feed.greeting.morning';
+  if (!Number.isNaN(hour) && hour < 17) return 'feed.greeting.afternoon';
+  return 'feed.greeting.evening';
 }
 
 export default async function EventsPage({
@@ -115,11 +115,11 @@ export default async function EventsPage({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <h1 className="text-2xl font-bold tracking-tight text-[#0F1F18] sm:text-3xl">
-              {identity ? `${greeting}, ${identity.profile.full_name}` : <FeedText k="events.title" />}
+              {identity ? <><FeedText k={greeting} />, {identity.profile.full_name}</> : <FeedText k="events.title" />}
             </h1>
             <p className="text-sm text-[#475B50]">
               {identity
-                ? 'Explore trending gatherings, interest matches, and upcoming schedules across communities.'
+                ? <FeedText k="events.subtitle" />
                 : 'Find opportunities, check the details, and join your community.'}
             </p>
           </div>
@@ -130,7 +130,7 @@ export default async function EventsPage({
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] px-4 text-xs font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0]"
               >
                 <Sparkles className="size-3.5" aria-hidden="true" />
-                <span>Customize interests</span>
+                <span><FeedText k="feed.greeting.customizeInterests" /></span>
               </Link>
             )}
             <Link
@@ -138,7 +138,7 @@ export default async function EventsPage({
               className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#064E3B] px-5 text-sm font-semibold text-white hover:bg-[#043927]"
             >
               <CalendarPlus className="size-4" aria-hidden="true" />
-              <span>Create event</span>
+              <span><FeedText k="events.createEvent" /></span>
             </Link>
           </div>
         </div>
@@ -156,11 +156,11 @@ export default async function EventsPage({
               <p className="text-xs text-[#475B50]">
                 {userDiscovery?.recommendations.hasSavedInterests
                   ? 'Prioritized around your followed interest tags and verified community registrations.'
-                  : 'Active events ranked from verified public schedules and registrations.'}
+                  : <FeedText k="events.trendingSubtitle" />}
               </p>
             </div>
             <Link href="/topics" className="text-xs font-semibold text-[#064E3B] hover:underline">
-              Browse by topic
+              <FeedText k="events.browseByTopic" />
             </Link>
           </div>
           <div className="space-y-3">

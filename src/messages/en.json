@@ -31,6 +31,7 @@
     "generalUser": "General User",
     "promotersAndPartners": "Promoters & Partners",
     "orgWorkspace": "Organization Workspace",
+    "identityVerification": "Identity Verification",
     "verifyDesc": "Get a personal verified check beside your name with private evidence review.",
     "verifyNow": "Verify now",
     "searchPlaceholder": "Search events, orgs, or #topics...",
@@ -104,6 +105,7 @@
       },
       "userFallback": "User",
       "generalUser": "General User",
+      "generalUserRole": "GENERAL USER",
       "orgLeader": "Organization Leader",
       "customizeHeading": "Customize your profile identity",
       "customizeSubtitle": "Upload a photo from your device, update your name, high school or university, social links, and organization roles.",
@@ -296,9 +298,15 @@
       "forYou": "For You",
       "trending": "Trending",
       "following": "Following",
+      "followingEventsHeading": "Events from Organizations You Follow",
       "latest": "Latest",
       "reset": "Reset discovery",
       "filters": "Filters",
+      "eventCountOne": "event",
+      "eventCountMany": "events",
+      "noEventsMatchFilters": "No events match those filters",
+      "clearDiscoveryFiltersHint": "Try clearing one or more tags, broadening your area, or browsing all public events.",
+      "resetDiscoveryFilters": "Reset discovery filters",
       "preferredArea": "Preferred area",
       "areaPlaceholder": "Area (e.g. Jakarta, Bandung, Online)",
       "sortBy": "Sort by",
@@ -322,7 +330,8 @@
       "orgsYouFollow": "Organizations You Follow",
       "manage": "Manage",
       "suggestedOrgs": "Suggested Organizations",
-      "followedOrgsEmpty": "Follow public communities to prioritize them here."
+      "followedOrgsEmpty": "Follow public communities to prioritize them here.",
+      "noUpcomingEvents": "No upcoming events listed yet."
     },
     "greeting": {
       "morning": "Good morning",
@@ -330,11 +339,64 @@
       "evening": "Good evening",
       "generalUser": "General User",
       "customizeInterests": "Customize interests",
-      "eventsSubtitle": "Here are events worth exploring based on your interests."
+      "eventsSubtitle": "Here are events worth exploring based on your interests.",
+      "interestsLabel": "Interests:",
+      "noneSelectedYet": "None selected yet"
     },
     "trending": {
       "heading": "Trending for You",
+      "subtitle": "Active upcoming events ranked from registrations, saves, and your interest tags.",
       "seeTrending": "See trending"
+    },
+    "popularInterests": {
+      "heading": "Popular in Your Interests",
+      "subtitle": "Events matching your primary and secondary topics, regardless of crowd size.",
+      "emptyWithInterests": "No upcoming events directly match those tags yet",
+      "emptyNoInterests": "Select interests to unlock tailored event picks",
+      "emptyDesc": "Choose primary and secondary interests in your profile preferences."
+    },
+    "upcomingArea": {
+      "heading": "Upcoming in Your Area",
+      "subtitle": "Local and accessible sessions matched to your preferred location.",
+      "changeLocation": "Change location",
+      "emptyPrefix": "No upcoming events listed for"
+    },
+    "recentlyAdded": {
+      "heading": "Recently Added",
+      "subtitle": "Freshly updated public events across communities.",
+      "viewLatest": "View latest"
+    },
+    "discoverNew": {
+      "heading": "Discover Something New",
+      "subtitle": "Events outside your saved interests so you can explore adjacent communities.",
+      "browseAllTags": "Browse all tags"
+    },
+    "noEvents": {
+      "heading": "Event recommendations activate as events publish",
+      "subtitle": "Set your preferred location and interest tags now so new events surface automatically."
+    },
+    "activity": {
+      "heading": "Community Activity",
+      "subtitle": "Updates, recaps, and discussions shared by organizations and members.",
+      "signInPrompt": "Sign in as a General User to share updates, comment, and save posts.",
+      "signInToPost": "Sign in to post"
+    },
+    "views": {
+      "savedPosts": "Saved posts",
+      "noFollowingUpdatesTitle": "No updates from your follows yet",
+      "noFollowingUpdatesDesc": "Follow people or organizations from Connections, then return here.",
+      "findCommunity": "Find your community.",
+      "savedEventsHeading": "Saved Events",
+      "browseAllEvents": "Browse all events",
+      "noSavedEventsTitle": "No saved events yet",
+      "noSavedEventsDesc": "Save upcoming events from your discovery feed to keep quick access here.",
+      "noSavedPostsTitle": "No saved posts on this page",
+      "noSavedPostsDesc": "Save an update you can access. Saved content still follows its current audience permissions.",
+      "shareAnUpdate": "Share an update"
+    },
+    "ranking": {
+      "summary": "Why these posts appear",
+      "description": "Audience access comes first. Ranking combines your follows, saved topics/skills, freshness, recorded engagement and institutional representation, with a penalty for opened posts. Following is chronological."
     },
     "eventStatus": {
       "free": "Free",
@@ -380,6 +442,12 @@
     "explore": "Explore"
   },
   "profile": {
+    "editProfile": "Edit profile",
+    "interestsAndSettings": "Interests & settings",
+    "identityVerification": "Identity verification",
+    "manageNetwork": "Manage your network",
+    "schoolOrInstitution": "School / Institution",
+    "contactEmail": "Contact email",
     "exploreCampusEvents": "Explore campus events",
     "orgMemberships": "Your organization memberships",
     "participation": {
@@ -400,6 +468,30 @@
       "emptyOwn": "No participation matches this view.",
       "emptyOther": "No shared participation matches this view.",
       "browseEvents": "Browse events"
+    }
+  },
+  "account": {
+    "title": "Your account",
+    "subtitle": "Personalize your photo, name, high school or institution, organization affiliations, and verification status.",
+    "publicProfile": "Public profile",
+    "editInterestsTags": "Edit interests & tags",
+    "personalVerificationTitle": "Personal Identity Verification",
+    "personalVerificationDesc": "Submit private identity and affiliation evidence to earn a personal verified check.",
+    "submitPersonalVerification": "Submit personal verification",
+    "workspacesTitle": "Workspaces & Shortcuts",
+    "workspacesSubtitle": "Jump directly into full interest controls, your public card, Promoter tools, events, or the main feed.",
+    "signedInAs": "Signed in as",
+    "shortcuts": {
+      "settingsLabel": "Customize your profile",
+      "settingsHint": "Topics, priorities & privacy",
+      "profileLabel": "View your profile",
+      "profileHint": "Public profile & showcase",
+      "partnersLabel": "Open Promoter workspace",
+      "partnersHint": "Campaigns & collaborations",
+      "eventsLabel": "Browse and publish events",
+      "eventsHint": "Upcoming & trending events",
+      "feedLabel": "Open community feed",
+      "feedHint": "Main discovery dashboard"
     }
   },
   "connections": {
@@ -441,6 +533,11 @@
   },
   "settings": {
     "editInterests": "Edit interests",
+    "yourInterests": "Your interests",
+    "pickTopicsHint": "Pick topics to tailor event recommendations.",
+    "backToAccount": "Back to your account",
+    "title": "Profile settings",
+    "subtitle": "Manage your interests, tags, skills, affiliations, verification, and privacy in clean separated sections.",
     "tabs": {
       "personalInfo": "Personal Info",
       "interests": "Interests & Tags",
@@ -450,6 +547,11 @@
       "account": "Account Preferences"
     },
     "interests": {
+      "heading": "Interests, Tags & Skills",
+      "subtitle": "Manage the topics you follow and your community skills to tailor feed recommendations.",
+      "editPersonalInfo": "Edit Personal Info",
+      "primaryHeading": "Primary interests (Strongest ranking signal)",
+      "primaryEmpty": "Select interests below or add custom topics to prioritize them in your discovery dashboard.",
       "secondaryHeading": "Secondary interests",
       "secondaryEmpty": "No secondary interests yet. Any interest can be marked primary or secondary.",
       "chooseAtLeastOne": "Choose at least one topic to personalize Trending for You and Popular in Your Interests on Home.",
@@ -460,7 +562,37 @@
       "addTopics": "Add topics",
       "addSkills": "Add skills"
     },
+    "affiliations": {
+      "heading": "Affiliations & Roles",
+      "subtitle": "OrgaNice supports multiple simultaneous identities on one account without switching personas.",
+      "personalAccount": "Personal Account",
+      "personalAccountDesc": "General User · Always active for event & community discovery",
+      "active": "Active",
+      "orgAffiliations": "Organization Affiliations",
+      "findOrgs": "Find organizations",
+      "noOrgs": "No organization memberships yet.",
+      "manage": "Manage",
+      "promoterAffiliation": "Promoter Affiliation",
+      "openPromoterWorkspace": "Open Promoter Workspace",
+      "promoterActive": "Active Promoter capability",
+      "promoterDisabled": "Promoter mode is not enabled. Enable it anytime in Promoters & Partners to collaborate on campaigns."
+    },
+    "verification": {
+      "heading": "Verification",
+      "subtitle": "Personal verification confirms your individual identity via administrator review. Belonging to a verified organization does not automatically verify members.",
+      "statusLabel": "Status:",
+      "verified": "Verified",
+      "notVerified": "Not verified",
+      "verifiedDesc": "Your emerald identity verification check appears beside your name.",
+      "unverifiedDesc": "Submit identity and affiliation documentation for platform administrator review.",
+      "viewStatus": "View verification status",
+      "verifyPersonalIdentity": "Verify personal identity"
+    },
     "privacy": {
+      "heading": "Privacy & Discovery",
+      "subtitle": "Control who can discover your profile and see individual profile fields.",
+      "discoverableLabel": "Make my profile discoverable",
+      "discoverableDesc": "Turning this off hides your profile from visitors and unconnected accounts. Approved connections can still open it.",
       "visibilitySuffix": "visibility",
       "fields": {
         "email": "Email address",
@@ -475,7 +607,17 @@
       "approvedConnections": "Approved connections",
       "onlyMe": "Only me",
       "highlightEvents": "Highlight events matching followed tags",
-      "highlightEventsDesc": "Prioritize upcoming gatherings matching your primary and secondary tags across Home discovery."
+      "highlightEventsDesc": "Prioritize upcoming gatherings matching your primary and secondary tags across Home discovery.",
+      "footnote": "Event-history visibility controls your shared participation history. Private events still require organization access; withdrawn/cancelled records remain visible only to you. Sensitive finance and verification documents always remain private."
+    },
+    "account": {
+      "heading": "Account Preferences",
+      "subtitle": "Manage default discovery area, email notification settings, and account access.",
+      "openAccountStudio": "Open Account Studio",
+      "preferredLocation": "Preferred discovery location",
+      "preferredLocationPlaceholder": "e.g. Jakarta, Bandung, or Online",
+      "emailNotifLabel": "Email notification preference",
+      "emailNotifDesc": "Save your preference for future email notifications."
     },
     "actions": {
       "back": "Back",
@@ -509,7 +651,11 @@
     "viewEvent": "View event",
     "organizedBy": "Organized by",
     "spotsLeft": "{remaining} of {max} spots left ({registered} joined)",
-    "connectionFailedWhileSaving": "Connection failed while saving."
+    "connectionFailedWhileSaving": "Connection failed while saving.",
+    "subtitle": "Explore trending gatherings, interest matches, and upcoming schedules across communities.",
+    "createEvent": "Create event",
+    "trendingSubtitle": "Active events ranked from verified public schedules and registrations.",
+    "browseByTopic": "Browse by topic"
   },
   "organizations": {
     "title": "Organizations",
@@ -524,5 +670,96 @@
     "anyStatus": "Any status",
     "applyFilters": "Apply organization filters",
     "clearFilters": "Clear filters"
+  },
+  "organizationDashboard": {
+    "eyebrow": "ORGANIZATION DASHBOARD",
+    "title": "Organization workspaces",
+    "description": "Manage community activity, upcoming events, member permissions, and recruitment from one hub.",
+    "emptyTitle": "You have no active organization workspaces yet",
+    "emptyDescription": "Create a new community organization or request access to an existing one from the directory. Your General User discovery experience remains active either way.",
+    "browseOrganizations": "Browse organizations",
+    "createOrJoinPromotionOrg": "Create or join Promotion Org"
+  },
+  "landing": {
+    "header": {
+      "topics": "Topics",
+      "howItWorks": "How it works",
+      "joinNow": "Join now",
+      "menu": "Menu",
+      "createAccount": "Create an account"
+    },
+    "hero": {
+      "heading": "Find your people and make community projects happen.",
+      "subtitle": "Discover student clubs, open competitions, and local volunteer teams in one shared campus hub.",
+      "signIn": "Sign in to OrgaNice",
+      "createAccount": "Create an account"
+    },
+    "topics": {
+      "heading": "Spaces built for every group on campus",
+      "subtitle": "Academic circles, creative showcases, tech workshops, sports leagues, and neighborhood volunteer drives live side by side inside OrgaNice.",
+      "items": {
+        "academic": {
+          "title": "Academic",
+          "caption": "Study circles and symposia"
+        },
+        "arts": {
+          "title": "Arts & Creativity",
+          "caption": "Performances and showcases"
+        },
+        "technology": {
+          "title": "Technology",
+          "caption": "Workshops and hack nights"
+        },
+        "sports": {
+          "title": "Sports",
+          "caption": "Leagues and campus teams"
+        },
+        "social-impact": {
+          "title": "Social Impact",
+          "caption": "Volunteering and outreach"
+        },
+        "general": {
+          "title": "General & Campus",
+          "caption": "Fairs, clubs, and socials"
+        }
+      }
+    },
+    "mindmap": {
+      "heading": "How students, organizers, and partners connect",
+      "subtitle": "One shared path from campus discovery to organized events and confirmed local collaborations.",
+      "students": {
+        "badge": "Students & Volunteers",
+        "title": "Find your crowd and step into real projects",
+        "description": "Whether you are a first-year student looking for a club or a weekend volunteer ready to pitch in, see which campus groups and causes are active near you.",
+        "point1": "Join open events as a participant, competitor, volunteer, or organizing crew",
+        "point2": "Spot organizations with open recruitment without guessing who is still active",
+        "point3": "Follow communities and connect with peers after mutual confirmation"
+      },
+      "organizers": {
+        "badge": "Organizations & Organizers",
+        "title": "Reach across campuses and coordinate your team",
+        "description": "Connect directly with student representatives, nonprofits, and event leads from one workspace so club outreach, registrations, and recaps stay in sync.",
+        "point1": "Publish events with capacity caps, deadlines, and open crew spots",
+        "point2": "Recruit members and share tasks across your organizing committee",
+        "point3": "Save post-event journals so next year's leads inherit real notes"
+      },
+      "partners": {
+        "badge": "Promoters & Partners",
+        "title": "Seal event collaborations with mutual consent",
+        "description": "Sponsors, media partners, venues, and community promoters review invitations and confirm the events they back before anything appears publicly.",
+        "point1": "Discover upcoming student and community events seeking support",
+        "point2": "Accept or decline partner invitations cleanly on your own terms",
+        "point3": "Show confirmed partner credits alongside the host organization"
+      }
+    },
+    "closing": {
+      "heading": "Ready to meet your people on campus?",
+      "subtitle": "Sign in or create an account to join organizations, follow upcoming events, and collaborate across campus.",
+      "createFreeAccount": "Create a free account"
+    },
+    "footer": {
+      "tagline": "Connecting students, clubs, nonprofits, event organizers, and community partners.",
+      "credit": "OrgaNice features, built for campus communities."
+    }
   }
 }

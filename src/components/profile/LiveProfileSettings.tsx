@@ -394,8 +394,10 @@ export function LiveProfileSettings({
   }
 
   const verificationStatusText = isPersonalVerified
-    ? 'Verified'
-    : personalVerificationStatusLabel(ownVerification?.application?.status || null);
+    ? t('settings.verification.verified')
+    : !ownVerification?.application?.status
+      ? t('settings.verification.notVerified')
+      : personalVerificationStatusLabel(ownVerification.application.status);
 
   const actionFooter = (
     <div className="space-y-4 border-t border-[#DFE7E0]/80 pt-4">
@@ -562,17 +564,17 @@ export function LiveProfileSettings({
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DFE7E0]/80 pb-4">
                   <div>
                     <h2 id="profile-topics-heading" className="text-lg font-bold text-[#0F1F18]">
-                      Interests, Tags &amp; Skills
+                      {t('settings.interests.heading')}
                     </h2>
                     <p className="mt-1 text-sm text-[#475B50]">
-                      Manage the topics you follow and your community skills to tailor feed recommendations.
+                      {t('settings.interests.subtitle')}
                     </p>
                   </div>
                   <Link
                     href="/account"
                     className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] px-3 text-xs font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0]"
                   >
-                    <span>Edit Personal Info</span>
+                    <span>{t('settings.interests.editPersonalInfo')}</span>
                     <ArrowRight className="size-3.5" aria-hidden="true" />
                   </Link>
                 </div>
@@ -581,7 +583,7 @@ export function LiveProfileSettings({
                 <div className="space-y-4 rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] p-4">
                   <div className="space-y-2">
                     <p className="text-xs font-semibold uppercase tracking-wider text-[#064E3B]">
-                      Primary interests (Strongest ranking signal)
+                      {t('settings.interests.primaryHeading')}
                     </p>
                     {primaryInterests.length > 0 ? (
                       <div className="flex flex-wrap gap-2">
@@ -612,7 +614,7 @@ export function LiveProfileSettings({
                       </div>
                     ) : (
                       <p className="text-xs text-[#475B50]">
-                        Select interests below or add custom topics to prioritize them in your discovery dashboard.
+                        {t('settings.interests.primaryEmpty')}
                       </p>
                     )}
                   </div>
@@ -769,29 +771,29 @@ export function LiveProfileSettings({
               >
                 <div>
                   <h2 id="profile-affiliations-heading" className="text-lg font-bold text-[#0F1F18]">
-                    Affiliations &amp; Roles
+                    {t('settings.affiliations.heading')}
                   </h2>
                   <p className="mt-1 text-xs text-[#475B50]">
-                    OrgaNice supports multiple simultaneous identities on one account without switching personas.
+                    {t('settings.affiliations.subtitle')}
                   </p>
                 </div>
 
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] p-3.5">
                     <div>
-                      <p className="text-sm font-bold text-[#0F1F18]">Personal Account</p>
-                      <p className="text-xs text-[#475B50]">General User · Always active for event &amp; community discovery</p>
+                      <p className="text-sm font-bold text-[#0F1F18]">{t('settings.affiliations.personalAccount')}</p>
+                      <p className="text-xs text-[#475B50]">{t('settings.affiliations.personalAccountDesc')}</p>
                     </div>
                     <span className="rounded-md border border-[#DFE7E0] bg-white px-2.5 py-1 text-xs font-semibold text-[#064E3B]">
-                      Active
+                      {t('settings.affiliations.active')}
                     </span>
                   </div>
 
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-bold text-[#0F1F18]">Organization Affiliations</h3>
+                      <h3 className="text-sm font-bold text-[#0F1F18]">{t('settings.affiliations.orgAffiliations')}</h3>
                       <Link href="/organizations" className="text-xs font-semibold text-[#064E3B] hover:underline">
-                        Find organizations
+                        {t('settings.affiliations.findOrgs')}
                       </Link>
                     </div>
                     {accountOrganizations.length > 0 ? (
@@ -814,22 +816,22 @@ export function LiveProfileSettings({
                                 href={`/org/${org.id}/manage`}
                                 className="inline-flex min-h-9 items-center rounded-lg border border-[#DFE7E0] bg-[#F9FAF8] px-3 text-xs font-semibold text-[#064E3B] hover:border-[#047857]"
                               >
-                                Manage
+                                {t('settings.affiliations.manage')}
                               </Link>
                             )}
                           </li>
                         ))}
                       </ul>
                     ) : (
-                      <p className="text-xs text-[#475B50]">No organization memberships yet.</p>
+                      <p className="text-xs text-[#475B50]">{t('settings.affiliations.noOrgs')}</p>
                     )}
                   </div>
 
                   <div className="space-y-2 border-t border-[#DFE7E0]/70 pt-3">
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-bold text-[#0F1F18]">Promoter Affiliation</h3>
+                      <h3 className="text-sm font-bold text-[#0F1F18]">{t('settings.affiliations.promoterAffiliation')}</h3>
                       <Link href="/partners" className="inline-flex items-center gap-1 text-xs font-semibold text-[#064E3B] hover:underline">
-                        <span>Open Promoter Workspace</span>
+                        <span>{t('settings.affiliations.openPromoterWorkspace')}</span>
                         <ArrowRight className="size-3.5" aria-hidden="true" />
                       </Link>
                     </div>
@@ -840,11 +842,11 @@ export function LiveProfileSettings({
                           organizationName={promotionOrganization?.name}
                           organizationSlug={promotionOrganization?.slug}
                         />
-                        <span className="text-xs font-medium text-[#78350F]">Active Promoter capability</span>
+                        <span className="text-xs font-medium text-[#78350F]">{t('settings.affiliations.promoterActive')}</span>
                       </div>
                     ) : (
                       <p className="text-xs text-[#475B50]">
-                        Promoter mode is not enabled. Enable it anytime in Promoters &amp; Partners to collaborate on campaigns.
+                        {t('settings.affiliations.promoterDisabled')}
                       </p>
                     )}
                   </div>
@@ -862,10 +864,10 @@ export function LiveProfileSettings({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1">
                     <h2 id="profile-verification-heading" className="text-lg font-bold text-[#0F1F18]">
-                      Verification
+                      {t('settings.verification.heading')}
                     </h2>
                     <p className="max-w-xl text-xs text-[#475B50]">
-                      Personal verification confirms your individual identity via administrator review. Belonging to a verified organization does not automatically verify members.
+                      {t('settings.verification.subtitle')}
                     </p>
                   </div>
                   <PersonalVerifiedBadge verified={isPersonalVerified} />
@@ -873,18 +875,18 @@ export function LiveProfileSettings({
 
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] p-4">
                   <div className="space-y-0.5">
-                    <p className="text-sm font-bold text-[#0F1F18]">Status: {verificationStatusText}</p>
+                    <p className="text-sm font-bold text-[#0F1F18]">{t('settings.verification.statusLabel')} {verificationStatusText}</p>
                     <p className="text-xs text-[#475B50]">
                       {isPersonalVerified
-                        ? 'Your emerald identity verification check appears beside your name.'
-                        : 'Submit identity and affiliation documentation for platform administrator review.'}
+                        ? t('settings.verification.verifiedDesc')
+                        : t('settings.verification.unverifiedDesc')}
                     </p>
                   </div>
                   <Link
                     href="/identity/verification"
                     className="btn-tactile inline-flex min-h-11 items-center rounded-xl bg-[#064E3B] px-4 text-xs font-semibold text-white hover:bg-[#043927]"
                   >
-                    {isPersonalVerified ? 'View verification status' : 'Verify personal identity'}
+                    {isPersonalVerified ? t('settings.verification.viewStatus') : t('settings.verification.verifyPersonalIdentity')}
                   </Link>
                 </div>
               </section>
@@ -899,10 +901,10 @@ export function LiveProfileSettings({
               >
                 <div>
                   <h2 id="profile-privacy-heading" className="text-lg font-bold text-[#0F1F18]">
-                    Privacy &amp; Discovery
+                    {t('settings.privacy.heading')}
                   </h2>
                   <p className="mt-1 text-xs text-[#475B50]">
-                    Control who can discover your profile and see individual profile fields.
+                    {t('settings.privacy.subtitle')}
                   </p>
                 </div>
 
@@ -914,9 +916,9 @@ export function LiveProfileSettings({
                     className="mt-1 size-5 shrink-0 accent-[#064E3B]"
                   />
                   <span>
-                    Make my profile discoverable
+                    {t('settings.privacy.discoverableLabel')}
                     <span className="mt-1 block font-normal text-[#475B50]">
-                      Turning this off hides your profile from visitors and unconnected accounts. Approved connections can still open it.
+                      {t('settings.privacy.discoverableDesc')}
                     </span>
                   </span>
                 </label>
@@ -965,7 +967,7 @@ export function LiveProfileSettings({
                 </label>
 
                 <p className="text-xs text-[#475B50]">
-                  Event-history visibility controls your shared participation history. Private events still require organization access; withdrawn/cancelled records remain visible only to you. Sensitive finance and verification documents always remain private.
+                  {t('settings.privacy.footnote')}
                 </p>
 
                 {actionFooter}
@@ -982,22 +984,22 @@ export function LiveProfileSettings({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 id="profile-account-heading" className="text-lg font-bold text-[#0F1F18]">
-                      Account Preferences
+                      {t('settings.account.heading')}
                     </h2>
                     <p className="mt-1 text-xs text-[#475B50]">
-                      Manage default discovery area, email notification settings, and account access.
+                      {t('settings.account.subtitle')}
                     </p>
                   </div>
                   <Link href="/account" className="text-xs font-semibold text-[#064E3B] hover:underline">
-                    Open Account Studio
+                    {t('settings.account.openAccountStudio')}
                   </Link>
                 </div>
 
                 <label className="block text-sm font-semibold text-[#0F1F18]">
-                  Preferred discovery location
+                  {t('settings.account.preferredLocation')}
                   <input
                     maxLength={120}
-                    placeholder="e.g. Jakarta, Bandung, or Online"
+                    placeholder={t('settings.account.preferredLocationPlaceholder')}
                     value={discoveryPrefs.preferredLocation}
                     onChange={(event) => {
                       setDiscoveryPrefs((prev) => ({ ...prev, preferredLocation: event.target.value }));
@@ -1015,9 +1017,9 @@ export function LiveProfileSettings({
                     className="mt-1 size-5 shrink-0 accent-[#064E3B]"
                   />
                   <span>
-                    Email notification preference
+                    {t('settings.account.emailNotifLabel')}
                     <span className="mt-1 block font-normal text-[#475B50]">
-                      Save your preference for future email notifications.
+                      {t('settings.account.emailNotifDesc')}
                     </span>
                   </span>
                 </label>

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Calendar, MapPin, ShieldCheck, Users } from 'lucide-react';
 import { MediaImage } from '@/components/ui/MediaImage';
+import { LocalizedEventMonth } from './LocalizedEventDate';
 import type { EventFilters, VisibleEvent } from '@/lib/events';
 
 function dateTile(dateStr: string) {
@@ -30,7 +31,9 @@ export function LiveEventCard({ event }: { event: VisibleEvent }) {
           aria-hidden="true"
           className="absolute right-3 top-3 flex min-w-[44px] flex-col items-center rounded-xl border border-[#CFE0D4] bg-white/95 px-2 py-1 text-[#064E3B] shadow-sm"
         >
-          <span className="text-[10px] font-bold leading-none">{tile.month}</span>
+          <span className="text-[10px] font-bold leading-none">
+            <LocalizedEventMonth isoDate={event.event_date} />
+          </span>
           <span className="mt-0.5 text-sm font-bold leading-none">{tile.day}</span>
         </div>
       </div>

@@ -126,19 +126,19 @@ export default async function ProfilePage({ params, searchParams }: Props) {
                   href="/account"
                   className="btn-tactile inline-flex min-h-11 items-center rounded-xl bg-[#064E3B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#043927]"
                 >
-                  Edit profile
+                  <FeedText k="profile.editProfile" />
                 </Link>
                 <Link
                   href="/settings?section=interests"
                   className="inline-flex min-h-11 items-center rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] px-4 py-2 text-sm font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0]"
                 >
-                  Interests &amp; settings
+                  <FeedText k="profile.interestsAndSettings" />
                 </Link>
                 <Link
                   href="/identity/verification"
                   className="inline-flex min-h-11 items-center rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] px-4 py-2 text-sm font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0]"
                 >
-                  Identity verification
+                  <FeedText k="profile.identityVerification" />
                 </Link>
               </div>
             )}
@@ -153,7 +153,7 @@ export default async function ProfilePage({ params, searchParams }: Props) {
             />
           ) : profile.canEdit ? (
             <Link href="/connections" className="inline-flex min-h-11 items-center text-sm font-semibold text-emerald-800 underline">
-              Manage your network
+              <FeedText k="profile.manageNetwork" />
             </Link>
           ) : (
             <Link
@@ -191,7 +191,7 @@ export default async function ProfilePage({ params, searchParams }: Props) {
           <dl className="grid gap-4 rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] p-4 text-sm sm:grid-cols-2">
             {profile.institutionAffiliation && (
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wider text-[#475B50]">School / Institution</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wider text-[#475B50]"><FeedText k="profile.schoolOrInstitution" /></dt>
                 <dd className="mt-1 break-words font-semibold text-[#0F1F18]">{profile.institutionAffiliation}</dd>
               </div>
             )}
@@ -209,7 +209,7 @@ export default async function ProfilePage({ params, searchParams }: Props) {
             )}
             {profile.email && (
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wider text-[#475B50]">Contact email</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wider text-[#475B50]"><FeedText k="profile.contactEmail" /></dt>
                 <dd className="mt-1 break-all">
                   <a href={`mailto:${profile.email}`} className="font-semibold text-[#064E3B] underline">
                     {profile.email}

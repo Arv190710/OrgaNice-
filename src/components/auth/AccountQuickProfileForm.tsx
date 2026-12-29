@@ -248,7 +248,7 @@ export function AccountQuickProfileForm({
                 {t('auth.quickProfile.generalUser')}
               </span>
               <span className="rounded-full border border-[#DFE7E0] bg-[#F9FAF8] px-3 py-1 text-xs font-semibold text-[#475B50]">
-                {platformRole.replaceAll('_', ' ')}
+                {platformRole === 'GENERAL_USER' ? t('auth.quickProfile.generalUserRole') : platformRole.replaceAll('_', ' ')}
               </span>
               {organizations.some(
                 (org) =>

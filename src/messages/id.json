@@ -31,6 +31,7 @@
     "generalUser": "Pengguna Umum",
     "promotersAndPartners": "Promoter & Mitra",
     "orgWorkspace": "Ruang Kerja Organisasi",
+    "identityVerification": "Verifikasi Identitas",
     "verifyDesc": "Dapatkan centang verifikasi pribadi di samping nama Anda dengan peninjauan bukti secara privat.",
     "verifyNow": "Verifikasi sekarang",
     "searchPlaceholder": "Cari acara, organisasi, atau #topik...",
@@ -104,6 +105,7 @@
       },
       "userFallback": "Pengguna",
       "generalUser": "Pengguna Umum",
+      "generalUserRole": "PENGGUNA UMUM",
       "orgLeader": "Pemimpin Organisasi",
       "customizeHeading": "Sesuaikan identitas profil Anda",
       "customizeSubtitle": "Unggah foto dari perangkat Anda, perbarui nama, sekolah atau universitas, tautan sosial, dan peran organisasi.",
@@ -117,7 +119,7 @@
       "coverBannerTheme": "Tema banner sampul",
       "customCoverUrl": "URL gambar sampul kustom (opsional)",
       "displayName": "Nama tampilan",
-      "usernameHandle": "Username handle",
+      "usernameHandle": "Handle nama pengguna",
       "institution": "Sekolah, universitas, atau institusi",
       "institutionPlaceholder": "cth. SMA Negeri 8 Jakarta, Universitas Indonesia",
       "institutionHelp": "Pelajar SMA, mahasiswa, dan profesional dapat memasukkan sekolah atau tempat kerja saat ini.",
@@ -296,9 +298,15 @@
       "forYou": "Untuk Anda",
       "trending": "Trending",
       "following": "Mengikuti",
+      "followingEventsHeading": "Acara dari Organisasi yang Anda Ikuti",
       "latest": "Terbaru",
       "reset": "Atur ulang",
       "filters": "Filter",
+      "eventCountOne": "acara",
+      "eventCountMany": "acara",
+      "noEventsMatchFilters": "Tidak ada acara yang cocok dengan filter tersebut",
+      "clearDiscoveryFiltersHint": "Coba hapus satu atau beberapa tag, perluas area pencarian, atau jelajahi semua acara publik.",
+      "resetDiscoveryFilters": "Atur ulang filter penjelajahan",
       "preferredArea": "Area pilihan",
       "areaPlaceholder": "Area (cth. Jakarta, Bandung, Online)",
       "sortBy": "Urutkan",
@@ -322,7 +330,8 @@
       "orgsYouFollow": "Organisasi yang Diikuti",
       "manage": "Kelola",
       "suggestedOrgs": "Organisasi Disarankan",
-      "followedOrgsEmpty": "Ikuti komunitas publik agar menjadi prioritas di sini."
+      "followedOrgsEmpty": "Ikuti komunitas publik agar menjadi prioritas di sini.",
+      "noUpcomingEvents": "Belum ada acara mendatang."
     },
     "greeting": {
       "morning": "Selamat pagi",
@@ -330,11 +339,64 @@
       "evening": "Selamat malam",
       "generalUser": "Pengguna Umum",
       "customizeInterests": "Sesuaikan minat",
-      "eventsSubtitle": "Berikut acara yang menarik untuk dijelajahi berdasarkan minat Anda."
+      "eventsSubtitle": "Berikut acara yang menarik untuk dijelajahi berdasarkan minat Anda.",
+      "interestsLabel": "Minat:",
+      "noneSelectedYet": "Belum ada yang dipilih"
     },
     "trending": {
       "heading": "Sedang Tren untuk Anda",
+      "subtitle": "Acara aktif mendatang yang diurutkan dari pendaftaran, simpanan, dan tag minat Anda.",
       "seeTrending": "Lihat tren"
+    },
+    "popularInterests": {
+      "heading": "Populer di Minat Anda",
+      "subtitle": "Acara yang sesuai dengan topik primer dan sekunder Anda, terlepas dari jumlah peserta.",
+      "emptyWithInterests": "Belum ada acara mendatang yang langsung cocok dengan tag tersebut",
+      "emptyNoInterests": "Pilih minat untuk membuka rekomendasi acara yang disesuaikan",
+      "emptyDesc": "Pilih minat primer dan sekunder di preferensi profil Anda."
+    },
+    "upcomingArea": {
+      "heading": "Mendatang di Area Anda",
+      "subtitle": "Sesi lokal dan mudah diakses yang sesuai dengan lokasi pilihan Anda.",
+      "changeLocation": "Ubah lokasi",
+      "emptyPrefix": "Belum ada acara mendatang untuk"
+    },
+    "recentlyAdded": {
+      "heading": "Baru Ditambahkan",
+      "subtitle": "Acara publik yang baru diperbarui dari berbagai komunitas.",
+      "viewLatest": "Lihat terbaru"
+    },
+    "discoverNew": {
+      "heading": "Temukan Hal Baru",
+      "subtitle": "Acara di luar minat tersimpan Anda agar dapat menjelajahi komunitas lain.",
+      "browseAllTags": "Jelajahi semua tag"
+    },
+    "noEvents": {
+      "heading": "Rekomendasi acara aktif saat acara dipublikasikan",
+      "subtitle": "Atur lokasi pilihan dan tag minat sekarang agar acara baru tampil otomatis."
+    },
+    "activity": {
+      "heading": "Aktivitas Komunitas",
+      "subtitle": "Pembaruan, rekap, dan diskusi yang dibagikan oleh organisasi dan anggota.",
+      "signInPrompt": "Masuk sebagai Pengguna Umum untuk berbagi pembaruan, berkomentar, dan menyimpan postingan.",
+      "signInToPost": "Masuk untuk memposting"
+    },
+    "views": {
+      "savedPosts": "Postingan tersimpan",
+      "noFollowingUpdatesTitle": "Belum ada pembaruan dari akun yang Anda ikuti",
+      "noFollowingUpdatesDesc": "Ikuti orang atau organisasi melalui Koneksi, lalu kembali ke sini.",
+      "findCommunity": "Temukan komunitas Anda.",
+      "savedEventsHeading": "Acara Tersimpan",
+      "browseAllEvents": "Jelajahi semua acara",
+      "noSavedEventsTitle": "Belum ada acara tersimpan",
+      "noSavedEventsDesc": "Simpan acara mendatang dari beranda penemuan Anda agar mudah diakses di sini.",
+      "noSavedPostsTitle": "Belum ada postingan tersimpan di halaman ini",
+      "noSavedPostsDesc": "Simpan pembaruan yang bisa Anda akses. Konteks tersimpan tetap mengikuti izin audiens saat ini.",
+      "shareAnUpdate": "Bagikan pembaruan"
+    },
+    "ranking": {
+      "summary": "Mengapa postingan ini muncul",
+      "description": "Akses audiens diutamakan. Peringkat menggabungkan akun yang diikuti, topik/keahlian tersimpan, kebaruan, interaksi tercatat, dan representasi institusi, dengan penalti untuk postingan yang sudah dibuka. Tab Mengikuti bersifat kronologis."
     },
     "eventStatus": {
       "free": "Gratis",
@@ -380,6 +442,12 @@
     "explore": "Jelajahi"
   },
   "profile": {
+    "editProfile": "Edit profil",
+    "interestsAndSettings": "Minat & pengaturan",
+    "identityVerification": "Verifikasi identitas",
+    "manageNetwork": "Kelola jaringan Anda",
+    "schoolOrInstitution": "SEKOLAH / INSTITUSI",
+    "contactEmail": "EMAIL KONTAK",
     "exploreCampusEvents": "Jelajahi acara kampus",
     "orgMemberships": "Keanggotaan organisasi Anda",
     "participation": {
@@ -400,6 +468,30 @@
       "emptyOwn": "Tidak ada partisipasi yang sesuai dengan tampilan ini.",
       "emptyOther": "Tidak ada partisipasi yang dibagikan sesuai tampilan ini.",
       "browseEvents": "Jelajahi acara"
+    }
+  },
+  "account": {
+    "title": "Akun Anda",
+    "subtitle": "Sesuaikan foto, nama, sekolah atau institusi, afiliasi organisasi, dan status verifikasi Anda.",
+    "publicProfile": "Profil publik",
+    "editInterestsTags": "Edit minat & tag",
+    "personalVerificationTitle": "Verifikasi Identitas Pribadi",
+    "personalVerificationDesc": "Kirim bukti identitas dan afiliasi pribadi untuk mendapatkan centang verifikasi pribadi.",
+    "submitPersonalVerification": "Ajukan verifikasi pribadi",
+    "workspacesTitle": "Ruang Kerja & Pintasan",
+    "workspacesSubtitle": "Langsung buka kontrol minat lengkap, kartu publik Anda, alat promoter, acara, atau beranda utama.",
+    "signedInAs": "Masuk sebagai",
+    "shortcuts": {
+      "settingsLabel": "Sesuaikan profil Anda",
+      "settingsHint": "Topik, minat & privasi",
+      "profileLabel": "Lihat profil Anda",
+      "profileHint": "Profil publik & etalase",
+      "partnersLabel": "Buka ruang kerja Promoter",
+      "partnersHint": "Kampanye & kolaborasi",
+      "eventsLabel": "Jelajahi & publikasikan acara",
+      "eventsHint": "Acara mendatang & sedang tren",
+      "feedLabel": "Buka beranda komunitas",
+      "feedHint": "Dasbor penemuan utama"
     }
   },
   "connections": {
@@ -441,6 +533,11 @@
   },
   "settings": {
     "editInterests": "Edit minat",
+    "yourInterests": "Minat Anda",
+    "pickTopicsHint": "Pilih topik untuk menyesuaikan rekomendasi acara.",
+    "backToAccount": "Kembali ke akun Anda",
+    "title": "Pengaturan profil",
+    "subtitle": "Kelola minat, tag, keahlian, afiliasi, verifikasi, dan privasi Anda dalam bagian terpisah yang rapi.",
     "tabs": {
       "personalInfo": "Info Pribadi",
       "interests": "Minat & Tag",
@@ -450,6 +547,11 @@
       "account": "Preferensi Akun"
     },
     "interests": {
+      "heading": "Minat, Tag & Keahlian",
+      "subtitle": "Kelola topik yang Anda ikuti dan keahlian komunitas untuk menyesuaikan rekomendasi beranda.",
+      "editPersonalInfo": "Edit Info Pribadi",
+      "primaryHeading": "Minat utama (Sinyal peringkat terkuat)",
+      "primaryEmpty": "Pilih minat di bawah atau tambah topik kustom untuk memprioritaskannya di dasbor penemuan Anda.",
       "secondaryHeading": "Minat sekunder",
       "secondaryEmpty": "Belum ada minat sekunder. Setiap minat dapat ditandai sebagai primer atau sekunder.",
       "chooseAtLeastOne": "Pilih minimal satu topik untuk mempersonalisasi Sedang Tren untuk Anda dan Populer di Minat Anda di Beranda.",
@@ -460,7 +562,37 @@
       "addTopics": "Tambah topik",
       "addSkills": "Tambah keahlian"
     },
+    "affiliations": {
+      "heading": "Afiliasi & Peran",
+      "subtitle": "OrgaNice mendukung beberapa identitas sekaligus dalam satu akun tanpa mengganti persona.",
+      "personalAccount": "Akun Pribadi",
+      "personalAccountDesc": "Pengguna Umum · Selalu aktif untuk penemuan acara & komunitas",
+      "active": "Aktif",
+      "orgAffiliations": "Afiliasi Organisasi",
+      "findOrgs": "Cari organisasi",
+      "noOrgs": "Belum ada peran organisasi yang diatur.",
+      "manage": "Kelola",
+      "promoterAffiliation": "Afiliasi Promoter",
+      "openPromoterWorkspace": "Buka Ruang Kerja Promoter",
+      "promoterActive": "Kapabilitas Promoter aktif",
+      "promoterDisabled": "Mode promoter belum aktif. Aktifkan kapan saja di Promoter & Mitra untuk berkolaborasi di kampanye."
+    },
+    "verification": {
+      "heading": "Verifikasi",
+      "subtitle": "Verifikasi pribadi mengonfirmasi identitas individu Anda melalui tinjauan administrator. Tergabung dalam organisasi terverifikasi tidak otomatis memverifikasi anggotanya.",
+      "statusLabel": "Status:",
+      "verified": "Terverifikasi",
+      "notVerified": "Belum terverifikasi",
+      "verifiedDesc": "Centang verifikasi identitas zamrud Anda tampil di samping nama Anda.",
+      "unverifiedDesc": "Kirim dokumen identitas dan afiliasi untuk ditinjau administrator platform.",
+      "viewStatus": "Lihat status verifikasi",
+      "verifyPersonalIdentity": "Verifikasi identitas pribadi"
+    },
     "privacy": {
+      "heading": "Privasi & Penemuan",
+      "subtitle": "Atur siapa yang dapat menemukan profil Anda dan melihat setiap kolom profil.",
+      "discoverableLabel": "Jadikan profil saya dapat ditemukan",
+      "discoverableDesc": "Mematikan opsi ini menyembunyikan profil Anda dari pengunjung dan akun yang belum terhubung. Koneksi yang disetujui tetap dapat membukanya.",
       "visibilitySuffix": "— visibilitas",
       "fields": {
         "email": "Alamat email",
@@ -475,7 +607,17 @@
       "approvedConnections": "Koneksi yang disetujui",
       "onlyMe": "Hanya saya",
       "highlightEvents": "Sorot acara yang sesuai tag diikuti",
-      "highlightEventsDesc": "Prioritaskan acara mendatang yang cocok dengan tag primer dan sekunder Anda di penemuan Beranda."
+      "highlightEventsDesc": "Prioritaskan acara mendatang yang cocok dengan tag primer dan sekunder Anda di penemuan Beranda.",
+      "footnote": "Visibilitas riwayat acara mengontrol riwayat partisipasi yang dibagikan. Acara privat tetap memerlukan akses organisasi; catatan mundur/dibatalkan hanya terlihat oleh Anda. Dokumen keuangan dan verifikasi sensitif selalu tetap privat."
+    },
+    "account": {
+      "heading": "Preferensi Akun",
+      "subtitle": "Kelola area penemuan default, pengaturan notifikasi email, dan akses akun.",
+      "openAccountStudio": "Buka Studio Akun",
+      "preferredLocation": "Lokasi penemuan pilihan",
+      "preferredLocationPlaceholder": "cth. Jakarta, Bandung, atau Online",
+      "emailNotifLabel": "Preferensi notifikasi email",
+      "emailNotifDesc": "Simpan preferensi Anda untuk notifikasi email di masa mendatang."
     },
     "actions": {
       "back": "Kembali",
@@ -509,7 +651,11 @@
     "viewEvent": "Lihat acara",
     "organizedBy": "Diselenggarakan oleh",
     "spotsLeft": "Tersisa {remaining} dari {max} tempat ({registered} sudah bergabung)",
-    "connectionFailedWhileSaving": "Koneksi gagal saat menyimpan."
+    "connectionFailedWhileSaving": "Koneksi gagal saat menyimpan.",
+    "subtitle": "Jelajahi acara populer, rekomendasi sesuai minat, dan jadwal mendatang di berbagai komunitas.",
+    "createEvent": "Buat acara",
+    "trendingSubtitle": "Acara aktif yang diurutkan dari jadwal publik dan pendaftaran terverifikasi.",
+    "browseByTopic": "Jelajahi berdasarkan topik"
   },
   "organizations": {
     "title": "Organisasi",
@@ -524,5 +670,96 @@
     "anyStatus": "Status apa pun",
     "applyFilters": "Terapkan filter organisasi",
     "clearFilters": "Hapus filter"
+  },
+  "organizationDashboard": {
+    "eyebrow": "DASHBOARD ORGANISASI",
+    "title": "Ruang kerja organisasi",
+    "description": "Kelola aktivitas komunitas, acara mendatang, izin anggota, dan rekrutmen dari satu pusat.",
+    "emptyTitle": "Anda belum memiliki ruang kerja organisasi aktif",
+    "emptyDescription": "Buat organisasi komunitas baru atau minta akses ke organisasi yang sudah ada dari direktori. Fitur penemuan Pengguna Umum Anda tetap aktif.",
+    "browseOrganizations": "Jelajahi organisasi",
+    "createOrJoinPromotionOrg": "Buat atau bergabung dengan Organisasi Promosi"
+  },
+  "landing": {
+    "header": {
+      "topics": "Topik",
+      "howItWorks": "Cara kerja",
+      "joinNow": "Gabung sekarang",
+      "menu": "Menu",
+      "createAccount": "Buat akun"
+    },
+    "hero": {
+      "heading": "Temukan komunitasmu dan wujudkan proyek bersama.",
+      "subtitle": "Temukan klub mahasiswa, kompetisi terbuka, dan tim relawan lokal dalam satu hub kampus bersama.",
+      "signIn": "Masuk ke OrgaNice",
+      "createAccount": "Buat akun"
+    },
+    "topics": {
+      "heading": "Ruang untuk setiap kelompok di kampus",
+      "subtitle": "Lingkaran akademik, pameran kreatif, lokakarya teknologi, liga olahraga, dan aksi relawan hadir berdampingan di OrgaNice.",
+      "items": {
+        "academic": {
+          "title": "Akademik",
+          "caption": "Kelompok belajar dan simposium"
+        },
+        "arts": {
+          "title": "Seni & Kreativitas",
+          "caption": "Pertunjukan dan pameran karya"
+        },
+        "technology": {
+          "title": "Teknologi",
+          "caption": "Lokakarya dan hack night"
+        },
+        "sports": {
+          "title": "Olahraga",
+          "caption": "Liga dan tim kampus"
+        },
+        "social-impact": {
+          "title": "Dampak Sosial",
+          "caption": "Kerelawanan dan pengabdian"
+        },
+        "general": {
+          "title": "Umum & Kampus",
+          "caption": "Bazar, klub, dan acara sosial"
+        }
+      }
+    },
+    "mindmap": {
+      "heading": "Cara mahasiswa, penyelenggara, dan mitra terhubung",
+      "subtitle": "Satu alur bersama dari penemuan kampus ke acara terkelola dan kolaborasi lokal yang terkonfirmasi.",
+      "students": {
+        "badge": "Mahasiswa & Relawan",
+        "title": "Temukan lingkaranmu dan terlibat dalam proyek nyata",
+        "description": "Baik mahasiswa baru yang mencari klub maupun relawan akhir pekan yang siap membantu, lihat kelompok kampus dan gerakan yang aktif di sekitarmu.",
+        "point1": "Ikuti acara terbuka sebagai peserta, kompetitor, relawan, atau panitia",
+        "point2": "Temukan organisasi dengan rekrutmen terbuka tanpa menebak mana yang masih aktif",
+        "point3": "Ikuti komunitas dan terhubung dengan rekan setelah konfirmasi bersama"
+      },
+      "organizers": {
+        "badge": "Organisasi & Penyelenggara",
+        "title": "Jangkau lintas kampus dan koordinasikan timmu",
+        "description": "Terhubung langsung dengan perwakilan mahasiswa, nirlaba, dan ketua acara dari satu ruang kerja agar publikasi, pendaftaran, dan rekap tetap selaras.",
+        "point1": "Publikasikan acara dengan batas kuota, tenggat waktu, dan posisi panitia terbuka",
+        "point2": "Rekrut anggota dan bagikan tugas di seluruh kepanitiaan",
+        "point3": "Simpan jurnal pasca-acara agar pengurus berikutnya mewarisi catatan nyata"
+      },
+      "partners": {
+        "badge": "Promoter & Mitra",
+        "title": "Resmikan kolaborasi acara dengan persetujuan bersama",
+        "description": "Sponsor, media partner, tempat acara, dan promoter komunitas meninjau undangan serta mengonfirmasi acara yang mereka dukung sebelum tampil publik.",
+        "point1": "Temukan acara mahasiswa dan komunitas mendatang yang membutuhkan dukungan",
+        "point2": "Terima atau tolak undangan mitra secara jelas sesuai ketentuanmu",
+        "point3": "Tampilkan kredit mitra terkonfirmasi di samping organisasi penyelenggara"
+      }
+    },
+    "closing": {
+      "heading": "Siap bertemu komunitasmu di kampus?",
+      "subtitle": "Masuk atau buat akun untuk bergabung dengan organisasi, mengikuti acara mendatang, dan berkolaborasi lintas kampus.",
+      "createFreeAccount": "Buat akun gratis"
+    },
+    "footer": {
+      "tagline": "Menghubungkan mahasiswa, klub, nirlaba, penyelenggara acara, dan mitra komunitas.",
+      "credit": "Fitur OrgaNice dibuat untuk komunitas kampus."
+    }
   }
 }
