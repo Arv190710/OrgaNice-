@@ -27,7 +27,7 @@ async function axe(page: Page, label: string) {
 }
 
 async function signIn(page: Page, email = 'account@example.test', next = '/feed') {
-  await page.goto(`/login?next=${encodeURIComponent(next)}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`/login?next=${encodeURIComponent(next)}`, { waitUntil: 'load' });
   await page.getByRole('textbox', { name: 'Email address' }).fill(email);
   await page.getByLabel('Password', { exact: true }).fill('fixture-password');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -268,6 +268,14 @@ test('hook homepage, /events trending under greeting, revamped /account studio, 
     await expect(member.getByText('Profile photo, identity, and affiliation changes saved.')).toBeVisible();
     await expect(member.getByRole('link', { name: 'Customize your profile' })).toBeVisible();
     await expect(member.getByRole('link', { name: 'Open community feed' })).toBeVisible();
+    await expect
+      .poll(async () =>
+        member.evaluate(() => {
+          const imgs = Array.from(document.querySelectorAll<HTMLImageElement>('img[src*="/api/profile/avatar/"]'));
+          return imgs.length > 0 && imgs.every((img) => img.complete && img.naturalWidth > 0);
+        })
+      )
+      .toBe(true);
     await checkWidthsAndCapture(member, 'account-hub');
 
     // Back button returns cleanly to /feed
@@ -312,17 +320,29 @@ test('hook homepage, /events trending under greeting, revamped /account studio, 
     await checkWidthsAndCapture(member, 'events-trending');
 
     // General User /feed: Hype dashboard replaces second search bar + 3-card collapsible right rail + no outer scrollbar
-    await member.goto(`${origin}/feed`, { waitUntil: 'domcontentloaded' });
+    await member.goto(`${origin}/feed`, { waitUntil: 'load' });
     await member.setViewportSize({ width: 1440, height: 900 });
-    const outerVerticalScroll = await member.evaluate(
-      () => document.documentElement.scrollHeight <= window.innerHeight + 1
-    );
-    expect(outerVerticalScroll, 'Desktop /feed must not have outer window scroll line').toBe(true);
     const feedRegion = member.getByRole('region', { name: 'Community feed' });
     await expect(feedRegion.getByText('Here are events worth exploring based on your interests.')).toBeVisible();
     await expect(feedRegion.getByPlaceholder(/Filter events, organizations/i)).toHaveCount(0);
     await expect(feedRegion.getByRole('region', { name: 'Community highlights' })).toBeVisible();
     await expect(feedRegion.getByRole('heading', { name: 'Trending for You' })).toBeVisible();
+    await member.mouse.move(20, 20);
+    await member.mouse.wheel(0, 500);
+    const outerMetrics = await member.evaluate(() => ({
+      docOverflowY: getComputedStyle(document.documentElement).overflowY,
+      bodyOverflowY: getComputedStyle(document.body).overflowY,
+      bodyScrollH: document.body.scrollHeight,
+      innerHeight: window.innerHeight,
+      wheelScrollY: window.scrollY,
+    }));
+    expect(
+      outerMetrics.docOverflowY === 'hidden' &&
+        outerMetrics.bodyOverflowY === 'hidden' &&
+        outerMetrics.bodyScrollH <= outerMetrics.innerHeight + 1 &&
+        outerMetrics.wheelScrollY === 0,
+      `Desktop /feed must not have outer window scroll line: ${JSON.stringify(outerMetrics)}`
+    ).toBe(true);
     await expect(feedRegion.getByRole('heading', { name: 'Popular in Your Interests' })).toBeVisible();
     await expect(feedRegion.getByText('Because you follow #Environment').first()).toBeVisible();
     await expect(feedRegion.getByRole('heading', { name: /Upcoming in Your Area/i })).toBeVisible();
@@ -370,11 +390,16 @@ test('hook homepage, /events trending under greeting, revamped /account studio, 
     await expect(member.getByRole('list', { name: 'Sent collaboration requests' })).toContainText('PENDING');
     await checkWidthsAndCapture(member, 'promoter-dashboard');
 
-    await page.goto(`/org/${org1.id}/manage`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`/org/${org1.id}/manage`, { waitUntil: 'load' });
     const inbox = page.getByRole('list', { name: 'Pending collaboration requests' });
-    await inbox.getByRole('button', { name: 'Accept collaboration' }).click();
-    await expect(inbox.getByRole('button', { name: 'Accept collaboration' })).toHaveCount(0);
-    await member.reload({ waitUntil: 'domcontentloaded' });
+    const acceptBtn = inbox.getByRole('button', { name: 'Accept collaboration' });
+    await expect(acceptBtn).toBeVisible();
+    await Promise.all([
+      page.waitForResponse((res) => res.url().includes('/api/collaborations/') && res.request().method() === 'PATCH'),
+      acceptBtn.click(),
+    ]);
+    await expect(page.getByText('Collaboration request accepted.')).toBeVisible();
+    await member.reload({ waitUntil: 'load' });
     await expect(
       member.locator('section[aria-labelledby="promoter-my-campaigns-heading"]')
     ).toContainText('Active collaboration');

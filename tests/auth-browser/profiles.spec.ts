@@ -159,10 +159,11 @@ test('live profile reader and customization form keep long content readable at f
   expect((await page.request.post('/api/profile', { headers: { origin }, data: { expectedRevision: 1, document } })).status()).toBe(200);
   for (const route of [profilePath, '/settings']) {
     await page.goto(route);
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
     for (const width of [360, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       expect(await page.evaluate(() => window.document.documentElement.scrollWidth <= window.innerWidth), `${route} at ${width}px`).toBe(true);
-      if (width === 390 || width === 1440) await page.screenshot({ path: testInfo.outputPath(`${route === '/settings' ? 'profile-settings' : 'profile-reader'}-${width}.png`), fullPage: true });
+      if (width === 390 || width === 1440) await page.screenshot({ path: testInfo.outputPath(`${route === '/settings' ? 'profile-settings' : 'profile-reader'}-${width}.png`), fullPage: true, caret: 'initial' });
     }
     const axe = await new AxeBuilder({ page }).analyze();
     expect(axe.violations.filter(item => item.impact === 'serious' || item.impact === 'critical')).toEqual([]);

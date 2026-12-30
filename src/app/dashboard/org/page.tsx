@@ -285,6 +285,18 @@ export default async function OrganizationDashboard({
                       <MessageSquarePlus className="size-3.5" aria-hidden="true" />
                       <span>Create post</span>
                     </Link>
+                    <Link
+                      href="/notula"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#DFE7E0] bg-white px-3.5 text-xs font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0]"
+                    >
+                      <span>Notula AI</span>
+                    </Link>
+                    <Link
+                      href={`/archives?organizationId=${primaryOrg.id}`}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#DFE7E0] bg-white px-3.5 text-xs font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0]"
+                    >
+                      <span>Org Archive</span>
+                    </Link>
                   </>
                 )}
               </div>

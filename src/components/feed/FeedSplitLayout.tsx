@@ -16,7 +16,7 @@ export function FeedSplitLayout({
 
   return (
     <div
-      className={`mx-auto grid w-full max-w-7xl gap-5 lg:h-full lg:min-h-0 lg:gap-0 ${
+      className={`mx-auto grid w-full max-w-7xl gap-5 lg:h-full lg:min-h-0 lg:grid-rows-[minmax(0,1fr)] lg:gap-0 ${
         rightOpen ? 'lg:grid-cols-[minmax(0,1fr)_21rem]' : 'lg:grid-cols-[minmax(0,1fr)]'
       }`}
     >

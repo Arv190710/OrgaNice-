@@ -7,7 +7,7 @@ type MediaImageProps = Omit<ImgHTMLAttributes<HTMLImageElement>, 'src'> & { src?
 function isSafeImageSrc(value?: string): value is string {
   if (!value) return false;
   const trimmed = value.trim();
-  if (trimmed.startsWith('/images/') && !trimmed.startsWith('//')) return true;
+  if ((trimmed.startsWith('/images/') || trimmed.startsWith('/api/profile/avatar/')) && !trimmed.startsWith('//')) return true;
   try {
     const parsed = new URL(trimmed);
     return (parsed.protocol === 'https:' || parsed.protocol === 'http:') && !parsed.username && !parsed.password;

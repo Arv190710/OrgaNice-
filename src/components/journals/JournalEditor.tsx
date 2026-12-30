@@ -22,9 +22,26 @@ export function JournalEditor({event,journal}:{event:VisibleEvent;journal:Visibl
   const [revision,setRevision]=useState(journal?.revision || 0);
   const [preview,setPreview]=useState(false);
   const [outline,setOutline]=useState('');
+  const [aiDraft,setAiDraft]=useState('');
+  const [aiPending,setAiPending]=useState(false);
   const [pending,setPending]=useState(false);
   const [error,setError]=useState('');
   const [message,setMessage]=useState('');
+  async function generateAiRecap(){
+    if(aiPending)return;
+    setAiPending(true);setError('');setMessage('');
+    try{
+      const response=await fetch(`/api/events/${event.id}/journal/recap`,{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({title:document.title,summary:document.summary,content:document.content,metrics:document.metrics,lessonsLearned:document.lessonsLearned}),
+      });
+      const result=await response.json();
+      if(!response.ok || !result.recap){setError(result.error?.message || 'Gemini AI recap is unavailable right now. Use Build recap outline below.');return;}
+      setAiDraft(result.recap);
+      setMessage(`AI recap drafted with ${result.modelName}. Review carefully before adding to your narrative.`);
+    }catch{setError('AI recap service is unavailable right now.');}
+    finally{setAiPending(false);}
+  }
   async function save(formEvent: React.FormEvent<HTMLFormElement>) {
     formEvent.preventDefault(); if(pending)return;
     const submitter=(formEvent.nativeEvent as SubmitEvent).submitter as HTMLButtonElement|null;
@@ -62,7 +79,7 @@ export function JournalEditor({event,journal}:{event:VisibleEvent;journal:Visibl
       <label className="block text-sm font-medium text-slate-700">Narrative<textarea required maxLength={20000} rows={10} value={document.content} onChange={e=>setDocument(current=>({...current,content:e.target.value}))} className={input}/></label>
       <label className="block text-sm font-medium text-slate-700">Cover image URL (optional)<input type="url" maxLength={1000} value={document.coverUrl} onChange={e=>setDocument(current=>({...current,coverUrl:e.target.value}))} className={input}/></label>
       <JournalSectionsEditor document={document} setDocument={setDocument}/>
-      <section aria-labelledby="recap-assistance" className="space-y-3 rounded-xl bg-slate-50 p-4"><h2 id="recap-assistance" className="font-semibold text-slate-900">Recap outline</h2><p className="text-sm text-slate-600">A local template based only on your entered metrics and lessons. It does not generate facts or audit the event.</p><button type="button" className={secondary} onClick={()=>setOutline(journalRecapOutline(document))}>Build recap outline</button>{outline && <><label className="block text-sm font-medium text-slate-700">Local recap outline<textarea readOnly rows={6} value={outline} className={input}/></label><button type="button" className={secondary} onClick={()=>{if(document.content.length+outline.length+2>20000){setError('The outline would exceed the narrative limit. Shorten the text first.');return;}setDocument(current=>({...current,content:`${current.content}\n\n${outline}`.trim()}));setMessage('Outline added to your unsaved narrative.');}}>Add outline to narrative</button></>}</section>
+      <section aria-labelledby="recap-assistance" className="space-y-3 rounded-xl bg-slate-50 p-4"><h2 id="recap-assistance" className="font-semibold text-slate-900">Recap outline &amp; AI draft</h2><p className="text-sm text-slate-600">Build a local template outline from your metrics and lessons, or generate an AI recap draft with Gemini when configured.</p><div className="flex flex-wrap gap-2"><button type="button" className={secondary} onClick={()=>setOutline(journalRecapOutline(document))}>Build recap outline</button><button type="button" disabled={aiPending} className={secondary} onClick={()=>void generateAiRecap()}>{aiPending?'Drafting with Gemini…':'Draft recap with Gemini AI'}</button></div>{outline && <><label className="block text-sm font-medium text-slate-700">Local recap outline<textarea readOnly rows={6} value={outline} className={input}/></label><button type="button" className={secondary} onClick={()=>{if(document.content.length+outline.length+2>20000){setError('The outline would exceed the narrative limit. Shorten the text first.');return;}setDocument(current=>({...current,content:`${current.content}\n\n${outline}`.trim()}));setMessage('Outline added to your unsaved narrative.');}}>Add outline to narrative</button></>}{aiDraft && <><label className="block text-sm font-medium text-slate-700">Gemini AI recap draft<textarea readOnly rows={6} value={aiDraft} className={input}/></label><button type="button" className={secondary} onClick={()=>{if(document.content.length+aiDraft.length+2>20000){setError('The AI draft would exceed the narrative limit. Shorten the text first.');return;}setDocument(current=>({...current,content:`${current.content}\n\n${aiDraft}`.trim()}));setMessage('AI recap draft added to your unsaved narrative.');}}>Add AI draft to narrative</button></>}</section>
       <div className="flex flex-wrap gap-3">
         <button type="submit" value={document.status==='PUBLISHED'?'PUBLISHED':'DRAFT'} disabled={pending} className={secondary}>{pending?'Saving…':document.status==='PUBLISHED'?'Publish changes':'Save draft'}</button>
         {document.status==='PUBLISHED'?<button type="submit" value="DRAFT" disabled={pending} className={secondary}>Unpublish to draft</button>:<button type="submit" value="PUBLISHED" disabled={pending} className="min-h-11 rounded-full bg-emerald-950 px-5 py-2 text-sm font-semibold text-white disabled:opacity-50">Publish journal</button>}

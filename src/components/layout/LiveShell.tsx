@@ -11,11 +11,14 @@ import {
   Building2,
   Calendar,
   Compass,
+  FileArchive,
+  FileText,
   Handshake,
   Home,
   LayoutDashboard,
   Menu,
   Search,
+  Shield,
   ShieldCheck,
   Tag,
   UserCheck,
@@ -37,6 +40,7 @@ const navigation = [
   { label: 'Explore', href: '/topics', icon: Compass },
   { label: 'Events', href: '/events', icon: Calendar },
   { label: 'Organizations', href: '/organizations', icon: Building2 },
+  { label: 'Archives', href: '/archives', icon: FileArchive },
   { label: 'Saved', href: '/feed?view=SAVED', icon: Bookmark },
   { label: 'My Activity', href: '/profile#profile-participation-heading', icon: Activity },
   { label: 'Profile', href: '/profile', icon: User },
@@ -140,6 +144,19 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
             Organization Workspace
           </Link>
           <Link
+            href="/notula"
+            onClick={onNavigate}
+            aria-current={pathname === '/notula' ? 'page' : undefined}
+            className={`btn-tactile flex ${onNavigate ? 'min-h-11 py-1.5' : 'min-h-9 py-1'} items-center gap-2.5 rounded-xl px-3 text-sm ${
+              pathname === '/notula'
+                ? 'pill-nav-active font-semibold'
+                : 'font-medium text-[#3B4F44] hover:bg-[#EEF5F0] hover:text-[#0F1F18]'
+            }`}
+          >
+            <FileText className="size-4 shrink-0" aria-hidden="true" />
+            Notula AI
+          </Link>
+          <Link
             href="/identity/verification"
             onClick={onNavigate}
             aria-current={pathname === '/identity/verification' ? 'page' : undefined}
@@ -153,19 +170,34 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
             Identity Verification
           </Link>
           {viewer?.role === 'PLATFORM_ADMIN' && (
-            <Link
-              href="/identity/review"
-              onClick={onNavigate}
-              aria-current={pathname === '/identity/review' ? 'page' : undefined}
-              className={`btn-tactile flex ${onNavigate ? 'min-h-11 py-1.5' : 'min-h-9 py-1'} items-center gap-2.5 rounded-xl px-3 text-sm ${
-                pathname === '/identity/review'
-                  ? 'pill-nav-active font-semibold'
-                  : 'font-medium text-[#3B4F44] hover:bg-[#EEF5F0] hover:text-[#0F1F18]'
-              }`}
-            >
-              <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-              Verification Review
-            </Link>
+            <>
+              <Link
+                href="/dashboard/admin"
+                onClick={onNavigate}
+                aria-current={pathname === '/dashboard/admin' ? 'page' : undefined}
+                className={`btn-tactile flex ${onNavigate ? 'min-h-11 py-1.5' : 'min-h-9 py-1'} items-center gap-2.5 rounded-xl px-3 text-sm ${
+                  pathname === '/dashboard/admin'
+                    ? 'pill-nav-active font-semibold'
+                    : 'font-medium text-[#3B4F44] hover:bg-[#EEF5F0] hover:text-[#0F1F18]'
+                }`}
+              >
+                <Shield className="size-4 shrink-0" aria-hidden="true" />
+                Admin Console
+              </Link>
+              <Link
+                href="/identity/review"
+                onClick={onNavigate}
+                aria-current={pathname === '/identity/review' ? 'page' : undefined}
+                className={`btn-tactile flex ${onNavigate ? 'min-h-11 py-1.5' : 'min-h-9 py-1'} items-center gap-2.5 rounded-xl px-3 text-sm ${
+                  pathname === '/identity/review'
+                    ? 'pill-nav-active font-semibold'
+                    : 'font-medium text-[#3B4F44] hover:bg-[#EEF5F0] hover:text-[#0F1F18]'
+                }`}
+              >
+                <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+                Verification Review
+              </Link>
+            </>
           )}
           <Link
             href="/settings"

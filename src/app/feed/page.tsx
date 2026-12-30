@@ -605,6 +605,9 @@ export default async function FeedPage({
                 Updates, recaps, and discussions shared by organizations and members.
               </p>
             </div>
+            <Link href="/archives" className="text-xs font-semibold text-[#064E3B] hover:underline">
+              Announcements &amp; Document Archive
+            </Link>
           </div>
 
           {identity ? (

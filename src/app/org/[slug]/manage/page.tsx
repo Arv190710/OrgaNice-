@@ -13,6 +13,7 @@ import { OrganizationEditor } from '@/components/organizations/OrganizationEdito
 import { OrganizationRoster } from '@/components/organizations/OrganizationRoster';
 import { OrganizationPermissionsManager } from '@/components/organizations/OrganizationPermissionsManager';
 import { OrganizationCollaborationRequests } from '@/components/organizations/OrganizationCollaborationRequests';
+import { OrganizationVerificationForm } from '@/components/organizations/OrganizationVerificationForm';
 import {
   listOrganizationCollaborationRequests,
   listOrganizationPartnerInvitations,
@@ -122,7 +123,14 @@ export default async function OrganizationManagementPage({
       </div>
 
       {canEditOrg ? (
-        <OrganizationEditor key={`editor:${organization.id}:${identity.userId}`} organization={organization} />
+        <>
+          <OrganizationEditor key={`editor:${organization.id}:${identity.userId}`} organization={organization} />
+          <OrganizationVerificationForm
+            organizationId={organization.id}
+            organizationName={organization.name}
+            verifiedStatus={organization.verifiedStatus}
+          />
+        </>
       ) : (
         <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
           Your role does not include the Edit organization permission.

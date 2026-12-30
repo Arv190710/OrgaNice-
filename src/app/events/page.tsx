@@ -3,11 +3,12 @@ import Link from 'next/link';
 import { CalendarPlus, Sparkles, TrendingUp } from 'lucide-react';
 import { getPublicSupabaseConfig } from '@/lib/auth/config';
 import { getVerifiedIdentity } from '@/lib/auth/identity';
-import { eventFiltersSchema } from '@/lib/events';
+import { eventFiltersSchema, type VisibleEvent } from '@/lib/events';
 import { getGeneralUserDiscovery, getPublicHomepageDiscovery } from '@/lib/server/discovery';
 import { decodeEventCursor, listVisibleEvents } from '@/lib/server/events';
 import { InformationFirstEventCard } from '@/components/events/InformationFirstEventCard';
 import { EventFiltersForm, LiveEventCard, nextEventsHref } from '@/components/events/LiveEvents';
+import { EventsViewToggle } from '@/components/events/EventsViewToggle';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -43,7 +44,9 @@ export default async function EventsPage({
     );
   }
 
-  const parsed = eventFiltersSchema.safeParse(await searchParams);
+  const rawSearch = await searchParams;
+  const initialView = rawSearch.view === 'calendar' ? 'calendar' : 'list';
+  const parsed = eventFiltersSchema.safeParse(rawSearch);
   if (!parsed.success) {
     return (
       <div className="mx-auto max-w-xl space-y-4 p-8">
@@ -80,15 +83,25 @@ export default async function EventsPage({
     !filters.cursor;
 
   const identity = await getVerifiedIdentity();
-  const [{ events, nextCursor }, userDiscovery, publicDiscovery] = await Promise.all([
-    listVisibleEvents(filters),
-    isDefaultBrowse && identity
-      ? getGeneralUserDiscovery(identity.client, identity.userId).catch(() => null)
-      : Promise.resolve(null),
-    isDefaultBrowse && !identity
-      ? getPublicHomepageDiscovery().catch(() => null)
-      : Promise.resolve(null),
-  ]);
+  const { events, nextCursor } = await listVisibleEvents(filters);
+  const [calendarPoolResult, userDiscovery, publicDiscovery] =
+    events.length > 0 || filters.period !== 'ALL'
+      ? await Promise.all([
+          filters.period === 'ALL'
+            ? Promise.resolve({ events, nextCursor })
+            : listVisibleEvents({ ...filters, period: 'ALL', cursor: undefined }).catch(() => ({
+                events: [] as VisibleEvent[],
+                nextCursor: null,
+              })),
+          isDefaultBrowse && events.length > 0 && identity
+            ? getGeneralUserDiscovery(identity.client, identity.userId).catch(() => null)
+            : Promise.resolve(null),
+          isDefaultBrowse && events.length > 0 && !identity
+            ? getPublicHomepageDiscovery().catch(() => null)
+            : Promise.resolve(null),
+        ])
+      : [{ events: [] as VisibleEvent[], nextCursor: null }, null, null];
+  const calendarEvents = calendarPoolResult.events.length > 0 ? calendarPoolResult.events : events;
 
   const greeting = getJakartaGreeting();
   const trendingItems = (
@@ -178,39 +191,47 @@ export default async function EventsPage({
 
       <EventFiltersForm key={JSON.stringify(filters)} filters={filters} />
 
-      {remainingEvents.length > 0 ? (
-        <div className="space-y-3">
-          {isDefaultBrowse && trendingItems.length > 0 && (
-            <h2 className="text-lg font-bold text-[#0F1F18]">More Upcoming Events</h2>
-          )}
-          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-            {remainingEvents.map((event) => (
-              <LiveEventCard key={event.id} event={event} />
-            ))}
-          </div>
-        </div>
-      ) : trendingItems.length === 0 ? (
-        <div className="space-y-3 rounded-2xl border border-[#DFE7E0] bg-white p-8 text-center">
-          <h2 className="text-lg font-semibold text-[#0F1F18]">No events found</h2>
-          <p className="text-sm text-[#475B50]">
-            Try another topic, view past events, or publish an event for your organization.
-          </p>
-          <Link href="/events?period=ALL" className="inline-flex min-h-11 items-center font-semibold text-[#064E3B] underline">
-            Browse all dates
-          </Link>
-        </div>
-      ) : null}
+      <EventsViewToggle
+        initialView={initialView}
+        calendarEvents={calendarEvents}
+        listContent={
+          <>
+            {remainingEvents.length > 0 ? (
+              <div className="space-y-3">
+                {isDefaultBrowse && trendingItems.length > 0 && (
+                  <h2 className="text-lg font-bold text-[#0F1F18]">More Upcoming Events</h2>
+                )}
+                <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+                  {remainingEvents.map((event) => (
+                    <LiveEventCard key={event.id} event={event} />
+                  ))}
+                </div>
+              </div>
+            ) : trendingItems.length === 0 ? (
+              <div className="space-y-3 rounded-2xl border border-[#DFE7E0] bg-white p-8 text-center">
+                <h2 className="text-lg font-semibold text-[#0F1F18]">No events found</h2>
+                <p className="text-sm text-[#475B50]">
+                  Try another topic, view past events, or publish an event for your organization.
+                </p>
+                <Link href="/events?period=ALL" className="inline-flex min-h-11 items-center font-semibold text-[#064E3B] underline">
+                  Browse all dates
+                </Link>
+              </div>
+            ) : null}
 
-      {nextCursor && (
-        <div className="flex justify-center">
-          <Link
-            href={nextEventsHref(filters, nextCursor)}
-            className="inline-flex min-h-11 items-center rounded-full border border-[#DFE7E0] bg-white px-5 py-2 text-sm font-semibold text-[#064E3B]"
-          >
-            Next events
-          </Link>
-        </div>
-      )}
+            {nextCursor && (
+              <div className="flex justify-center">
+                <Link
+                  href={nextEventsHref(filters, nextCursor)}
+                  className="inline-flex min-h-11 items-center rounded-full border border-[#DFE7E0] bg-white px-5 py-2 text-sm font-semibold text-[#064E3B]"
+                >
+                  Next events
+                </Link>
+              </div>
+            )}
+          </>
+        }
+      />
     </div>
   );
 }

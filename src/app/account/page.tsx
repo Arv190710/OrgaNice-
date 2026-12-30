@@ -175,12 +175,20 @@ export default async function AccountPage() {
                   {identity.profile.is_personal_verified ? 'View verification status' : 'Submit personal verification'}
                 </Link>
                 {identity.profile.role === 'PLATFORM_ADMIN' && (
-                  <Link
-                    href="/identity/review"
-                    className="inline-flex min-h-11 items-center rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] px-4 text-xs font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0]"
-                  >
-                    Review verification queue
-                  </Link>
+                  <>
+                    <Link
+                      href="/dashboard/admin"
+                      className="inline-flex min-h-11 items-center rounded-xl bg-[#064E3B] px-4 text-xs font-semibold text-white hover:bg-[#043927]"
+                    >
+                      Open Admin Console
+                    </Link>
+                    <Link
+                      href="/identity/review"
+                      className="inline-flex min-h-11 items-center rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] px-4 text-xs font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0]"
+                    >
+                      Review verification queue
+                    </Link>
+                  </>
                 )}
               </div>
             </section>
