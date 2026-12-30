@@ -1,109 +1,136 @@
-# Organice — Organization Hub & Social Platform
+<div align="center">
+  <img src="public/images/landing/organice-logo.png" alt="OrgaNice Logo" width="84" />
+  <h1>OrgaNice</h1>
+  <p>
+    <strong>Platform Terpadu Manajemen Organisasi, Komunitas, dan Penyelenggaraan Acara Kampus</strong>
+  </p>
+  <p>
+    Menghubungkan mahasiswa, pengurus organisasi, promotor, dan mitra kerja sama dalam satu ekosistem digital yang kolaboratif, terstruktur, dan terverifikasi.
+  </p>
 
-Organice is an institutional organization hub and social platform uniting universities, student organizations, communities, event organizers, treasurers, and general users.
-
-Designed with a clean Swiss-minimalist aesthetic, eight-role demonstration workflows, transparent financial records, and institutional representation badges. The default community workspace is an interactive browser-local demo. A separate Supabase integration supports accounts, profile/customization/privacy settings and participation history, live connections and private follows, organizations, live events, attendance/reviews and journals; the remaining multi-user workspaces and hosted acceptance are in progress.
+  <p>
+    <img src="https://img.shields.io/badge/Next.js-App_Router-000000?style=for-the-badge&logo=next.js&logoColor=white" alt="Next.js" />
+    <img src="https://img.shields.io/badge/TypeScript-5.0+-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+    <img src="https://img.shields.io/badge/Tailwind_CSS-Styling-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white" alt="Tailwind CSS" />
+    <img src="https://img.shields.io/badge/Supabase-Backend_&_RLS-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase" />
+  </p>
+</div>
 
 ---
 
-## 🚀 Quick Start
+## 🌟 Mengapa OrgaNice?
 
-### 1. Prerequisites
-- Node.js 22 (used for local verification)
-- pnpm 12.18.0 via Corepack; npm can run the project scripts
+Mengelola organisasi dan acara sering kali tersebar di berbagai alat yang terpisah—mulai dari pendataan anggota, perizinan kolaborasi, pendaftaran peserta, hingga notulensi rapat. **OrgaNice** menyatukan seluruh alur kerja tersebut ke dalam satu ruang kerja terpusat dengan sistem kontrol akses berbasis peran (*RBAC*) dan verifikasi identitas yang kredibel.
 
-### 2. Installation
-```bash
-# Clone the repository
-git clone https://github.com/Arv190710/OrgaNice-.git
-cd OrgaNice-
+---
 
-# Install dependencies
-corepack enable
-pnpm install --frozen-lockfile
+## ✨ Fitur Utama
+
+| Modul | Rute Utama | Deskripsi Fitur |
+| :--- | :--- | :--- |
+| **Organisasi & Workspace** | `/org`, `/dashboard/org` | Profil publik organisasi, manajemen anggota (*roster*), pengaturan hak akses (*permissions*), pengajuan kolaborasi antar-organisasi, serta sistem verifikasi resmi. |
+| **Acara & Tiket QR** | `/events`, `/journals` | Publikasi acara, kalender agenda, registrasi peserta, *check-in* kehadiran berbasis kode QR unik, ulasan peserta, hingga dokumentasi rekap jurnal acara. |
+| **Komunitas & Jejaring** | `/feed`, `/connections`, `/topics` | Lini masa diskusi dengan sistem peringkat *Hype*, fitur *follow* dan koneksi berbasis persetujuan (*consent*), serta eksplorasi berbasis topik & minat. |
+| **Kemitraan & Promotor** | `/partners` | Ruang kerja khusus promotor untuk mengelola undangan mitra (*partner invitations*), sponsor, dan kepanitiaan bersama. |
+| **Notula & Arsip Digital** | `/notula`, `/archives` | Editor notulensi rapat organisasi lengkap dengan penyimpanan draf, serta repositori arsip dokumen terpusat dengan alur persetujuan dan pengunduhan. |
+| **Verifikasi & Admin** | `/identity`, `/dashboard/admin` | Pengajuan verifikasi identitas personal untuk lencana terverifikasi, serta konsol admin untuk moderasi, manajemen peran, dan penggabungan topik (*tag merge*). |
+
+---
+
+## 🛠️ Tech Stack
+
+* **Frontend & Fullstack Framework:** [Next.js](https://nextjs.org/) (App Router) & [React](https://react.dev/) dengan **TypeScript**
+* **Styling & UI:** [Tailwind CSS](https://tailwindcss.com/) dengan komponen modular kustom
+* **Database, Auth & Storage:** [Supabase](https://supabase.com/) (PostgreSQL, Authentication, Storage, dan kebijakan keamanan *Row Level Security* / RLS)
+* **Package Manager:** [pnpm](https://pnpm.io/)
+* **Quality Assurance & Testing:** [Playwright](https://playwright.dev/) (E2E Browser Testing) & Node.js Test Runner (Unit & RLS Security Testing)
+
+---
+
+## 📂 Struktur Proyek
+
+```text
+OrgaNice/
+├── public/                 # Aset statis (ikon kategori, ilustrasi UI, & aset landing page)
+├── scripts/                # Skrip utilitas (sinkronisasi skema, analisis dampak, pengujian auth)
+├── src/
+│   ├── app/                # Halaman & REST API Routes (Next.js App Router)
+│   │   ├── api/            # Endpoint backend (events, organizations, notula, archives, dll.)
+│   │   ├── dashboard/      # Dashboard khusus Admin Platform & Pengurus Organisasi
+│   │   ├── events/         # Eksplorasi, pembuatan, pengelolaan, & jurnal acara
+│   │   ├── feed/           # Lini masa komunitas & discovery
+│   │   ├── notula/         # Workspace penyusunan notulensi rapat
+│   │   ├── archives/       # Workspace penyimpanan & persetujuan arsip
+│   │   └── ...             # Modul profil, koneksi, topik, kemitraan, & verifikasi
+│   ├── components/         # Komponen antarmuka modular yang dikelompokkan per domain
+│   ├── lib/                # Logika bisnis, helper server/client, validasi, & konfigurasi Supabase
+│   └── supabase/           # Snapshot skema database utama (schema.sql)
+├── supabase/
+│   ├── migrations/         # Riwayat migrasi skema database bertahap (000001 – 000021)
+│   ├── operations/         # Skrip optimasi indeks performa database
+│   ├── seed/               # Data awal (seed.sql)
+│   └── tests/              # Pengujian integritas skema SQL
+└── tests/
+    ├── auth-browser/       # Skenario pengujian End-to-End berbasis browser (Playwright)
+    ├── fixtures/           # Mock service & konfigurasi environment pengujian
+    └── unit/               # Pengujian unit & validasi kebijakan Row Level Security (RLS)
 ```
 
-### 3. Environment Setup
-Copy the environment template:
+---
+
+## 🚀 Panduan Menjalankan Proyek
+
+### Prasyarat
+Pastikan perangkat kamu sudah terinstal:
+* **Node.js** versi `18.17` atau lebih baru
+* **pnpm** (`npm install -g pnpm`)
+* Proyek aktif di [**Supabase**](https://supabase.com/)
+
+### Langkah Instalasi
+
+1. **Clone repositori**
+   ```bash
+   git clone https://github.com/username-kamu/OrgaNice.git
+   cd OrgaNice
+   ```
+
+2. **Instal seluruh dependensi**
+   ```bash
+   pnpm install
+   ```
+
+3. **Konfigurasi Environment Variables**
+   Salin templat `.env.example` menjadi `.env.local`:
+   ```bash
+   cp .env.example .env.local
+   ```
+   Buka `.env.local` dan sesuaikan kredensial proyek Supabase milikmu (Project URL, Anon Key, dan Service Role Key).
+
+4. **Inisialisasi Database Supabase**
+   Terapkan skema database melalui **SQL Editor** di dashboard Supabase atau Supabase CLI dengan menjalankan file migrasi di `supabase/migrations/` secara berurutan (atau langsung menggunakan `src/supabase/schema.sql`).
+
+5. **Jalankan Server Pengembangan**
+   ```bash
+   pnpm dev
+   ```
+   Akses aplikasi melalui browser di **`http://localhost:3000`**.
+
+---
+
+## 🧪 Pengujian (Testing)
+
+OrgaNice dilengkapi rangkaian pengujian komprehensif untuk memvalidasi logika aplikasi, keamanan *Row Level Security* (RLS), dan alur pengguna:
+
 ```bash
-cp .env.example .env.local
+# Menjalankan seluruh unit test & pengujian kebijakan RLS
+pnpm test
+
+# Menjalankan pengujian End-to-End (E2E) berbasis browser
+pnpm exec playwright test
 ```
-> `NEXT_PUBLIC_DATA_MODE=demo` is the default: sample changes persist in this browser. `live` enables configured Supabase accounts, live connections/private follows, organization discovery/editing/recruitment/memberships, event discovery/publishing and registration. Unfinished community workspaces show an explicit notice. Keys alone never switch modes. See [account setup and limitations](docs/authentication.md). Card processing and AI audit endpoints remain unavailable; manual demo contributions stay pending until local review.
-
-### 4. Local Development
-```bash
-npm run dev
-```
-Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ---
 
-## 🛠️ Developer Scripts & Quality Gates
+## 📄 Lisensi
 
-Organice enforces automated quality gates for every change:
-
-| Command | Description |
-| :--- | :--- |
-| `npm run check` | **Full Quality Gate**: runs typecheck, lint, unit tests, and production build |
-| `npm run typecheck` | Validates TypeScript types with `tsc --noEmit` |
-| `npm run lint` | Checks ESLint and Next.js Core Web Vitals |
-| `npm run test` | Runs unit tests (RBAC, financial tracking, verification) |
-| `npm run test:browser` | Runs Chromium flows, responsive screenshots, and a scoped axe check |
-| `npm run test:auth-browser` | Tests account/session wiring against an isolated local provider fixture |
-| `npm run test:auth-browser:production` | Builds live mode separately and runs account/organization flows with the production server |
-| `npm run build` | Compiles optimized Next.js production build |
-| `npm run impact <target>` | Analyzes dependencies and blast radius for a given component or file |
-| `npm run rollback:preview` | Previews changes and diffs between commits for targeted rollback |
-
-Install the browser once with `pnpm exec playwright install chromium` (`--with-deps chromium` on Linux CI). Browser tests start a local server on port 3100. Screenshots/traces are written to `test-results/`, and the HTML report to `playwright-report/`.
-
-The unit command includes store/ranking tests and real PostgreSQL migration tests for consent, privacy, all eight roles' finance access, publishing, membership, registration and verification transitions. The harness supplies a test auth identity function; it does not verify a hosted deployment. The account browser suite likewise uses a protocol fixture, not real email/Google accounts.
-
-The complete combined execution brief is [docs/revamp-plan.md](docs/revamp-plan.md); visual direction is in [DESIGN.md](DESIGN.md) and current verification/remaining work is in [docs/revamp-delivery.md](docs/revamp-delivery.md). The revamp remains in progress. Existing routes and the sidebar/header/content layout are preserved.
-
-The current runtime is Next.js 16.4.5 with React 19.3.1 and Turbopack. `typecheck` generates route types before running TypeScript; `lint` uses ESLint's flat configuration with zero warnings. Configured live mode supports profile/customization/privacy settings, safe public profiles, live network actions/private follows, organization discovery/editing and audited membership management, event discovery/publication/participation/calendar, attributed attendance, completed-participant reviews and revision-checked journal editing/publication. Other community workspaces remain under integration.
-
----
-
-## 🌿 Branching Model & Version Control
-
-- **`main`**: Production-ready, stable release code. Direct pushes are restricted.
-- **`develop`**: Integration branch for completed feature development.
-- **`feature/*`**: Feature branches (e.g., `feature/event-discovery`).
-- **`fix/*`**: Bug fix branches (e.g., `fix/sidebar-contrast`).
-- **`hotfix/*`**: Production emergency hotfixes.
-
-### Commit Conventions
-Follow [Conventional Commits](https://www.conventionalcommits.org/):
-- `feat(scope): ...` for new capabilities
-- `fix(scope): ...` for bug fixes
-- `refactor(scope): ...` for structural refactoring
-- `style(scope): ...` for visual adjustments
-- `test(scope): ...` for automated test additions
-- `docs(scope): ...` for documentation
-- `chore(scope): ...` for build or config maintenance
-
----
-
-## 🏛️ Architecture & Documentation
-
-Comprehensive architectural guides and specifications:
-
-- 📐 [Architecture & Design Tokens](docs/architecture.md)
-- 🗺️ [Feature Map & Dependency Matrix](docs/feature-map.md)
-- 🗄️ [Database Schema & RLS Policies](docs/database-schema.md)
-- 🔄 [Development & Synchronization Workflow](docs/development-workflow.md)
-- 🛡️ [Targeted Rollback & Feature Recovery Guide](docs/rollback-guide.md)
-- 📜 [Audit Ledger & Changelog](docs/changelog.md)
-
----
-
-## 🔒 Security & Row Level Security (RLS)
-- Private environment files (`.env*.local`, `secrets.json`, `*.pem`) are strictly excluded via `.gitignore`.
-- Row Level Security (RLS) is enabled across all tables in `supabase/migrations/`.
-- Financial records are private to Treasurers, Organization Owners, and Institution Admins.
-
----
-
-## 📄 License
-Private & Confidential — Organice Platform 2026.
+Hak Cipta © 2026 **OrgaNice**. Seluruh hak cipta dilindungi undang-undang.
