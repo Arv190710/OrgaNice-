@@ -166,7 +166,7 @@ export default async function AccountPage() {
 
               <p className="text-sm leading-relaxed text-[#475B50]">
                 {identity.profile.is_personal_verified
-                  ? 'Your personal identity and affiliation are verified. This is separate from organization verification.'
+                  ? <FeedText k="account.verifiedLong" />
                   : <FeedText k="account.personalVerificationDesc" />}
               </p>
 
@@ -175,14 +175,14 @@ export default async function AccountPage() {
                   href="/identity/verification"
                   className="btn-tactile inline-flex min-h-11 items-center rounded-xl bg-[#064E3B] px-4 text-xs font-semibold text-white hover:bg-[#043927]"
                 >
-                  {identity.profile.is_personal_verified ? 'View verification status' : <FeedText k="account.submitPersonalVerification" />}
+                  {identity.profile.is_personal_verified ? <FeedText k="account.viewVerificationStatus" /> : <FeedText k="account.submitPersonalVerification" />}
                 </Link>
                 {identity.profile.role === 'PLATFORM_ADMIN' && (
                   <Link
                     href="/identity/review"
                     className="inline-flex min-h-11 items-center rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] px-4 text-xs font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0]"
                   >
-                    Review verification queue
+                    <FeedText k="account.reviewQueueCta" />
                   </Link>
                 )}
               </div>

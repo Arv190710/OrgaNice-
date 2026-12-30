@@ -34,13 +34,13 @@ import { ContextInspector } from './ContextInspector';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { useI18n } from '@/lib/i18n';
 
-const navigation = [
+const navigation: Array<{ labelKey: string; href: string | null; icon: typeof Home; headerStyle?: boolean }> = [
   { labelKey: 'nav.home', href: '/feed', icon: Home },
   { labelKey: 'nav.explore', href: '/topics', icon: Compass },
-  { labelKey: 'nav.events', href: '/events', icon: Calendar },
+  { labelKey: 'nav.events', href: '/events', icon: Calendar, headerStyle: true },
   { labelKey: 'nav.organizations', href: '/organizations', icon: Building2 },
-  { labelKey: 'nav.saved', href: '/feed?view=SAVED', icon: Bookmark },
-  { labelKey: 'nav.myActivity', href: '/profile#profile-participation-heading', icon: Activity },
+  { labelKey: 'nav.saved', href: '/saved', icon: Bookmark },
+  { labelKey: 'nav.myActivity', href: null, icon: Activity, headerStyle: true },
   { labelKey: 'nav.profile', href: '/profile', icon: User },
   { labelKey: 'nav.connections', href: '/connections', icon: Users },
 ];
@@ -95,25 +95,40 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
         </div>
       )}
 
-      <nav aria-label="Primary navigation" className="scrollbar-none flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
-        {navigation.map(({ labelKey, href, icon: Icon }) => (
-          <Link
-            key={href}
-            href={href}
-            onClick={onNavigate}
-            aria-current={active(href) ? 'page' : undefined}
-            className={`btn-tactile flex ${onNavigate ? 'min-h-11 py-1.5' : 'min-h-9 py-1'} items-center justify-between rounded-xl px-3 text-sm ${
-              active(href)
-                ? 'pill-nav-active font-semibold'
-                : 'font-medium text-[#3B4F44] hover:bg-[#EEF5F0] hover:text-[#0F1F18]'
-            }`}
-          >
+      <nav aria-label={t('shell.primaryNavAria')} className="scrollbar-none flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
+        {navigation.map(({ labelKey, href, icon: Icon, headerStyle }) => {
+          const isActive = Boolean(href && active(href));
+          const spacingClass = `flex ${onNavigate ? 'min-h-11 py-1.5' : 'min-h-9 py-1'} items-center justify-between rounded-xl px-3 text-sm`;
+          const stateClass = isActive
+            ? `pill-nav-active ${headerStyle ? 'font-bold' : 'font-semibold'}`
+            : headerStyle
+              ? `mt-1 border border-[#CFE0D4] bg-[#EEF5F0] font-bold text-[#064E3B] ${
+                  href ? 'hover:border-[#047857] hover:bg-[#E2EFE6]' : 'cursor-default select-none'
+                }`
+              : 'font-medium text-[#3B4F44] hover:bg-[#EEF5F0] hover:text-[#0F1F18]';
+          const content = (
             <span className="flex items-center gap-2.5">
-              <Icon className="size-4 shrink-0" aria-hidden="true" />
+              <Icon className={`size-4 shrink-0 ${!isActive && headerStyle ? 'text-[#047857]' : ''}`} aria-hidden="true" />
               {t(labelKey)}
             </span>
-          </Link>
-        ))}
+          );
+
+          return href ? (
+            <Link
+              key={labelKey}
+              href={href}
+              onClick={onNavigate}
+              aria-current={isActive ? 'page' : undefined}
+              className={`btn-tactile ${spacingClass} ${stateClass}`}
+            >
+              {content}
+            </Link>
+          ) : (
+            <div key={labelKey} className={`${spacingClass} ${stateClass}`}>
+              {content}
+            </div>
+          );
+        })}
 
         <div className="mt-1.5 space-y-0.5 border-t border-[#DFE7E0] pt-1.5">
           <Link
@@ -167,7 +182,7 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
               }`}
             >
               <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-              Verification Review
+              {t('shell.verificationReview')}
             </Link>
           )}
           <Link
@@ -256,12 +271,12 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
               </span>
               {viewer.isPromoter && (
                 <span className="rounded-md bg-white px-2 py-0.5 font-medium text-[#064E3B] border border-[#CFE0D4]">
-                  Promoter
+                  {t('badges.promoterOnly')}
                 </span>
               )}
               {viewer.isPersonalVerified && (
                 <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-medium text-emerald-900 border border-emerald-200">
-                  Verified ID
+                  {t('shell.verifiedIdBadge')}
                 </span>
               )}
             </div>
@@ -270,21 +285,21 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
               onClick={onNavigate}
               className="btn-tactile inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-[#064E3B] px-3 py-2 text-xs font-semibold text-white hover:bg-[#043927]"
             >
-              Manage workspace
+              {t('shell.manageWorkspace')}
             </Link>
           </>
         ) : (
           <>
-            <p className="font-bold text-[#064E3B]">Join OrgaNice</p>
+            <p className="font-bold text-[#064E3B]">{t('shell.joinOrganice')}</p>
             <p className="text-xs leading-relaxed text-[#475B50]">
-              Sign in to join organizations, request promoter collaborations, and publish events.
+              {t('shell.joinOrganiceDesc')}
             </p>
             <Link
               href="/login"
               onClick={onNavigate}
               className="btn-tactile inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-[#064E3B] px-3 py-2 text-xs font-semibold text-white hover:bg-[#043927]"
             >
-              Sign in or register
+              {t('shell.signInOrRegister')}
             </Link>
           </>
         )}
@@ -306,10 +321,10 @@ export function LiveShell({ viewer, children }: { viewer: LiveViewer | null; chi
   return (
     <div
       data-feed-shell={feed ? 'true' : undefined}
-      className={feed ? 'flex min-h-screen flex-1 flex-col overflow-x-clip bg-[#F9FAF8] lg:h-dvh lg:min-h-0 lg:flex-none lg:overflow-hidden' : 'contents'}
+      className={feed ? 'relative flex min-h-screen flex-1 flex-col overflow-x-clip bg-[#F9FAF8] lg:h-dvh lg:min-h-0 lg:flex-none lg:overflow-hidden' : 'contents'}
     >
       <a href="#main-content" className="skip-link">
-        Skip to content
+        {t('shell.skipToContent')}
       </a>
       <div className="flex min-h-0 flex-1 min-w-0 bg-[#F9FAF8]">
         <div className="hidden md:flex shrink-0 min-h-0">
@@ -322,7 +337,7 @@ export function LiveShell({ viewer, children }: { viewer: LiveViewer | null; chi
           <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-[#DFE7E0] bg-[#FAFBF8] px-4 sm:px-6">
             <button
               type="button"
-              aria-label="Open navigation"
+              aria-label={t('shell.openNavigation')}
               aria-expanded={open}
               aria-controls="mobile-navigation"
               onClick={() => setMenuPath(pathname)}
@@ -346,7 +361,7 @@ export function LiveShell({ viewer, children }: { viewer: LiveViewer | null; chi
               <input
                 type="search"
                 name="q"
-                aria-label="Search events or hashtag topics"
+                aria-label={t('shell.searchAria')}
                 placeholder={t('nav.searchPlaceholder')}
                 maxLength={100}
                 className="min-h-10 min-w-0 w-full flex-1 bg-transparent px-2 text-sm text-[#0F1F18] placeholder-[#475B50] focus-visible:outline-none"
@@ -383,28 +398,25 @@ export function LiveShell({ viewer, children }: { viewer: LiveViewer | null; chi
             </Link>
             {viewer ? (
               <div className="flex shrink-0 items-center gap-2">
-                <span className="hidden rounded-full border border-[#DFE7E0] bg-[#EEF5F0] px-2.5 py-1 text-xs font-semibold text-[#064E3B] lg:inline-flex">
-                  {t('nav.generalUser')}
-                </span>
                 {viewer.isPromoter && (
                   <Link
                     href="/partners"
                     className="hidden rounded-full border border-[#E5D3A3] bg-[#FFFBEB] px-2.5 py-1 text-xs font-semibold text-[#78350F] hover:bg-[#FEF3C7] lg:inline-flex"
                   >
-                    Promoter
+                    {t('badges.promoterOnly')}
                   </Link>
                 )}
                 <Link
                   href="/account"
                   className="btn-tactile flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-[#DFE7E0] bg-white p-1 hover:border-[#064E3B] hover:bg-[#EEF5F0]"
                 >
-                  <span className="sr-only">Your account, {viewer.name}</span>
+                  <span className="sr-only">{t('shell.accountSrOnly', { name: viewer.name })}</span>
                   <AvatarBadge src={viewer.avatar} name={viewer.name} className="size-8 text-xs" />
                 </Link>
               </div>
             ) : (
               <Link href="/login" className="inline-flex min-h-11 shrink-0 items-center px-3 text-sm font-semibold text-[#064E3B]">
-                Sign in
+                {t('shell.signIn')}
               </Link>
             )}
           </header>

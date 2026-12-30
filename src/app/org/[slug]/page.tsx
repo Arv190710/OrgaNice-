@@ -3,17 +3,22 @@ import Link from 'next/link';
 import {
   Calendar,
   ChevronRight,
+  ExternalLink,
   FileEdit,
+  Handshake,
   Lock,
+  MapPin,
   Megaphone,
   Shield,
+  ShieldCheck,
   Users,
 } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { getPublicSupabaseConfig } from '@/lib/auth/config';
 import { getVerifiedIdentity } from '@/lib/auth/identity';
-import { organizationRoleLabel, type OrganizationMember } from '@/lib/organizations';
+import type { OrganizationMember } from '@/lib/organizations';
 import { getVisibleOrganization, listOrganizationEvents } from '@/lib/server/organizations';
+import { listPromotionOrganizationPartnerships } from '@/lib/server/partners';
 import { decodeEventCursor } from '@/lib/server/events';
 import { listCommunityPosts } from '@/lib/server/community';
 import { communityFiltersSchema } from '@/lib/community';
@@ -23,8 +28,11 @@ import { OrganizationTabsShell } from '@/components/organizations/OrganizationTa
 import { MediaImage } from '@/components/ui/MediaImage';
 import { InformationFirstEventCard } from '@/components/events/InformationFirstEventCard';
 import { CommunityPostCard } from '@/components/feed/CommunityPostCard';
+import { FeedText } from '@/components/feed/FeedText';
 import { LiveFollowButton } from '@/components/profile/LiveFollowButton';
 import { OrganizationVerifiedBadge, PersonalVerifiedBadge } from '@/components/ui/IdentityBadges';
+import { LocalizedEventDate } from '@/components/events/LocalizedEventDate';
+import { LocalizedOrgRole, LocalizedPartnerRole } from '@/components/ui/LocalizedLabels';
 import { buildOrganizationJsonLd, serializeJsonLd } from '@/lib/structured-data';
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ events?: string | string[] }> };
@@ -60,16 +68,19 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
       <div className="space-y-4 p-8">
         <h1 className="text-xl font-bold">Invalid organization event page</h1>
         <Link href={`/org/${organization.id}`} className="inline-flex min-h-11 items-center text-emerald-800 underline">
-          Return to organization
+          <FeedText k="orgsFlow.viewOrganization" />
         </Link>
       </div>
     );
   }
 
-  const [viewer, eventPage, postPageResult] = await Promise.all([
+  const isPromotionOrg = organization.orgType === 'PROMOTION';
+
+  const [viewer, eventPage, postPageResult, partnerships] = await Promise.all([
     getVerifiedIdentity(),
     listOrganizationEvents(organization.id, cursor),
     listCommunityPosts(communityFiltersSchema.parse({ view: 'FOR_YOU' })).catch(() => ({ posts: [], nextCursor: null })),
+    isPromotionOrg ? listPromotionOrganizationPartnerships(organization.id) : Promise.resolve([]),
   ]);
 
   const organizationPosts = postPageResult.posts
@@ -107,9 +118,158 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
     .map((w) => w[0]?.toUpperCase() || '')
     .join('');
 
-  const coverSrc = organization.coverUrl || '/images/ui/org-cover-botanical.jpg';
+  const coverSrc =
+    organization.coverUrl ||
+    (isPromotionOrg ? '/images/ui/promoter-megaphone.jpg' : '/images/ui/org-cover-botanical.jpg');
+  const partnerRolesServed = [...new Set(partnerships.map((p) => p.partnerRole))];
+  const memberWordKey =
+    organization.memberCount === 1 ? 'orgsFlow.activeMemberOne' : 'orgsFlow.activeMemberMany';
 
-  const aboutSection = (
+  const aboutSection = isPromotionOrg ? (
+    <div id="about-org" className="space-y-5">
+      {/* Dedicated Promotion Organization Trust & Credibility Card */}
+      <section
+        aria-labelledby="promoter-trust-heading"
+        className="rounded-2xl border border-[#CFE0D4] bg-white p-5 shadow-[var(--shadow-card)] sm:p-6 space-y-5"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <h2 id="promoter-trust-heading" className="flex items-center gap-2 text-lg font-bold text-[#0F1F18]">
+              <ShieldCheck className="size-5 shrink-0 text-[#047857]" aria-hidden="true" />
+              <span><FeedText k="orgsFlow.promoTrustHeading" /></span>
+            </h2>
+            <p className="text-xs text-[#475B50]">
+              <FeedText k="orgsFlow.promoTrustSubtitle" />
+            </p>
+          </div>
+          {organization.canManage && (
+            <Link
+              href={`/org/${organization.id}/manage`}
+              className="btn-tactile inline-flex min-h-10 items-center rounded-xl border border-[#CFE0D4] bg-[#EEF5F0] px-3.5 text-xs font-semibold text-[#064E3B] hover:bg-[#DCEBE0]"
+            >
+              <FeedText k="orgsFlow.promoEditDetailsCta" />
+            </Link>
+          )}
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border border-[#DFE7E0] bg-[#FAFBF8] p-3.5 space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#475B50]">
+              <FeedText k="organizations.representation" />
+            </p>
+            <p className="text-sm font-bold text-[#0F1F18]">
+              <FeedText
+                k={
+                  organization.verifiedStatus === 'VERIFIED'
+                    ? 'orgsFlow.promoVerifiedStatus'
+                    : 'orgsFlow.promoUnverifiedStatus'
+                }
+              />
+            </p>
+            <p className="text-xs leading-relaxed text-[#475B50]">
+              <FeedText
+                k={
+                  organization.verifiedStatus === 'VERIFIED'
+                    ? 'orgsFlow.promoVerifiedExplain'
+                    : 'orgsFlow.promoUnverifiedExplain'
+                }
+              />
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[#DFE7E0] bg-[#FAFBF8] p-3.5 space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#475B50]">
+              <FeedText k="orgsFlow.promoTrackRecordLabel" />
+            </p>
+            <p className="text-sm font-bold text-[#0F1F18]">
+              <FeedText k="orgsFlow.promoPartnershipCount" values={{ count: partnerships.length }} />
+            </p>
+            <div className="flex flex-wrap gap-1 pt-0.5">
+              {partnerRolesServed.length > 0 ? (
+                partnerRolesServed.map((role) => (
+                  <span
+                    key={role}
+                    className="rounded-md border border-[#CFE0D4] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#064E3B]"
+                  >
+                    <LocalizedPartnerRole role={role} />
+                  </span>
+                ))
+              ) : (
+                <p className="text-xs text-[#475B50]">
+                  <FeedText k="orgsFlow.promoNoRolesYet" />
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[#DFE7E0] bg-[#FAFBF8] p-3.5 space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#475B50]">
+              <FeedText k="orgsFlow.promoTeamHubLabel" />
+            </p>
+            <p className="text-sm font-bold text-[#0F1F18]">
+              {organization.memberCount} <FeedText k={memberWordKey} />
+            </p>
+            <p className="text-xs text-[#475B50] [overflow-wrap:anywhere]">
+              {organization.institutionAffiliation || <FeedText k="orgsFlow.promoIndependentBase" />}
+            </p>
+            {isProfileHttpUrl(organization.websiteUrl) ? (
+              <a
+                href={organization.websiteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#064E3B] underline"
+              >
+                <span><FeedText k="orgsFlow.visitWebsite" /></span>
+                <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
+              </a>
+            ) : (
+              <p className="text-[11px] text-[#475B50]">
+                <FeedText k="orgsFlow.promoNoWebsite" />
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-4 border-t border-[#EDF2EE] pt-4">
+          {organization.mission && (
+            <div className="space-y-1">
+              <h3 className="text-sm font-bold text-[#0F1F18]">
+                <FeedText k="orgsFlow.promoOutreachTitle" />
+              </h3>
+              <p className="max-w-prose whitespace-pre-wrap [overflow-wrap:anywhere] text-sm leading-relaxed text-[#475B50]">
+                {organization.mission}
+              </p>
+            </div>
+          )}
+          {organization.vision && (
+            <div className="space-y-1">
+              <h3 className="text-sm font-bold text-[#0F1F18]">
+                <FeedText k="orgsFlow.promoStandardsTitle" />
+              </h3>
+              <p className="max-w-prose whitespace-pre-wrap [overflow-wrap:anywhere] text-sm leading-relaxed text-[#475B50]">
+                {organization.vision}
+              </p>
+            </div>
+          )}
+          {organization.description && (
+            <div className="space-y-1">
+              <h3 className="text-sm font-bold text-[#0F1F18]">
+                <FeedText k="orgsFlow.promoOverviewTitle" />
+              </h3>
+              <p className="max-w-prose whitespace-pre-wrap [overflow-wrap:anywhere] text-sm leading-relaxed text-[#475B50]">
+                {organization.description}
+              </p>
+            </div>
+          )}
+          {!organization.mission && !organization.vision && !organization.description && (
+            <p className="text-sm text-[#475B50]">
+              <FeedText k="orgsFlow.promoEmptyDetails" />
+            </p>
+          )}
+        </div>
+      </section>
+    </div>
+  ) : (
     <section
       id="about-org"
       className="editorial-surface relative overflow-hidden rounded-2xl p-5 sm:p-6 space-y-5"
@@ -136,7 +296,15 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
         organization[field] ? (
           <div key={field} className="relative space-y-1.5">
             <h2 className="text-lg font-bold text-[#0F1F18]">
-              {field === 'mission' ? 'Our Mission' : field === 'vision' ? 'Our Vision' : 'About'}
+              <FeedText
+                k={
+                  field === 'mission'
+                    ? 'orgsFlow.ourMission'
+                    : field === 'vision'
+                      ? 'orgsFlow.ourVision'
+                      : 'orgsFlow.aboutTitle'
+                }
+              />
             </h2>
             <p className="max-w-prose whitespace-pre-wrap [overflow-wrap:anywhere] text-sm leading-relaxed text-[#475B50] sm:text-base">
               {organization[field]}
@@ -146,7 +314,7 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
       )}
       {!organization.mission && !organization.vision && !organization.description && (
         <p className="relative text-sm text-[#475B50]">
-          Organization leaders have not added mission details yet.
+          <FeedText k="orgsFlow.noMissionDetails" />
         </p>
       )}
 
@@ -158,7 +326,7 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
             rel="noopener noreferrer"
             className="inline-flex min-h-11 items-center text-sm font-semibold text-[#064E3B] underline"
           >
-            Visit organization website
+            <FeedText k="orgsFlow.visitWebsite" />
           </a>
         )}
         {viewer?.profile.is_promoter &&
@@ -168,21 +336,100 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
               href="/partners"
               className="btn-tactile inline-flex min-h-11 items-center rounded-full border border-[#CFE0D4] bg-[#EEF5F0] px-4 py-2 text-sm font-semibold text-[#064E3B] hover:bg-[#DCEBE0]"
             >
-              Send promoter collaboration request
+              <FeedText k="orgsFlow.sendPromoCollab" />
             </Link>
           )}
       </div>
     </section>
   );
 
-  const eventsSection = (
+  const eventsSection = isPromotionOrg ? (
+    <section aria-labelledby="organization-events-heading" className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 id="organization-events-heading" className="text-xl font-bold text-[#0F1F18]">
+            <FeedText k="orgsFlow.promoPartneredEventsHeading" /> ({partnerships.length})
+          </h2>
+          <p className="text-xs text-[#475B50]">
+            <FeedText k="orgsFlow.promoPartneredEventsDesc" />
+          </p>
+        </div>
+        <Link href="/partners" className="text-sm font-semibold text-[#064E3B] hover:underline">
+          <FeedText k="orgsFlow.promoManageWorkspaceCta" />
+        </Link>
+      </div>
+
+      {partnerships.length > 0 ? (
+        <ul className="space-y-3">
+          {partnerships.map((item) => (
+            <li
+              key={`${item.eventId}:${item.partnerRole}`}
+              className="editorial-surface rounded-2xl p-4 space-y-2"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0 space-y-0.5">
+                  <Link
+                    href={`/events/${item.eventId}`}
+                    className="block text-base font-bold text-[#0F1F18] hover:text-[#064E3B] hover:underline [overflow-wrap:anywhere]"
+                  >
+                    {item.eventTitle}
+                  </Link>
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#475B50]">
+                    <span>
+                      <FeedText k="orgsFlow.promoHostOrg" values={{ name: item.hostOrganizationName }} />
+                    </span>
+                    <OrganizationVerifiedBadge verified={item.organizerVerified} compact />
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-[#ECFDF5] px-3 py-1 text-xs font-semibold text-[#043927]">
+                  <Handshake className="size-3.5 text-[#059669]" aria-hidden="true" />
+                  <LocalizedPartnerRole role={item.partnerRole} />
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#475B50]">
+                <span className="inline-flex items-center gap-1">
+                  <Calendar className="size-3.5 text-[#047857]" aria-hidden="true" />
+                  <LocalizedEventDate isoDate={item.eventDate} /> · {item.eventTime} WIB
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="size-3.5 text-[#047857]" aria-hidden="true" />
+                  <span>{item.isOnline ? <FeedText k="eventsFlow.online" /> : item.location}</span>
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="editorial-surface rounded-2xl p-5 text-sm text-[#475B50] space-y-2">
+          <p><FeedText k="orgsFlow.promoNoPartneredEvents" /></p>
+          <p className="text-xs"><FeedText k="orgsFlow.promoHowToCollaborate" /></p>
+        </div>
+      )}
+
+      {eventPage.events.length > 0 && (
+        <div className="space-y-3 pt-2">
+          <h3 className="text-base font-bold text-[#0F1F18]">
+            <FeedText k="orgsFlow.upcomingEventsHistory" />
+          </h3>
+          {eventPage.events.map((event) => (
+            <InformationFirstEventCard
+              key={event.id}
+              event={event}
+              isAuthenticated={Boolean(viewer)}
+              showManageLink
+            />
+          ))}
+        </div>
+      )}
+    </section>
+  ) : (
     <section aria-labelledby="organization-events-heading" className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <h2 id="organization-events-heading" className="text-xl font-bold text-[#0F1F18]">
-          Upcoming Events &amp; History
+          <FeedText k="orgsFlow.upcomingEventsHistory" />
         </h2>
         <Link href="/events" className="text-sm font-semibold text-[#064E3B] hover:underline">
-          Browse directory
+          <FeedText k="orgsFlow.browseDirectory" />
         </Link>
       </div>
       {eventPage.events.length ? (
@@ -198,9 +445,9 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
         </div>
       ) : (
         <p className="editorial-surface rounded-2xl p-5 text-sm text-[#475B50]">
-          No events to show yet.{' '}
+          <FeedText k="orgsFlow.noEventsYet" />{' '}
           <Link href="/events" className="font-semibold text-[#064E3B] underline">
-            Explore events.
+            <FeedText k="orgsFlow.exploreEvents" />
           </Link>
         </p>
       )}
@@ -209,7 +456,7 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
           href={`/org/${organization.id}?events=${encodeURIComponent(eventPage.nextCursor)}`}
           className="inline-flex min-h-11 items-center rounded-full border border-[#DFE7E0] bg-white px-4 py-2 text-sm font-semibold text-[#064E3B]"
         >
-          Next organization events
+          <FeedText k="orgsFlow.nextOrgEvents" />
         </Link>
       )}
     </section>
@@ -219,14 +466,14 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
     <section aria-labelledby="organization-members-heading" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="organization-members-heading" className="text-xl font-bold text-[#0F1F18]">
-          Members ({organization.memberCount})
+          <FeedText k="orgsFlow.membersHeading" values={{ count: organization.memberCount }} />
         </h2>
         {canManageRoster && (
           <Link
             href={`/org/${organization.id}/manage#organization-roster-heading`}
             className="text-sm font-semibold text-[#064E3B] hover:underline"
           >
-            Open full roster manager
+            <FeedText k="orgsFlow.openRosterManager" />
           </Link>
         )}
       </div>
@@ -244,7 +491,9 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
                     <span className="truncate text-sm font-bold text-[#0F1F18]">{member.name}</span>
                     <PersonalVerifiedBadge verified={member.isPersonalVerified} />
                   </div>
-                  <p className="text-xs text-[#475B50]">{organizationRoleLabel(member.role)}</p>
+                  <p className="text-xs text-[#475B50]">
+                    <LocalizedOrgRole role={member.role} />
+                  </p>
                 </div>
                 <span className="shrink-0 rounded-full bg-[#EEF5F0] px-2.5 py-0.5 text-[11px] font-semibold text-[#064E3B]">
                   {member.status}
@@ -254,7 +503,7 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
           </ul>
         ) : (
           <p className="editorial-surface rounded-2xl p-5 text-sm text-[#475B50]">
-            No active members returned on this roster page.
+            <FeedText k="orgsFlow.noActiveRosterMembers" />
           </p>
         )
       ) : (
@@ -262,10 +511,10 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
           <Lock className="mt-0.5 size-4 shrink-0 text-[#064E3B]" aria-hidden="true" />
           <div className="space-y-1">
             <p className="font-semibold text-[#0F1F18]">
-              {organization.memberCount} {organization.memberCount === 1 ? 'active member' : 'active members'}
+              {organization.memberCount} <FeedText k={memberWordKey} />
             </p>
             <p>
-              Individual member names, roles, and private roster details are visible only to authorized leaders with Manage members &amp; roles permission.
+              <FeedText k="orgsFlow.privateRosterDesc" />
             </p>
           </div>
         </div>
@@ -277,11 +526,11 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
     <section aria-labelledby="organization-posts-heading" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="organization-posts-heading" className="text-xl font-bold text-[#0F1F18]">
-          Posts &amp; Updates
+          <FeedText k="orgsFlow.postsHeading" />
         </h2>
         {canPublish && (
           <Link href="/feed#compose" className="text-sm font-semibold text-[#064E3B] hover:underline">
-            Publish organization post
+            <FeedText k="orgsFlow.publishOrgPost" />
           </Link>
         )}
       </div>
@@ -294,9 +543,9 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
         </div>
       ) : (
         <div className="editorial-surface rounded-2xl p-5 text-sm text-[#475B50] space-y-2">
-          <p>No visible updates published under this organization yet.</p>
+          <p><FeedText k="orgsFlow.noOrgPosts" /></p>
           <Link href="/feed" className="inline-flex min-h-10 items-center font-semibold text-[#064E3B] underline">
-            Browse community feed
+            <FeedText k="orgsFlow.browseCommunityFeed" />
           </Link>
         </div>
       )}
@@ -312,13 +561,13 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
         >
           <div className="space-y-1">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[#064E3B]">
-              Leader Workspace (Private)
+              <FeedText k="orgsFlow.leaderWorkspacePrivate" />
             </p>
             <h2 id="leader-workspace-panel" className="text-base font-bold [overflow-wrap:anywhere] text-[#0F1F18]">
-              Manage {organization.name}
+              <FeedText k="orgsFlow.manageOrgTitle" values={{ name: organization.name }} />
             </h2>
             <p className="text-xs text-[#475B50]">
-              Scoped organization controls based on your active role permissions.
+              <FeedText k="orgsFlow.leaderWorkspaceDesc" />
             </p>
           </div>
           <ul className="space-y-2 text-sm">
@@ -329,7 +578,7 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
               >
                 <span className="flex items-center gap-2.5">
                   <Users className="size-4 text-[#064E3B]" aria-hidden="true" />
-                  <span>Manage Members &amp; Roles</span>
+                  <span><FeedText k="orgsFlow.linkManageMembers" /></span>
                 </span>
                 <ChevronRight className="size-4 text-[#475B50]" aria-hidden="true" />
               </Link>
@@ -341,7 +590,7 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
               >
                 <span className="flex items-center gap-2.5">
                   <Shield className="size-4 text-[#064E3B]" aria-hidden="true" />
-                  <span>Role Permission Toggles</span>
+                  <span><FeedText k="orgsFlow.linkRolePermissions" /></span>
                 </span>
                 <ChevronRight className="size-4 text-[#475B50]" aria-hidden="true" />
               </Link>
@@ -353,7 +602,7 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
               >
                 <span className="flex items-center gap-2.5">
                   <FileEdit className="size-4 text-[#064E3B]" aria-hidden="true" />
-                  <span>Edit Organization</span>
+                  <span><FeedText k="orgsFlow.linkEditOrganization" /></span>
                 </span>
                 <ChevronRight className="size-4 text-[#475B50]" aria-hidden="true" />
               </Link>
@@ -365,7 +614,7 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
               >
                 <span className="flex items-center gap-2.5">
                   <Megaphone className="size-4 text-[#064E3B]" aria-hidden="true" />
-                  <span>Collaboration Requests</span>
+                  <span><FeedText k="orgsFlow.linkCollabRequests" /></span>
                 </span>
                 <ChevronRight className="size-4 text-[#475B50]" aria-hidden="true" />
               </Link>
@@ -378,7 +627,7 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
                 >
                   <span className="flex items-center gap-2.5">
                     <Calendar className="size-4 text-[#064E3B]" aria-hidden="true" />
-                    <span>Publish Events / Posts</span>
+                    <span><FeedText k="orgsFlow.linkPublishEvents" /></span>
                   </span>
                   <ChevronRight className="size-4 text-[#475B50]" aria-hidden="true" />
                 </Link>
@@ -392,7 +641,7 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
                 >
                   <span className="flex items-center gap-2.5">
                     <Lock className="size-4 text-[#064E3B]" aria-hidden="true" />
-                    <span>View Finance</span>
+                    <span><FeedText k="orgsFlow.linkViewFinance" /></span>
                   </span>
                   <ChevronRight className="size-4 text-[#475B50]" aria-hidden="true" />
                 </Link>
@@ -410,9 +659,11 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
 
       {viewer && (
         <section aria-label="Organization updates" className="editorial-surface space-y-3 rounded-2xl p-5">
-          <h2 className="text-base font-bold text-[#0F1F18]">Follow this organization</h2>
+          <h2 className="text-base font-bold text-[#0F1F18]">
+            <FeedText k="orgsFlow.followOrgHeading" />
+          </h2>
           <p className="text-xs text-[#475B50]">
-            Keep this organization in your private followed list. Following is separate from membership.
+            <FeedText k="orgsFlow.followOrgDesc" />
           </p>
           <LiveFollowButton targetId={organization.id} kind="ORGANIZATION" following={Boolean(follow?.data)} />
         </section>
@@ -430,10 +681,9 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
       )}
 
       <Link href="/organizations" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#064E3B] hover:underline">
-        Back to organizations
+        <FeedText k="orgsFlow.backToOrgs" />
       </Link>
 
-      {/* Organization Masthead + Separated Body Grid matching Reference 1 & 2 */}
       <OrganizationTabsShell
         mastheadHeader={
           <div className="min-w-0">
@@ -460,22 +710,34 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
                         {organization.name}
                       </h1>
                       <OrganizationVerifiedBadge verified={organization.verifiedStatus === 'VERIFIED'} />
+                      {isPromotionOrg && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#E5D3A3] bg-[#FFFBEB] px-2.5 py-0.5 text-xs font-semibold text-[#78350F]">
+                          <Megaphone className="size-3.5 shrink-0" aria-hidden="true" />
+                          <span><FeedText k="badges.promotionOrgBadge" /></span>
+                        </span>
+                      )}
                     </div>
                     <p className="text-sm [overflow-wrap:anywhere] text-[#475B50]">
-                      {organization.memberCount} {organization.memberCount === 1 ? 'active member' : 'active members'} ·{' '}
-                      {organization.orgType === 'PROMOTION' ? 'Promotion Organization' : organization.category}
+                      {organization.memberCount} <FeedText k={memberWordKey} /> ·{' '}
+                      {isPromotionOrg ? (
+                        <>
+                          <FeedText k="badges.promotionOrgBadge" /> ({organization.category})
+                        </>
+                      ) : (
+                        organization.category
+                      )}
                       {organization.institutionAffiliation ? ` · ${organization.institutionAffiliation}` : ''}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                  {canPublish && (
+                  {canPublish && !isPromotionOrg && (
                     <Link
                       href="/events/new"
                       className="btn-tactile inline-flex min-h-11 items-center rounded-full bg-[#064E3B] px-5 py-2 text-sm font-semibold text-white hover:bg-[#043927]"
                     >
-                      Publish event
+                      <FeedText k="nav.publishEvent" />
                     </Link>
                   )}
                   {organization.canManage && (
@@ -483,7 +745,7 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
                       href={`/org/${organization.id}/manage`}
                       className="btn-tactile inline-flex min-h-11 items-center rounded-full border border-[#CFE0D4] bg-[#EEF5F0] px-5 py-2 text-sm font-semibold text-[#064E3B] hover:bg-[#DCEBE0]"
                     >
-                      Leader workspace
+                      <FeedText k="orgsFlow.leaderWorkspace" />
                     </Link>
                   )}
                 </div>
@@ -491,27 +753,36 @@ export default async function OrganizationPage({ params, searchParams }: Props) 
 
               <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-[#475B50]">
                 <span className="rounded-full bg-[#EEF5F0] px-3 py-1 font-semibold text-[#064E3B]">
-                  {organization.openRecruitment && organization.isPublic
-                    ? 'Recruitment open'
-                    : organization.openRecruitment
-                    ? 'Recruitment awaits public visibility'
-                    : 'Recruitment closed'}
+                  <FeedText
+                    k={
+                      organization.openRecruitment && organization.isPublic
+                        ? 'orgsFlow.recruitmentOpen'
+                        : organization.openRecruitment
+                          ? 'orgsFlow.recruitmentAwaitsPublic'
+                          : 'orgsFlow.recruitmentClosed'
+                    }
+                  />
                 </span>
                 {!organization.isPublic && (
                   <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 font-semibold text-amber-950">
-                    Private workspace
+                    <FeedText k="orgsFlow.privateWorkspace" />
                   </span>
                 )}
                 <span>
-                  {organization.verifiedStatus === 'VERIFIED'
-                    ? 'Institutional representation verified (does not audit finances or event quality).'
-                    : 'Institutional representation unverified.'}
+                  <FeedText
+                    k={
+                      organization.verifiedStatus === 'VERIFIED'
+                        ? 'orgsFlow.verifiedLongNote'
+                        : 'orgsFlow.unverifiedLongNote'
+                    }
+                  />
                 </span>
               </div>
             </div>
           </div>
         }
-        eventsCount={eventPage.events.length}
+        isPromotionOrg={isPromotionOrg}
+        eventsCount={isPromotionOrg ? partnerships.length : eventPage.events.length}
         membersCount={organization.memberCount}
         postsCount={organizationPosts.length}
         aboutSection={aboutSection}

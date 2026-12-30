@@ -31,7 +31,7 @@ export function EventFiltersForm({ filters }: { filters: EventFilters }) {
             <option value="ALL">{t('events.allCategories')}</option>
             {eventCategories.map((category) => (
               <option key={category} value={category}>
-                {category.replaceAll('_', ' ')}
+                {t(`labels.eventCategory.${category}`)}
               </option>
             ))}
           </select>
@@ -40,24 +40,24 @@ export function EventFiltersForm({ filters }: { filters: EventFilters }) {
           {t('events.location')}
           <select name="format" defaultValue={filters.format} className={`${control} mt-1`}>
             <option value="ALL">{t('events.allLocations')}</option>
-            <option value="ONLINE">Online</option>
-            <option value="OFFLINE">In person</option>
+            <option value="ONLINE">{t('eventsFlow.online')}</option>
+            <option value="OFFLINE">{t('eventsFlow.inPerson')}</option>
           </select>
         </label>
         <label className="text-sm font-medium text-[#0F1F18]">
           {t('events.fee')}
           <select name="fee" defaultValue={filters.fee} className={`${control} mt-1`}>
             <option value="ALL">{t('events.allFees')}</option>
-            <option value="FREE">Free</option>
-            <option value="PAID">Paid</option>
+            <option value="FREE">{t('eventsFlow.free')}</option>
+            <option value="PAID">{t('eventsFlow.paid')}</option>
           </select>
         </label>
         <label className="text-sm font-medium text-[#0F1F18]">
-          Dates
+          {t('eventsFlow.datesLabel')}
           <select name="period" defaultValue={filters.period} className={`${control} mt-1`}>
             <option value="UPCOMING">{t('events.upcoming')}</option>
-            <option value="PAST">Past events</option>
-            <option value="ALL">All dates</option>
+            <option value="PAST">{t('eventsFlow.pastEvents')}</option>
+            <option value="ALL">{t('eventsFlow.allDates')}</option>
           </select>
         </label>
       </div>

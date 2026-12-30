@@ -6,6 +6,7 @@ import { getVerifiedIdentity } from '@/lib/auth/identity';
 import { eventFiltersSchema } from '@/lib/events';
 import { getGeneralUserDiscovery, getPublicHomepageDiscovery } from '@/lib/server/discovery';
 import { decodeEventCursor, listVisibleEvents } from '@/lib/server/events';
+import { DocumentTitle } from '@/components/layout/DocumentTitle';
 import { FeedText } from '@/components/feed/FeedText';
 import { InformationFirstEventCard } from '@/components/events/InformationFirstEventCard';
 import { EventFiltersForm } from '@/components/events/EventFiltersForm';
@@ -37,9 +38,11 @@ export default async function EventsPage({
   if (!getPublicSupabaseConfig()) {
     return (
       <div className="mx-auto max-w-xl p-8">
-        <h1 className="text-2xl font-semibold">Event discovery is unavailable</h1>
+        <h1 className="text-2xl font-semibold">
+          <FeedText k="eventsFlow.serviceUnavailableTitle" />
+        </h1>
         <p className="mt-3 text-sm text-slate-600">
-          The event service is not configured. Please contact the site operator.
+          <FeedText k="eventsFlow.serviceUnavailableDesc" />
         </p>
       </div>
     );
@@ -49,7 +52,9 @@ export default async function EventsPage({
   if (!parsed.success) {
     return (
       <div className="mx-auto max-w-xl space-y-4 p-8">
-        <h1 className="text-2xl font-semibold">Check your event filters</h1>
+        <h1 className="text-2xl font-semibold">
+          <FeedText k="eventsFlow.invalidFiltersTitle" />
+        </h1>
         <p className="text-sm text-slate-600">{parsed.error.issues[0]?.message}</p>
         <Link href="/events" className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline">
           <FeedText k="events.clearFilters" />
@@ -63,8 +68,12 @@ export default async function EventsPage({
   } catch {
     return (
       <div className="mx-auto max-w-xl space-y-4 p-8">
-        <h1 className="text-2xl font-semibold">This event page is invalid</h1>
-        <p className="text-sm text-slate-600">Clear the page filter to browse events again.</p>
+        <h1 className="text-2xl font-semibold">
+          <FeedText k="eventsFlow.invalidPageTitle" />
+        </h1>
+        <p className="text-sm text-slate-600">
+          <FeedText k="eventsFlow.invalidPageDesc" />
+        </p>
         <Link href="/events" className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline">
           <FeedText k="events.clearFilters" />
         </Link>
@@ -110,6 +119,7 @@ export default async function EventsPage({
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+      <DocumentTitle k="nav.events" />
       {/* Greeting Header directly above Trending Dashboard */}
       <header className="rounded-2xl border border-[#DFE7E0] bg-white p-5 shadow-[var(--shadow-card)] sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -120,7 +130,7 @@ export default async function EventsPage({
             <p className="text-sm text-[#475B50]">
               {identity
                 ? <FeedText k="events.subtitle" />
-                : 'Find opportunities, check the details, and join your community.'}
+                : <FeedText k="eventsFlow.discoverySubtitleGuest" />}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -155,7 +165,7 @@ export default async function EventsPage({
               </h2>
               <p className="text-xs text-[#475B50]">
                 {userDiscovery?.recommendations.hasSavedInterests
-                  ? 'Prioritized around your followed interest tags and verified community registrations.'
+                  ? <FeedText k="eventsFlow.personalizedTrendingNote" />
                   : <FeedText k="events.trendingSubtitle" />}
               </p>
             </div>
@@ -193,12 +203,14 @@ export default async function EventsPage({
         </div>
       ) : trendingItems.length === 0 ? (
         <div className="space-y-3 rounded-2xl border border-[#DFE7E0] bg-white p-8 text-center">
-          <h2 className="text-lg font-semibold text-[#0F1F18]">No events found</h2>
+          <h2 className="text-lg font-semibold text-[#0F1F18]">
+            <FeedText k="eventsFlow.noEventsTitle" />
+          </h2>
           <p className="text-sm text-[#475B50]">
-            Try another topic, view past events, or publish an event for your organization.
+            <FeedText k="eventsFlow.noEventsDesc" />
           </p>
           <Link href="/events?period=ALL" className="inline-flex min-h-11 items-center font-semibold text-[#064E3B] underline">
-            Browse all dates
+            <FeedText k="eventsFlow.browseAllDates" />
           </Link>
         </div>
       ) : null}
@@ -209,7 +221,7 @@ export default async function EventsPage({
             href={nextEventsHref(filters, nextCursor)}
             className="inline-flex min-h-11 items-center rounded-full border border-[#DFE7E0] bg-white px-5 py-2 text-sm font-semibold text-[#064E3B]"
           >
-            Next events
+            <FeedText k="eventsFlow.nextEvents" />
           </Link>
         </div>
       )}

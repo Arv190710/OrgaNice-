@@ -3,17 +3,17 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { FileText, Lock, ShieldCheck, Upload } from 'lucide-react';
-import {
-  personalVerificationStatusLabel,
-  type OwnPersonalVerificationState,
-} from '@/lib/personal-verification';
+import { useI18n } from '@/lib/i18n';
+import type { OwnPersonalVerificationState } from '@/lib/personal-verification';
 import { PersonalVerifiedBadge } from '@/components/ui/IdentityBadges';
+import { LocalizedDateTime, LocalizedVerificationStatus } from '@/components/ui/LocalizedLabels';
 
 export function PersonalVerificationPanel({
   initialState,
 }: {
   initialState: OwnPersonalVerificationState;
 }) {
+  const { t } = useI18n();
   const router = useRouter();
   const [refreshing, startTransition] = useTransition();
   const [pending, setPending] = useState(false);
@@ -36,7 +36,7 @@ export function PersonalVerificationPanel({
     setMessage('');
 
     if (files.length < 1 || files.length > 3) {
-      setError('Attach between 1 and 3 private evidence documents (PDF, PNG, JPEG, or WebP).');
+      setError(t('verificationFlow.fileCountError'));
       return;
     }
 
@@ -57,13 +57,13 @@ export function PersonalVerificationPanel({
       });
       const result = await response.json();
       if (!response.ok || !result.application?.id) {
-        throw new Error(result.error?.message || 'Verification submission could not be saved.');
+        throw new Error(result.error?.message || t('verificationFlow.submitFailed'));
       }
       setFiles([]);
-      setMessage('Private identity and affiliation evidence submitted for platform administrator review.');
+      setMessage(t('verificationFlow.submittedMsg'));
       startTransition(() => router.refresh());
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Unable to submit verification.');
+      setError(failure instanceof Error ? failure.message : t('verificationFlow.submitFailed'));
     } finally {
       setPending(false);
     }
@@ -75,30 +75,30 @@ export function PersonalVerificationPanel({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-bold text-[#0C1712]">Verification status</h2>
+              <h2 className="text-lg font-bold text-[#0C1712]">{t('verificationFlow.statusHeading')}</h2>
               <PersonalVerifiedBadge verified={initialState.isPersonalVerified} showDescription />
             </div>
             <p className="text-sm text-[#4B5E54]">
-              Current state:{' '}
+              {t('verificationFlow.currentState')}{' '}
               <strong className="font-semibold text-[#0C1712]">
-                {personalVerificationStatusLabel(app?.status)}
+                <LocalizedVerificationStatus status={app?.status} />
               </strong>
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(4,57,39,0.16)] bg-[#FAFBF8] px-3 py-1 text-xs font-semibold text-[#043927]">
             <Lock className="size-3.5" aria-hidden="true" />
-            <span>Private evidence only</span>
+            <span>{t('verificationFlow.privateEvidenceBadge')}</span>
           </span>
         </div>
 
         <p className="text-sm text-[#4B5E54]">
-          Personal identity verification is independent from organization representation verification. Uploaded evidence documents are never published on your profile, indexed in search, or exposed to other organizations. Only explicitly assigned platform administrators can review submissions.
+          {t('verificationFlow.privacyExplain')}
         </p>
 
         {app?.reviewerNotes && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-1">
             <p className="text-xs font-bold uppercase tracking-wider text-amber-950">
-              Reviewer note
+              {t('verificationFlow.reviewerNotesLabel')}
             </p>
             <p className="text-sm text-amber-950 whitespace-pre-wrap break-words">{app.reviewerNotes}</p>
           </div>
@@ -106,7 +106,7 @@ export function PersonalVerificationPanel({
 
         {initialState.documents.length > 0 && (
           <div className="space-y-2 border-t border-[rgba(4,57,39,0.12)] pt-4">
-            <h3 className="text-sm font-bold text-[#0C1712]">Your uploaded private documents</h3>
+            <h3 className="text-sm font-bold text-[#0C1712]">{t('verificationFlow.docsListHeading')}</h3>
             <ul className="space-y-2">
               {initialState.documents.map((doc) => (
                 <li
@@ -124,7 +124,7 @@ export function PersonalVerificationPanel({
                     href={`/api/personal-verification/documents/${doc.id}`}
                     className="inline-flex min-h-11 items-center rounded-lg border border-[rgba(4,57,39,0.2)] bg-white px-3 py-1.5 text-xs font-semibold text-[#043927] hover:bg-[#EBF0EC]"
                   >
-                    Download private file
+                    {t('verificationFlow.downloadPrivateFile')}
                   </a>
                 </li>
               ))}
@@ -147,21 +147,21 @@ export function PersonalVerificationPanel({
               <ShieldCheck className="size-5 text-[#043927]" aria-hidden="true" />
               <span>
                 {app?.status === 'NEEDS_INFO'
-                  ? 'Provide requested verification evidence'
+                  ? t('verificationFlow.formHeadingNeedsInfo')
                   : app?.status === 'REJECTED'
-                  ? 'Submit a new verification application'
-                  : 'Submit personal identity & affiliation evidence'}
+                  ? t('verificationFlow.formHeadingRejected')
+                  : t('verificationFlow.formHeadingDefault')}
               </span>
             </h2>
             <p className="text-sm text-[#4B5E54]">
-              Attach 1 to 3 private documents (PDF, PNG, JPEG, or WebP, up to 2 MB each) confirming your identity and campus or community affiliation.
+              {t('verificationFlow.formHelp')}
             </p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="pv-legal-name" className="block text-sm font-semibold text-[#0C1712]">
-                Legal full name
+                {t('verificationFlow.legalNameLabel')}
               </label>
               <input
                 id="pv-legal-name"
@@ -176,7 +176,7 @@ export function PersonalVerificationPanel({
 
             <div>
               <label htmlFor="pv-affiliation" className="block text-sm font-semibold text-[#0C1712]">
-                Institution or organization affiliation
+                {t('verificationFlow.affiliationLabel')}
               </label>
               <input
                 id="pv-affiliation"
@@ -185,7 +185,7 @@ export function PersonalVerificationPanel({
                 maxLength={150}
                 value={affiliationLabel}
                 onChange={(event) => setAffiliationLabel(event.target.value)}
-                placeholder="Universitas Indonesia / Civic Collective"
+                placeholder={t('verificationFlow.affiliationPlaceholder')}
                 className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
               />
             </div>
@@ -193,7 +193,7 @@ export function PersonalVerificationPanel({
 
           <div>
             <label htmlFor="pv-role" className="block text-sm font-semibold text-[#0C1712]">
-              Affiliation role or title
+              {t('verificationFlow.affiliationRoleLabel')}
             </label>
             <input
               id="pv-role"
@@ -202,14 +202,14 @@ export function PersonalVerificationPanel({
               maxLength={100}
               value={affiliationRole}
               onChange={(event) => setAffiliationRole(event.target.value)}
-              placeholder="Student coordinator / Community organizer"
+              placeholder={t('verificationFlow.rolePlaceholder')}
               className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
             />
           </div>
 
           <div>
             <label htmlFor="pv-summary" className="block text-sm font-semibold text-[#0C1712]">
-              Context for reviewer (optional)
+              {t('verificationFlow.evidenceSummaryLabel')}
             </label>
             <textarea
               id="pv-summary"
@@ -217,14 +217,14 @@ export function PersonalVerificationPanel({
               maxLength={1500}
               value={evidenceSummary}
               onChange={(event) => setEvidenceSummary(event.target.value)}
-              placeholder="Describe the attached document(s), such as student card, appointment letter, or official ID."
+              placeholder={t('verificationFlow.summaryPlaceholder')}
               className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
             />
           </div>
 
           <div>
             <label htmlFor="pv-documents" className="block text-sm font-semibold text-[#0C1712]">
-              Private evidence documents (1 to 3 files)
+              {t('verificationFlow.evidenceFilesLabel')}
             </label>
             <div className="mt-1.5 rounded-xl border border-dashed border-[rgba(4,57,39,0.28)] bg-[#FAFBF8] p-4">
               <input
@@ -238,7 +238,7 @@ export function PersonalVerificationPanel({
               {files.length > 0 && (
                 <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-[#043927]">
                   <Upload className="size-3.5" aria-hidden="true" />
-                  <span>{files.length} file(s) selected for private upload</span>
+                  <span>{t('verificationFlow.filesSelected', { count: files.length })}</span>
                 </p>
               )}
             </div>
@@ -249,14 +249,14 @@ export function PersonalVerificationPanel({
             disabled={pending || refreshing}
             className="btn-tactile min-h-11 rounded-xl bg-[#043927] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#064E3B] disabled:opacity-50"
           >
-            {pending ? 'Uploading private evidence...' : 'Submit verification application'}
+            {pending ? t('verificationFlow.uploadingEvidence') : t('verificationFlow.submitBtn')}
           </button>
         </form>
       ) : (
         <section className="rounded-2xl border border-[rgba(4,57,39,0.14)] bg-white p-5 text-sm text-[#4B5E54]">
           {app?.status === 'VERIFIED'
-            ? 'Your personal identity verification is approved. A green verified check appears beside your name across OrgaNice.'
-            : 'Your application is currently pending review by an assigned platform administrator.'}
+            ? t('verificationFlow.approvedStateNote')
+            : t('verificationFlow.pendingStateNote')}
         </section>
       )}
 
@@ -276,10 +276,10 @@ export function PersonalVerificationPanel({
         className="rounded-2xl border border-[rgba(4,57,39,0.14)] bg-white p-5 sm:p-6 space-y-3"
       >
         <h2 id="pv-history-heading" className="text-lg font-bold text-[#0C1712]">
-          Auditable Decision History
+          {t('verificationFlow.decisionHistoryHeading')}
         </h2>
         {initialState.history.length === 0 ? (
-          <p className="text-sm text-[#4B5E54]">No verification events recorded yet.</p>
+          <p className="text-sm text-[#4B5E54]">{t('verificationFlow.historyEmpty')}</p>
         ) : (
           <ol className="space-y-2.5">
             {initialState.history.map((entry) => (
@@ -289,14 +289,15 @@ export function PersonalVerificationPanel({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-[#0C1712]">
-                    {entry.previousStatus} to {entry.status}
+                    <LocalizedVerificationStatus status={entry.previousStatus} /> →{' '}
+                    <LocalizedVerificationStatus status={entry.status} />
                   </span>
                   <span className="text-xs text-[#4B5E54]">{entry.reviewerLabel}</span>
                 </div>
                 <p className="text-[#4B5E54] whitespace-pre-wrap break-words">{entry.notes}</p>
-                <time dateTime={entry.createdAt} className="block font-mono text-xs text-[#4B5E54]">
-                  {entry.createdAt}
-                </time>
+                <span className="block text-xs text-[#4B5E54]">
+                  <LocalizedDateTime value={entry.createdAt} />
+                </span>
               </li>
             ))}
           </ol>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import { useI18n } from '@/lib/i18n';
 
 type TabKey = 'ALL' | 'ABOUT' | 'EVENTS' | 'MEMBERS' | 'POSTS';
 
@@ -8,26 +9,34 @@ export function OrganizationTabsBar({
   eventsCount,
   membersCount,
   postsCount,
+  isPromotionOrg = false,
   activeTab,
   onSelect,
 }: {
   eventsCount: number;
   membersCount: number;
   postsCount: number;
+  isPromotionOrg?: boolean;
   activeTab: TabKey;
   onSelect: (tab: TabKey) => void;
 }) {
+  const { t } = useI18n();
   const tabs: Array<{ key: TabKey; label: string }> = [
-    { key: 'ALL', label: 'Overview' },
-    { key: 'ABOUT', label: 'About' },
-    { key: 'EVENTS', label: `Events (${eventsCount})` },
-    { key: 'MEMBERS', label: `Members (${membersCount})` },
-    { key: 'POSTS', label: `Posts (${postsCount})` },
+    { key: 'ALL', label: t('orgsFlow.tabsOverview') },
+    { key: 'ABOUT', label: t('orgsFlow.tabsAbout') },
+    {
+      key: 'EVENTS',
+      label: isPromotionOrg
+        ? t('orgsFlow.tabsPartnerships', { count: eventsCount })
+        : t('orgsFlow.tabsEvents', { count: eventsCount }),
+    },
+    { key: 'MEMBERS', label: t('orgsFlow.tabsMembers', { count: membersCount }) },
+    { key: 'POSTS', label: t('orgsFlow.tabsPosts', { count: postsCount }) },
   ];
 
   return (
     <nav
-      aria-label="Organization sections"
+      aria-label={t('orgsFlow.tabsAria')}
       className="mt-5 flex flex-wrap gap-2 border-t border-[#EDF2EE] pt-3 sm:gap-5"
     >
       {tabs.map((tab) => {
@@ -63,6 +72,7 @@ export function OrganizationTabsShell({
   eventsCount,
   membersCount,
   postsCount,
+  isPromotionOrg = false,
   aboutSection,
   eventsSection,
   membersSection,
@@ -73,6 +83,7 @@ export function OrganizationTabsShell({
   eventsCount: number;
   membersCount: number;
   postsCount: number;
+  isPromotionOrg?: boolean;
   aboutSection: ReactNode;
   eventsSection: ReactNode;
   membersSection: ReactNode;
@@ -91,6 +102,7 @@ export function OrganizationTabsShell({
             eventsCount={eventsCount}
             membersCount={membersCount}
             postsCount={postsCount}
+            isPromotionOrg={isPromotionOrg}
             activeTab={activeTab}
             onSelect={setActiveTab}
           />

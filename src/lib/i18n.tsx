@@ -1,44 +1,42 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from 'react';
-import en from '@/messages/en.json';
-import id from '@/messages/id.json';
+import {
+  LOCALE_STORAGE_KEY,
+  translate,
+  type Locale,
+  type TranslationValues,
+} from '@/lib/translations';
 
-export type Locale = 'en' | 'id';
+export type { Locale, TranslationValues };
+export { translate };
 
-type Messages = Record<string, unknown>;
-
-const dictionaries: Record<Locale, Messages> = { en, id };
-const STORAGE_KEY = 'organice-locale';
+const STORAGE_KEY = LOCALE_STORAGE_KEY;
 const LOCALE_EVENT = 'organice-locale-change';
 
 interface I18nContextValue {
   locale: Locale;
   setLocale: (next: Locale) => void;
-  t: (key: string) => string;
+  t: (key: string, values?: TranslationValues) => string;
 }
 
 const I18nContext = createContext<I18nContextValue | null>(null);
 
-function resolveKey(dict: Messages, key: string): string | undefined {
-  let current: unknown = dict;
-  for (const part of key.split('.')) {
-    if (current && typeof current === 'object' && part in (current as Record<string, unknown>)) {
-      current = (current as Record<string, unknown>)[part];
-    } else {
-      return undefined;
-    }
-  }
-  return typeof current === 'string' ? current : undefined;
-}
-
-function readStoredLocale(): Locale {
+function readStoredLocale(fallback: Locale = 'en'): Locale {
+  if (typeof window === 'undefined') return fallback;
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
-    return saved === 'id' ? 'id' : 'en';
+    if (saved === 'en' || saved === 'id') return saved;
   } catch {
-    return 'en';
+    // ignore storage errors
   }
+  try {
+    const match = document.cookie.match(/(?:^|;\s*)organice-locale=(en|id)(?:;|$)/);
+    if (match?.[1] === 'en' || match?.[1] === 'id') return match[1];
+  } catch {
+    // ignore cookie errors
+  }
+  return fallback;
 }
 
 function subscribeLocale(onChange: () => void) {
@@ -53,8 +51,16 @@ function subscribeLocale(onChange: () => void) {
   };
 }
 
-export function I18nProvider({ children }: { children: React.ReactNode }) {
-  const locale = useSyncExternalStore(subscribeLocale, readStoredLocale, () => 'en' as Locale);
+export function I18nProvider({
+  children,
+  initialLocale = 'en',
+}: {
+  children: React.ReactNode;
+  initialLocale?: Locale;
+}) {
+  const getSnapshot = useCallback(() => readStoredLocale(initialLocale), [initialLocale]);
+  const getServerSnapshot = useCallback(() => initialLocale, [initialLocale]);
+  const locale = useSyncExternalStore(subscribeLocale, getSnapshot, getServerSnapshot);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -66,11 +72,16 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore storage errors
     }
+    try {
+      document.cookie = `${STORAGE_KEY}=${next}; path=/; max-age=31536000; SameSite=Lax`;
+    } catch {
+      // ignore cookie errors
+    }
     window.dispatchEvent(new Event(LOCALE_EVENT));
   }, []);
 
   const t = useCallback(
-    (key: string) => resolveKey(dictionaries[locale], key) ?? resolveKey(dictionaries.en, key) ?? key,
+    (key: string, values?: TranslationValues) => translate(locale, key, values),
     [locale]
   );
 

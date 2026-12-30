@@ -25,7 +25,7 @@ export function FeedSplitLayout({
       {/* Center Primary Discovery Column */}
       <section
         aria-label={t('feed.layout.feedAria')}
-        className="space-y-6 px-4 py-4 sm:px-6 lg:min-h-0 lg:overflow-y-auto lg:py-6"
+        className="relative space-y-6 px-4 py-4 sm:px-6 lg:min-h-0 lg:overflow-y-auto lg:py-6"
       >
         {!rightOpen && (
           <div className="flex justify-end">
@@ -48,7 +48,7 @@ export function FeedSplitLayout({
       {rightOpen && (
         <aside
           aria-label={t('feed.layout.opportunitiesAria')}
-          className="scrollbar-none space-y-3 border-[#DFE7E0] px-4 pb-6 sm:px-5 lg:min-h-0 lg:overflow-y-auto lg:border-l lg:py-4"
+          className="scrollbar-none relative space-y-3 border-[#DFE7E0] px-4 pb-6 sm:px-5 lg:min-h-0 lg:overflow-y-auto lg:border-l lg:py-4"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[#475B50]">

@@ -48,7 +48,7 @@ export function EventSaveButton({
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || !payload?.bookmark) {
         setSaved(!optimistic);
-        setError(payload?.error?.message || 'Could not update bookmark.');
+        setError(payload?.error?.message || t('eventsFlow.bookmarkError'));
       } else {
         const nextSaved = Boolean(payload.bookmark.saved);
         setSaved(nextSaved);

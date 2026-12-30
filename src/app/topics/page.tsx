@@ -2,11 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight, Compass, Search, TrendingUp } from 'lucide-react';
 import { getVerifiedIdentity } from '@/lib/auth/identity';
+import { translate } from '@/lib/translations';
+import { getServerLocale } from '@/lib/server/locale';
 import { INTEREST_CATALOG } from '@/lib/discovery';
 import { getTrendingTags, searchTags } from '@/lib/server/tags';
 import { normalizeTag } from '@/lib/tags';
 import { AdminTagMergeForm } from '@/components/tags/AdminTagMergeForm';
 import { TagChip } from '@/components/ui/TagChip';
+import { DocumentTitle } from '@/components/layout/DocumentTitle';
 import { FeedText } from '@/components/feed/FeedText';
 import { TopicsSearchInput } from './TopicsSearchInput';
 
@@ -24,7 +27,8 @@ export default async function TagsIndexPage({
   const rawQ = (await searchParams).q;
   const query = typeof rawQ === 'string' ? rawQ.slice(0, 60) : '';
 
-  const [identity, matchingTags, trendingTags] = await Promise.all([
+  const [locale, identity, matchingTags, trendingTags] = await Promise.all([
+    getServerLocale(),
     getVerifiedIdentity(),
     searchTags(query, 40),
     getTrendingTags(12),
@@ -34,6 +38,7 @@ export default async function TagsIndexPage({
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
+      <DocumentTitle k="topics.title" />
       <header className="space-y-4 rounded-2xl border border-[#DFE7E0] bg-white p-5 shadow-[var(--shadow-card)] sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
@@ -64,7 +69,7 @@ export default async function TagsIndexPage({
           <div className="flex min-h-11 flex-1 min-w-[220px] items-center gap-2 rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] px-3 focus-within:border-[#047857] focus-within:bg-white">
             <Search className="size-4 shrink-0 text-[#475B50]" aria-hidden="true" />
             <label htmlFor="tags-search-input" className="sr-only">
-              Search topics and tags
+              <FeedText k="topics.filterTags" />
             </label>
             <TopicsSearchInput defaultValue={query} />
           </div>
@@ -76,7 +81,7 @@ export default async function TagsIndexPage({
           </button>
           {query && (
             <Link href="/topics" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#064E3B] underline">
-              Clear
+              <FeedText k="topicsFlow.clear" />
             </Link>
           )}
         </form>
@@ -87,7 +92,7 @@ export default async function TagsIndexPage({
         <section aria-labelledby="trending-tags-heading" className="space-y-3">
           <h2 id="trending-tags-heading" className="inline-flex items-center gap-2 text-lg font-bold text-[#0F1F18]">
             <TrendingUp className="size-4 text-[#047857]" aria-hidden="true" />
-            <span>Active Trending Tags</span>
+            <span><FeedText k="topicsFlow.activeTrendingTags" /></span>
           </h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {trendingTags.map((tag) => (
@@ -103,7 +108,17 @@ export default async function TagsIndexPage({
                   )}
                 </div>
                 <p className="mt-3 text-xs font-medium text-[#475B50]">
-                  {tag.eventCount} events · {tag.orgCount} orgs · {tag.postCount} posts
+                  <FeedText
+                    k="topicsFlow.summaryLine"
+                    values={{
+                      events: tag.eventCount,
+                      eventWord: translate(locale, tag.eventCount === 1 ? 'topicsFlow.eventOne' : 'topicsFlow.eventMany'),
+                      orgs: tag.orgCount,
+                      orgWord: translate(locale, tag.orgCount === 1 ? 'topicsFlow.orgOne' : 'topicsFlow.orgMany'),
+                      posts: tag.postCount,
+                      postWord: translate(locale, tag.postCount === 1 ? 'topicsFlow.postOne' : 'topicsFlow.postMany'),
+                    }}
+                  />
                 </p>
               </Link>
             ))}
@@ -115,14 +130,14 @@ export default async function TagsIndexPage({
       {query ? (
         <section aria-labelledby="tag-search-results-heading" className="space-y-3">
           <h2 id="tag-search-results-heading" className="text-lg font-bold text-[#0F1F18]">
-            Matching Tags ({matchingTags.length})
+            <FeedText k="topicsFlow.matchingTagsHeading" values={{ count: matchingTags.length }} />
           </h2>
           {matchingTags.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {matchingTags.map((tag) => (
                 <TagChip
                   key={tag.slug}
-                  tag={`${tag.name}${tag.eventCount > 0 ? ` (${tag.eventCount} events)` : ''}`}
+                  tag={`${tag.name}${tag.eventCount > 0 ? ` (${tag.eventCount} ${translate(locale, tag.eventCount === 1 ? 'topicsFlow.eventOne' : 'topicsFlow.eventMany')})` : ''}`}
                   slug={tag.slug}
                   size="md"
                   variant="emerald"
@@ -131,7 +146,7 @@ export default async function TagsIndexPage({
             </div>
           ) : (
             <p className="rounded-2xl border border-[#DFE7E0] bg-white p-5 text-sm text-[#475B50]">
-              No existing tags match &ldquo;{query}&rdquo;. Event organizers can create new canonical tags while publishing an event.
+              <FeedText k="topicsFlow.noMatchingTags" values={{ query }} />
             </p>
           )}
         </section>
@@ -174,7 +189,7 @@ export default async function TagsIndexPage({
                   </div>
                 ) : (
                   <p className="text-xs text-[#475B50]">
-                    Open category for upcoming {category.label.toLowerCase()} gatherings and clubs.
+                    <FeedText k="topicsFlow.openCategoryDesc" values={{ label: category.label.toLowerCase() }} />
                   </p>
                 )}
               </div>

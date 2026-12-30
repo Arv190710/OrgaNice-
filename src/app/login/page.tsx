@@ -1,17 +1,19 @@
 import type { Metadata } from 'next';
 import { getPublicSupabaseConfig, isGoogleAuthEnabled } from '@/lib/auth/config';
+import { translate } from '@/lib/translations';
+import { getServerLocale } from '@/lib/server/locale';
 import { AuthenticationForm } from '@/components/auth/AuthenticationForm';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Sign in', robots: { index: false, follow: false } };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; notice?: string }> }) {
-  const params = await searchParams;
+  const [params, locale] = await Promise.all([searchParams, getServerLocale()]);
   const initialResult = params.error === 'confirmation'
-    ? { error: 'The confirmation link could not be completed. Request a new link or try signing in.' }
+    ? { error: translate(locale, 'systemPages.loginErrConfirmation') }
     : params.error === 'unavailable'
-    ? { error: 'Account sign-in is temporarily unavailable. Check server configuration.' }
-    : params.notice === 'confirm-email' ? { message: 'Check your email for a confirmation link, then sign in.' } : {};
+    ? { error: translate(locale, 'systemPages.loginErrUnavailable') }
+    : params.notice === 'confirm-email' ? { message: translate(locale, 'systemPages.loginConfirmEmail') } : {};
   return (
     <AuthenticationForm
       initialResult={initialResult}

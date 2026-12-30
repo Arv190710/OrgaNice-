@@ -1,7 +1,10 @@
 import Link from 'next/link';
-import { Calendar, MapPin, ShieldCheck, Users } from 'lucide-react';
+import { Calendar, MapPin, Users } from 'lucide-react';
+import { FeedText } from '@/components/feed/FeedText';
+import { OrganizationVerifiedBadge } from '@/components/ui/IdentityBadges';
+import { LocalizedEventCategory } from '@/components/ui/LocalizedLabels';
 import { MediaImage } from '@/components/ui/MediaImage';
-import { LocalizedEventMonth } from './LocalizedEventDate';
+import { LocalizedEventDate, LocalizedEventMonth } from './LocalizedEventDate';
 import type { EventFilters, VisibleEvent } from '@/lib/events';
 
 function dateTile(dateStr: string) {
@@ -25,7 +28,7 @@ export function LiveEventCard({ event }: { event: VisibleEvent }) {
           className="h-full w-full object-cover"
         />
         <span className="absolute left-3 top-3 rounded-full bg-[#064E3B] px-3 py-1 text-xs font-semibold text-white shadow-sm">
-          {event.category.replaceAll('_', ' ')}
+          <LocalizedEventCategory category={event.category} />
         </span>
         <div
           aria-hidden="true"
@@ -44,25 +47,24 @@ export function LiveEventCard({ event }: { event: VisibleEvent }) {
             {event.title}
           </Link>
         </h2>
-        {event.cancelled_at && <p className="text-sm font-semibold text-amber-950">Cancelled</p>}
+        {event.cancelled_at && (
+          <p className="text-sm font-semibold text-amber-950">
+            <FeedText k="eventsFlow.cancelled" />
+          </p>
+        )}
         <p className="flex items-center gap-2 text-xs font-medium text-[#475B50]">
           <Calendar className="size-4 shrink-0 text-[#064E3B]" aria-hidden="true" />
           <span>
-            <time dateTime={event.event_date}>{event.event_date}</time> · {event.event_time}
+            <LocalizedEventDate isoDate={event.event_date} /> · {event.event_time}
           </span>
         </p>
         <p className="flex items-center gap-2 text-xs font-medium text-[#475B50]">
           <MapPin className="size-4 shrink-0 text-[#064E3B]" aria-hidden="true" />
-          <span className="truncate">{event.is_online ? 'Online' : event.location}</span>
+          <span className="truncate">{event.is_online ? <FeedText k="eventsFlow.online" /> : event.location}</span>
         </p>
-        <p className="text-xs font-semibold text-[#064E3B]">
-          {event.organization_name}
-          {event.organizer_verified && (
-            <ShieldCheck
-              className="ml-1 inline size-4 text-[#059669]"
-              aria-label="Verified institutional representation"
-            />
-          )}
+        <p className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[#064E3B]">
+          <span>{event.organization_name}</span>
+          <OrganizationVerifiedBadge verified={event.organizer_verified} compact />
         </p>
         <p className="line-clamp-2 text-sm leading-relaxed text-[#475B50]">{event.description}</p>
         {event.tags && event.tags.length > 0 && (
@@ -80,7 +82,7 @@ export function LiveEventCard({ event }: { event: VisibleEvent }) {
         )}
         <div className="mt-auto flex flex-wrap justify-between gap-2 border-t border-[#EDF2EE] pt-3 text-sm">
           <span className="font-bold text-[#0F1F18]">
-            {event.fee === 0 ? 'Free' : `Rp ${event.fee.toLocaleString('id-ID')}`}
+            {event.fee === 0 ? <FeedText k="eventsFlow.free" /> : `Rp ${event.fee.toLocaleString('id-ID')}`}
           </span>
           <span className="inline-flex items-center gap-1 text-xs font-medium text-[#475B50]">
             <Users className="size-4" aria-hidden="true" />
@@ -92,7 +94,7 @@ export function LiveEventCard({ event }: { event: VisibleEvent }) {
           prefetch={false}
           className="btn-tactile inline-flex min-h-11 items-center justify-center rounded-full border border-[#CFE0D4] bg-white px-4 py-2 text-sm font-semibold text-[#064E3B] hover:bg-[#EEF5F0]"
         >
-          View details
+          <FeedText k="eventsFlow.viewDetails" />
         </Link>
       </div>
     </article>

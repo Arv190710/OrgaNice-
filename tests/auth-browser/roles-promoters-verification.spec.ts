@@ -56,9 +56,24 @@ test('landing, feed, left bar, organization role permission toggles, promoter co
 
   // 2. Sign in as account@example.test, create a public community org, verify General User baseline & left bar
   await signIn(page, 'account@example.test', '/feed');
-  await expect(page.getByRole('navigation', { name: 'Primary navigation' })).toContainText('Promoters & Partners');
-  await expect(page.getByRole('navigation', { name: 'Primary navigation' })).toContainText('Identity Verification');
-  await expect(page.getByRole('navigation', { name: 'Primary navigation' })).not.toContainText('Verification Review');
+  const primaryNav = page.getByRole('navigation', { name: 'Primary navigation' });
+  await expect(primaryNav).toContainText('Promoters & Partners');
+  await expect(primaryNav).toContainText('Identity Verification');
+  await expect(primaryNav).not.toContainText('Verification Review');
+
+  const myActivityHeader = primaryNav.getByText('My Activity', { exact: true }).locator('xpath=ancestor::div[1]');
+  await expect(myActivityHeader).toBeVisible();
+  await expect(primaryNav.getByRole('link', { name: 'My Activity' })).toHaveCount(0);
+  await expect(myActivityHeader).toHaveCSS('background-color', 'rgb(238, 245, 240)');
+  await expect(myActivityHeader).toHaveCSS('font-weight', '700');
+
+  const eventsLink = primaryNav.getByRole('link', { name: 'Events', exact: true });
+  await expect(eventsLink).toBeVisible();
+  await expect(eventsLink).toHaveCSS('background-color', 'rgb(238, 245, 240)');
+  await expect(eventsLink).toHaveCSS('font-weight', '700');
+  await eventsLink.click();
+  await expect(page).toHaveURL(/\/events$/);
+  await page.goto('/feed', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('aside img[src*="organice-wordmark"]').first()).toBeVisible();
 
   const orgRes = await page.request.post('/api/organizations', {
@@ -122,6 +137,10 @@ test('landing, feed, left bar, organization role permission toggles, promoter co
 
     // Send collaboration request to Civic Robotics Guild
     await promoPage.goto('/partners');
+    await promoPage
+      .getByRole('navigation', { name: 'Promoter workspace sections' })
+      .getByRole('button', { name: /^Collaborations & Requests/ })
+      .click();
     await promoPage.getByLabel('Target organization').selectOption(org.id);
     await promoPage.getByLabel('Proposal title').fill('Annual Robotics Expo Coverage');
     await promoPage.getByLabel('Collaboration scope & deliverables').fill('Full event photography, campus posters, and partner recap.');
@@ -216,6 +235,60 @@ test('landing, feed, left bar, organization role permission toggles, promoter co
     headers: { origin },
     data: { isPublic: true },
   });
+
+  // Verify Promotion Organization Trust Profile & Confirmed Event Partnership + Bilingual ID/EN toggle
+  await page.goto('/org/campus-media-collective');
+  await expect(page.getByRole('heading', { name: 'Promotion Organization Trust Profile' })).toBeVisible();
+  await expect(page.getByText('Unverified Promotion Collective')).toBeVisible();
+
+  // Host invites Campus Media Collective as an event promoter and promo org confirms -> trust profile updates
+  const promoProfileRes = await page.request.get('/org/campus-media-collective');
+  expect(promoProfileRes.status()).toBe(200);
+  const promoManageContext = await browser.newContext({ baseURL: origin });
+  try {
+    const promoMemberPage = await promoManageContext.newPage();
+    watch(promoMemberPage, errorsByPage.get(page)!);
+    await signIn(promoMemberPage, 'other@example.test', '/partners');
+    await promoMemberPage.getByRole('link', { name: 'Edit trust profile' }).click();
+    await promoMemberPage.waitForURL(/\/org\/[^/]+\/manage/);
+    const promoOrgId = promoMemberPage.url().match(/\/org\/([^/]+)\/manage/)?.[1] || '';
+    expect(promoOrgId).not.toBe('');
+
+    const inviteRes = await page.request.post(`/api/events/${createdEvent.id}/partners`, {
+      headers: { origin },
+      data: {
+        organizationId: promoOrgId,
+        partnerName: 'Campus Media Collective',
+        partnerType: 'EVENT_PROMOTER',
+        notes: 'Campus posters and recap reel coverage.',
+        contactEmail: '',
+      },
+    });
+    expect(inviteRes.status()).toBe(201);
+
+    await promoMemberPage.reload();
+    await promoMemberPage.getByRole('button', { name: 'Accept partnership' }).click();
+    await expect(promoMemberPage.getByRole('main').getByRole('status')).toContainText('Partnership confirmed');
+  } finally {
+    await promoManageContext.close();
+  }
+
+  await page.goto('/org/campus-media-collective');
+  await expect(page.getByText('1 confirmed events')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Confirmed Partnered Events' })).toBeVisible();
+  await expect(page.getByText('Green Robotics Community Build Day')).toBeVisible();
+
+  // Test full-website EN <-> ID language toggle across SSR + Client UI
+  const idRadio = page.getByRole('radio', { name: 'Switch language to Bahasa Indonesia' });
+  await idRadio.click();
+  await expect(page.getByRole('heading', { name: 'Profil Kepercayaan Organisasi Promosi' })).toBeVisible();
+  await page.goto('/partners');
+  await expect(page.getByRole('heading', { name: 'Ruang kerja promoter & hub kolaborasi' })).toBeVisible();
+  await page.goto('/feed');
+  await expect(page.getByRole('link', { name: 'Tersimpan' }).first()).toBeVisible();
+  await page.getByRole('radio', { name: 'Switch language to English' }).click();
+  await expect(page.getByRole('link', { name: 'Saved' }).first()).toBeVisible();
+
   await page.goto('/feed');
   await page.getByRole('textbox', { name: 'Your update', exact: true }).fill(
     'Welcoming hardware volunteers and campus promoters for our upcoming Green Robotics Build Day!'

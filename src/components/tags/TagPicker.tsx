@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useState } from 'react';
 import { Plus, Search, X } from 'lucide-react';
+import { useI18n } from '@/lib/i18n';
 import { INTEREST_CATALOG, type TagSummary } from '@/lib/discovery';
 import { normalizeTag } from '@/lib/tags';
 import { cn } from '@/lib/utils';
@@ -35,11 +36,14 @@ export function TagPicker({
   onChange,
   maxTags = 12,
   categoryHint,
-  label = 'Event tags',
-  helperText = 'Search existing tags or add a new topic tag so attendees discover this event through interests.',
+  label,
+  helperText,
   initialSuggestions = [],
   className,
 }: TagPickerProps) {
+  const { t } = useI18n();
+  const resolvedLabel = label ?? t('topicsFlow.pickerLabel');
+  const resolvedHelper = helperText ?? t('topicsFlow.pickerHelper');
   const inputId = useId();
   const [query, setQuery] = useState('');
   const [remoteTags, setRemoteTags] = useState<TagSummary[]>(initialSuggestions);
@@ -141,16 +145,16 @@ export function TagPicker({
     setFeedback('');
     const norm = normalizeTag(rawName);
     if (!norm) {
-      setFeedback('Enter a tag with letters or numbers.');
+      setFeedback(t('topicsFlow.pickerEnterChars'));
       return;
     }
     if (selectedSlugs.has(norm)) {
-      setFeedback(`#${formatReadableTag(rawName)} is already selected.`);
+      setFeedback(t('topicsFlow.pickerAlreadySelected', { tag: formatReadableTag(rawName) }));
       setQuery('');
       return;
     }
     if (selectedTags.length >= maxTags) {
-      setFeedback(`You can attach up to ${maxTags} tags per event.`);
+      setFeedback(t('topicsFlow.pickerMaxTags', { max: maxTags }));
       return;
     }
     onChange([...selectedTags, formatReadableTag(rawName)]);
@@ -160,7 +164,7 @@ export function TagPicker({
   async function handleCreateNewTag() {
     if (!normalizedQuery || trimmedQuery.length < 2 || creating) return;
     if (selectedSlugs.has(normalizedQuery)) {
-      setFeedback('That tag is already attached.');
+      setFeedback(t('topicsFlow.pickerAlreadySelected', { tag: trimmedQuery }));
       setQuery('');
       return;
     }
@@ -204,7 +208,7 @@ export function TagPicker({
     <div className={cn('space-y-2.5', className)}>
       <div className="flex items-baseline justify-between gap-2">
         <label htmlFor={inputId} className="block text-xs font-semibold uppercase tracking-wider text-[#475B50]">
-          {label}
+          {resolvedLabel}
         </label>
         <span className="text-xs font-medium text-[#475B50]">
           {selectedTags.length}/{maxTags}
@@ -254,7 +258,7 @@ export function TagPicker({
               }
             }
           }}
-          placeholder="Search tags or type e.g. UrbanGardening"
+          placeholder={t('topicsFlow.pickerPlaceholder')}
           maxLength={60}
           className="min-h-11 w-full rounded-xl border border-[#DFE7E0] bg-white pl-9 pr-3 text-sm text-[#0F1F18] placeholder:text-[#475B50]/75 focus:border-[#047857] focus:outline-none focus:ring-2 focus:ring-[#047857]/20"
         />
@@ -269,16 +273,16 @@ export function TagPicker({
         >
           <span className="inline-flex items-center gap-2">
             <Plus className="size-4 shrink-0 text-[#047857]" aria-hidden="true" />
-            <span>Create new tag: #{formatReadableTag(trimmedQuery)}</span>
+            <span>{t('topicsFlow.pickerCreateTag', { tag: formatReadableTag(trimmedQuery) })}</span>
           </span>
-          <span className="text-[11px] font-medium text-[#475B50]">Canonical #{normalizedQuery}</span>
+          <span className="text-[11px] font-medium text-[#475B50]">{t('topicsFlow.pickerCanonical', { slug: normalizedQuery })}</span>
         </button>
       )}
 
       {suggestions.length > 0 && (
         <div className="space-y-1.5">
           <p className="text-[11px] font-medium text-[#475B50]">
-            {query.trim() ? 'Matching tags' : 'Suggested tags'}
+            {query.trim() ? t('topicsFlow.pickerMatching') : t('topicsFlow.pickerSuggested')}
           </p>
           <div className="flex flex-wrap gap-1.5">
             {suggestions.map((item) => (
@@ -296,7 +300,7 @@ export function TagPicker({
         </div>
       )}
 
-      <p className="text-xs text-[#475B50]">{helperText}</p>
+      <p className="text-xs text-[#475B50]">{resolvedHelper}</p>
       {feedback && (
         <p role="status" className="text-xs font-medium text-[#047857]">
           {feedback}

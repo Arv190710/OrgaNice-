@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { eventCategories } from './event-categories';
+import { isProfileHttpUrl } from './profiles';
 
 export const PROMOTER_TYPES = [
   'EVENT_PROMOTER',
@@ -43,10 +44,14 @@ export const partnerInvitationSchema = z
 
 export type PartnerInvitationInput = z.infer<typeof partnerInvitationSchema>;
 
+export const PARTNER_HUB_SECTIONS = ['orgs', 'collaborations', 'campaigns', 'events'] as const;
+export type PartnerHubSection = (typeof PARTNER_HUB_SECTIONS)[number];
+
 export const partnerHubFiltersSchema = z.object({
   q: z.string().trim().max(100).default(''),
   category: z.enum(['ALL', ...eventCategories]).default('ALL'),
   openCommittee: z.enum(['ALL', 'OPEN']).default('ALL'),
+  section: z.enum(PARTNER_HUB_SECTIONS).optional(),
 });
 
 export type PartnerHubFilters = z.infer<typeof partnerHubFiltersSchema>;
@@ -130,11 +135,36 @@ export const promoterStatusSchema = z.object({
   enable: z.boolean(),
 }).strict();
 
+const optionalPromoUrl = z
+  .string()
+  .trim()
+  .max(1000)
+  .refine((value) => !value || isProfileHttpUrl(value), 'Use an HTTP or HTTPS URL without account credentials.')
+  .optional()
+  .default('');
+
 export const createPromotionOrgSchema = z.object({
   name: z.string().trim().min(2).max(100),
   slug: z.string().min(2).max(100).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
   category: z.string().trim().min(2).max(100).default('Event Promotion & Media'),
+  mission: z.string().trim().max(2000).optional().default(''),
+  description: z.string().trim().max(6000).optional().default(''),
+  institutionAffiliation: z.string().trim().max(150).optional().default(''),
+  websiteUrl: optionalPromoUrl,
 }).strict();
+
+export type ConfirmedPromotionPartnership = {
+  eventId: string;
+  eventTitle: string;
+  eventDate: string;
+  eventTime: string;
+  location: string;
+  isOnline: boolean;
+  hostOrganizationName: string;
+  hostOrganizationSlug: string;
+  organizerVerified: boolean;
+  partnerRole: string;
+};
 
 export const activePromotionOrgSchema = z.object({
   organizationId: z.string().uuid().nullable(),

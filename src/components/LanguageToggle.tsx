@@ -1,10 +1,12 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useI18n, type Locale } from '@/lib/i18n';
 
 const LOCALES: Locale[] = ['en', 'id'];
 
 export function LanguageToggle({ className = '' }: { className?: string }) {
+  const router = useRouter();
   const { locale, setLocale, t } = useI18n();
 
   return (
@@ -18,9 +20,13 @@ export function LanguageToggle({ className = '' }: { className?: string }) {
           {index > 0 && <span aria-hidden="true" className="opacity-40">|</span>}
           <button
             type="button"
-            onClick={() => setLocale(code)}
+            onClick={() => {
+              if (code === locale) return;
+              setLocale(code);
+              router.refresh();
+            }}
             aria-pressed={locale === code}
-            className={`whitespace-nowrap ${locale === code ? 'font-semibold underline underline-offset-2' : 'opacity-60 hover:opacity-100'}`}
+            className={`whitespace-nowrap ${locale === code ? 'font-semibold underline underline-offset-2' : 'opacity-75 hover:opacity-100'}`}
           >
             {code.toUpperCase()}
           </button>
