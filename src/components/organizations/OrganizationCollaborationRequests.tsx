@@ -93,7 +93,7 @@ export function OrganizationCollaborationRequests({
       )}
 
       {pending.length > 0 ? (
-        <ul className="space-y-3" aria-label={t('orgsFlow.collabPendingLabel')}>
+        <ul className="space-y-3" aria-label={t('orgsFlow.collabPendingListAria')}>
           {pending.map((item) => {
             const busy = pendingId === item.id || refreshing;
             return (

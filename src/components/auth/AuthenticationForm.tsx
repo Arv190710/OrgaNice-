@@ -98,10 +98,12 @@ export function AuthenticationForm({
   }
 
   async function googleSignIn() {
+    if (pending) return;
     setPending(true);
     setResult({});
+    const next = safeReturnPath(new URLSearchParams(window.location.search).get('next'));
     try {
-      const response = await startGoogleSignIn();
+      const response = await startGoogleSignIn(next);
       if (response) setResult(response);
     } catch {
       setResult({ error: t('auth.form.googleError') });

@@ -1,19 +1,36 @@
 import { beforeEach, afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { loadTypescript } from '../helpers/load-typescript.mjs';
 
+const require = createRequire(import.meta.url);
+const serverOnlyPath = require.resolve('server-only');
+require.cache[serverOnlyPath] = {
+  id: serverOnlyPath,
+  filename: serverOnlyPath,
+  loaded: true,
+  exports: {},
+};
+
 const config = loadTypescript('src/lib/auth/config.ts');
+const serverAuth = loadTypescript('src/lib/auth/server.ts');
 const { credentialsSchema } = loadTypescript('src/lib/auth/validation.ts');
 const keys = [
   'NEXT_PUBLIC_DATA_MODE',
   'SUPABASE_URL',
   'SUPABASE_ANON_KEY',
   'APP_URL',
+  'SITE_URL',
   'GOOGLE_AUTH_ENABLED',
   'NEXT_PUBLIC_SUPABASE_URL',
   'NEXT_PUBLIC_SUPABASE_ANON_KEY',
   'NEXT_PUBLIC_APP_URL',
+  'NEXT_PUBLIC_SITE_URL',
   'NEXT_PUBLIC_GOOGLE_AUTH_ENABLED',
+  'VERCEL_ENV',
+  'VERCEL_URL',
+  'VERCEL_BRANCH_URL',
+  'VERCEL_PROJECT_PRODUCTION_URL',
 ];
 let previous;
 const jwt = (role) => `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify({role})).toString('base64url')}.test-signature`;
@@ -96,5 +113,65 @@ test('registration validates real credentials and strips client-selected privile
   assert.equal(value.isVerified,undefined);
   for (const bad of [{...input,password:'short'},{...input,fullName:''},{...input,email:'bad'},{...input,password:true},{...input,kind:'admin'},{...input,password:'a'.repeat(257)}]) {
     assert.equal(credentialsSchema.safeParse(bad).success,false);
+  }
+});
+
+test('origin resolution falls back to Vercel hosts when APP_URL is unset without weakening explicit APP_URL', () => {
+  process.env.VERCEL_ENV = 'production';
+  process.env.VERCEL_PROJECT_PRODUCTION_URL = 'orga-nice-otw-final.vercel.app';
+  process.env.VERCEL_URL = 'orga-nice-otw-final-abc123.vercel.app';
+  process.env.VERCEL_BRANCH_URL = 'orga-nice-otw-final-git-main.vercel.app';
+  assert.equal(config.getAppOrigin(), 'https://orga-nice-otw-final.vercel.app');
+  assert.equal(
+    config.resolveRequestOrigin('https://orga-nice-otw-final-git-main.vercel.app'),
+    'https://orga-nice-otw-final-git-main.vercel.app'
+  );
+  assert.equal(
+    config.resolveRequestOrigin('https://attacker.test'),
+    'https://orga-nice-otw-final.vercel.app'
+  );
+
+  process.env.APP_URL = 'https://organice.id';
+  assert.equal(
+    config.resolveRequestOrigin('https://orga-nice-otw-final-git-main.vercel.app'),
+    'https://organice.id'
+  );
+  process.env.APP_URL = 'https://organice.test/invalid-path';
+  assert.equal(config.getAppOrigin(), null);
+  assert.equal(config.resolveRequestOrigin('https://orga-nice-otw-final.vercel.app'), null);
+});
+
+test('resolveGoogleAuthEnabled respects explicit flags and auto-detects from Supabase settings when unset', async () => {
+  serverAuth.resetGoogleAuthSettingCacheForTest();
+  process.env.SUPABASE_URL = 'https://project.supabase.co';
+  process.env.SUPABASE_ANON_KEY = jwt('anon');
+
+  process.env.GOOGLE_AUTH_ENABLED = 'false';
+  assert.equal(await serverAuth.resolveGoogleAuthEnabled(), false);
+
+  process.env.GOOGLE_AUTH_ENABLED = 'true';
+  assert.equal(await serverAuth.resolveGoogleAuthEnabled(), true);
+
+  delete process.env.GOOGLE_AUTH_ENABLED;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    assert.equal(String(url), 'https://project.supabase.co/auth/v1/settings');
+    return new Response(JSON.stringify({ external: { google: true } }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  };
+  try {
+    assert.equal(await serverAuth.resolveGoogleAuthEnabled(), true);
+    serverAuth.resetGoogleAuthSettingCacheForTest();
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify({ external: { google: false } }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    assert.equal(await serverAuth.resolveGoogleAuthEnabled(), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+    serverAuth.resetGoogleAuthSettingCacheForTest();
   }
 });

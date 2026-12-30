@@ -56,11 +56,6 @@ test('landing, feed, left bar, organization role permission toggles, promoter co
 
   // 2. Sign in as account@example.test, create a public community org, verify General User baseline & left bar
   await signIn(page, 'account@example.test', '/feed');
-  await expect(page.getByRole('navigation', { name: 'Primary navigation' })).toContainText('Promoters & Partners');
-  await expect(page.getByRole('navigation', { name: 'Primary navigation' })).toContainText('Identity Verification');
-  await expect(page.getByRole('navigation', { name: 'Primary navigation' })).not.toContainText('Verification Review');
-  await expect(page.getByRole('navigation', { name: 'Primary navigation' }).getByText('My Activity', { exact: true })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'My Activity' })).toHaveCount(0);
   const primaryNav = page.getByRole('navigation', { name: 'Primary navigation' });
   await expect(primaryNav).toContainText('Promoters & Partners');
   await expect(primaryNav).toContainText('Identity Verification');
@@ -192,7 +187,7 @@ test('landing, feed, left bar, organization role permission toggles, promoter co
       expect((await adminPage.request.get(`/api/personal-verification/documents/${docId}`)).status()).toBe(200);
       await adminPage.getByLabel('Decision note (recorded in audit history)').fill('Student card matches affiliation.');
       await adminPage.getByRole('button', { name: 'Approve & Verify' }).click();
-      await expect(adminPage.getByRole('main').getByRole('status')).toContainText('Recorded decision (VERIFIED)');
+      await expect(adminPage.getByRole('main').getByRole('status')).toContainText('Recorded decision (Identity verified)');
     } finally {
       await adminContext.close();
     }
@@ -284,14 +279,14 @@ test('landing, feed, left bar, organization role permission toggles, promoter co
   await expect(page.getByText('Green Robotics Community Build Day')).toBeVisible();
 
   // Test full-website EN <-> ID language toggle across SSR + Client UI
-  const idRadio = page.getByRole('radio', { name: 'Switch language to Bahasa Indonesia' });
-  await idRadio.click();
+  const idButton = page.getByRole('group', { name: /Language|Bahasa/i }).getByRole('button', { name: 'ID', exact: true });
+  await idButton.click();
   await expect(page.getByRole('heading', { name: 'Profil Kepercayaan Organisasi Promosi' })).toBeVisible();
   await page.goto('/partners');
   await expect(page.getByRole('heading', { name: 'Ruang kerja promoter & hub kolaborasi' })).toBeVisible();
   await page.goto('/feed');
   await expect(page.getByRole('link', { name: 'Tersimpan' }).first()).toBeVisible();
-  await page.getByRole('radio', { name: 'Switch language to English' }).click();
+  await page.getByRole('group', { name: /Language|Bahasa/i }).getByRole('button', { name: 'EN', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Saved' }).first()).toBeVisible();
 
   await page.goto('/feed');

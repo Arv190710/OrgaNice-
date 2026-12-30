@@ -42,3 +42,43 @@ export async function getServerReadClient() {
     cookies: { getAll: () => [], setAll() {} },
   });
 }
+
+let cachedGoogleSetting: { url: string; key: string; enabled: boolean; expiresAt: number } | null = null;
+
+export function resetGoogleAuthSettingCacheForTest() {
+  cachedGoogleSetting = null;
+}
+
+export async function resolveGoogleAuthEnabled(): Promise<boolean> {
+  const flag = (process.env.GOOGLE_AUTH_ENABLED || process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED)?.trim().toLowerCase();
+  if (flag === 'true') return true;
+  if (flag === 'false') return false;
+
+  const config = getPublicSupabaseConfig();
+  if (!config) return false;
+
+  const now = Date.now();
+  if (
+    cachedGoogleSetting &&
+    cachedGoogleSetting.url === config.url &&
+    cachedGoogleSetting.key === config.key &&
+    cachedGoogleSetting.expiresAt > now
+  ) {
+    return cachedGoogleSetting.enabled;
+  }
+
+  try {
+    const response = await fetch(`${config.url}/auth/v1/settings`, {
+      headers: { apikey: config.key },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!response.ok) return false;
+    const payload = (await response.json()) as { external?: { google?: boolean } };
+    const enabled = Boolean(payload?.external?.google);
+    cachedGoogleSetting = { url: config.url, key: config.key, enabled, expiresAt: now + 60_000 };
+    return enabled;
+  } catch {
+    return false;
+  }
+}

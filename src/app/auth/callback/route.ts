@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getServerAuthClient } from '@/lib/auth/server';
-import { getAppOrigin, safeReturnPath } from '@/lib/auth/config';
+import { resolveRequestOrigin, safeReturnPath } from '@/lib/auth/config';
 
 export async function GET(request: NextRequest) {
-  const baseOrigin = getAppOrigin() || request.url;
+  const baseOrigin = resolveRequestOrigin(request.nextUrl.origin) || request.url;
   const code = request.nextUrl.searchParams.get('code');
   const client = await getServerAuthClient();
   if (code && client) {

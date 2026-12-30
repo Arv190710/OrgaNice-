@@ -37,21 +37,12 @@ import { ContextInspector } from './ContextInspector';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { useI18n } from '@/lib/i18n';
 
-const navigation: Array<{ label: string; href: string | null; icon: typeof Home }> = [
-  { label: 'Home', href: '/feed', icon: Home },
-  { label: 'Explore', href: '/topics', icon: Compass },
-  { label: 'Events', href: '/events', icon: Calendar },
-  { label: 'Organizations', href: '/organizations', icon: Building2 },
-  { label: 'Archives', href: '/archives', icon: FileArchive },
-  { label: 'Saved', href: '/feed?view=SAVED', icon: Bookmark },
-  { label: 'My Activity', href: null, icon: Activity },
-  { label: 'Profile', href: '/profile', icon: User },
-  { label: 'Connections', href: '/connections', icon: Users },
-const navigation: Array<{ labelKey: string; href: string | null; icon: typeof Home; headerStyle?: boolean }> = [
+const navigation: Array<{ labelKey?: string; label?: string; href: string | null; icon: typeof Home; headerStyle?: boolean }> = [
   { labelKey: 'nav.home', href: '/feed', icon: Home },
   { labelKey: 'nav.explore', href: '/topics', icon: Compass },
   { labelKey: 'nav.events', href: '/events', icon: Calendar, headerStyle: true },
   { labelKey: 'nav.organizations', href: '/organizations', icon: Building2 },
+  { label: 'Archives', href: '/archives', icon: FileArchive },
   { labelKey: 'nav.saved', href: '/saved', icon: Bookmark },
   { labelKey: 'nav.myActivity', href: null, icon: Activity, headerStyle: true },
   { labelKey: 'nav.profile', href: '/profile', icon: User },
@@ -108,39 +99,10 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
         </div>
       )}
 
-      <nav aria-label="Primary navigation" className="scrollbar-none flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
-        {navigation.map(({ label, href, icon: Icon }) =>
-          href ? (
-            <Link
-              key={label}
-              href={href}
-              onClick={onNavigate}
-              aria-current={active(href) ? 'page' : undefined}
-              className={`btn-tactile flex ${onNavigate ? 'min-h-11 py-1.5' : 'min-h-9 py-1'} items-center justify-between rounded-xl px-3 text-sm ${
-                active(href)
-                  ? 'pill-nav-active font-semibold'
-                  : 'font-medium text-[#3B4F44] hover:bg-[#EEF5F0] hover:text-[#0F1F18]'
-              }`}
-            >
-              <span className="flex items-center gap-2.5">
-                <Icon className="size-4 shrink-0" aria-hidden="true" />
-                {label}
-              </span>
-            </Link>
-          ) : (
-            <div
-              key={label}
-              className={`mt-1 flex ${onNavigate ? 'min-h-11 py-1.5' : 'min-h-9 py-1'} cursor-default select-none items-center justify-between rounded-xl border border-[#CFE0D4] bg-[#EEF5F0] px-3 text-sm font-bold text-[#064E3B]`}
-            >
-              <span className="flex items-center gap-2.5">
-                <Icon className="size-4 shrink-0 text-[#047857]" aria-hidden="true" />
-                {label}
-              </span>
-            </div>
-          )
-        )}
       <nav aria-label={t('shell.primaryNavAria')} className="scrollbar-none flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
-        {navigation.map(({ labelKey, href, icon: Icon, headerStyle }) => {
+        {navigation.map(({ labelKey, label, href, icon: Icon, headerStyle }) => {
+          const itemKey = labelKey || label || '';
+          const displayLabel = labelKey ? t(labelKey) : label || '';
           const isActive = Boolean(href && active(href));
           const spacingClass = `flex ${onNavigate ? 'min-h-11 py-1.5' : 'min-h-9 py-1'} items-center justify-between rounded-xl px-3 text-sm`;
           const stateClass = isActive
@@ -153,13 +115,13 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
           const content = (
             <span className="flex items-center gap-2.5">
               <Icon className={`size-4 shrink-0 ${!isActive && headerStyle ? 'text-[#047857]' : ''}`} aria-hidden="true" />
-              {t(labelKey)}
+              {displayLabel}
             </span>
           );
 
           return href ? (
             <Link
-              key={labelKey}
+              key={itemKey}
               href={href}
               onClick={onNavigate}
               aria-current={isActive ? 'page' : undefined}
@@ -168,7 +130,7 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
               {content}
             </Link>
           ) : (
-            <div key={labelKey} className={`${spacingClass} ${stateClass}`}>
+            <div key={itemKey} className={`${spacingClass} ${stateClass}`}>
               {content}
             </div>
           );
@@ -253,22 +215,9 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
                 }`}
               >
                 <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-                Verification Review
+                {t('shell.verificationReview')}
               </Link>
             </>
-            <Link
-              href="/identity/review"
-              onClick={onNavigate}
-              aria-current={pathname === '/identity/review' ? 'page' : undefined}
-              className={`btn-tactile flex ${onNavigate ? 'min-h-11 py-1.5' : 'min-h-9 py-1'} items-center gap-2.5 rounded-xl px-3 text-sm ${
-                pathname === '/identity/review'
-                  ? 'pill-nav-active font-semibold'
-                  : 'font-medium text-[#3B4F44] hover:bg-[#EEF5F0] hover:text-[#0F1F18]'
-              }`}
-            >
-              <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-              {t('shell.verificationReview')}
-            </Link>
           )}
           <Link
             href="/settings"

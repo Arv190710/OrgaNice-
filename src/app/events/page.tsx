@@ -9,7 +9,6 @@ import { decodeEventCursor, listVisibleEvents } from '@/lib/server/events';
 import { DocumentTitle } from '@/components/layout/DocumentTitle';
 import { FeedText } from '@/components/feed/FeedText';
 import { InformationFirstEventCard } from '@/components/events/InformationFirstEventCard';
-import { EventFiltersForm, LiveEventCard, nextEventsHref } from '@/components/events/LiveEvents';
 import { EventsViewToggle } from '@/components/events/EventsViewToggle';
 import { EventFiltersForm } from '@/components/events/EventFiltersForm';
 import { LiveEventCard, nextEventsHref } from '@/components/events/LiveEvents';
@@ -212,7 +211,7 @@ export default async function EventsPage({
             {remainingEvents.length > 0 ? (
               <div className="space-y-3">
                 {isDefaultBrowse && trendingItems.length > 0 && (
-                  <h2 className="text-lg font-bold text-[#0F1F18]">More Upcoming Events</h2>
+                  <h2 className="text-lg font-bold text-[#0F1F18]"><FeedText k="events.moreUpcomingEvents" /></h2>
                 )}
                 <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
                   {remainingEvents.map((event) => (
@@ -222,12 +221,14 @@ export default async function EventsPage({
               </div>
             ) : trendingItems.length === 0 ? (
               <div className="space-y-3 rounded-2xl border border-[#DFE7E0] bg-white p-8 text-center">
-                <h2 className="text-lg font-semibold text-[#0F1F18]">No events found</h2>
+                <h2 className="text-lg font-semibold text-[#0F1F18]">
+                  <FeedText k="eventsFlow.noEventsTitle" />
+                </h2>
                 <p className="text-sm text-[#475B50]">
-                  Try another topic, view past events, or publish an event for your organization.
+                  <FeedText k="eventsFlow.noEventsDesc" />
                 </p>
                 <Link href="/events?period=ALL" className="inline-flex min-h-11 items-center font-semibold text-[#064E3B] underline">
-                  Browse all dates
+                  <FeedText k="eventsFlow.browseAllDates" />
                 </Link>
               </div>
             ) : null}
@@ -238,48 +239,13 @@ export default async function EventsPage({
                   href={nextEventsHref(filters, nextCursor)}
                   className="inline-flex min-h-11 items-center rounded-full border border-[#DFE7E0] bg-white px-5 py-2 text-sm font-semibold text-[#064E3B]"
                 >
-                  Next events
+                  <FeedText k="eventsFlow.nextEvents" />
                 </Link>
               </div>
             )}
           </>
         }
       />
-      {remainingEvents.length > 0 ? (
-        <div className="space-y-3">
-          {isDefaultBrowse && trendingItems.length > 0 && (
-            <h2 className="text-lg font-bold text-[#0F1F18]"><FeedText k="events.moreUpcomingEvents" /></h2>
-          )}
-          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-            {remainingEvents.map((event) => (
-              <LiveEventCard key={event.id} event={event} />
-            ))}
-          </div>
-        </div>
-      ) : trendingItems.length === 0 ? (
-        <div className="space-y-3 rounded-2xl border border-[#DFE7E0] bg-white p-8 text-center">
-          <h2 className="text-lg font-semibold text-[#0F1F18]">
-            <FeedText k="eventsFlow.noEventsTitle" />
-          </h2>
-          <p className="text-sm text-[#475B50]">
-            <FeedText k="eventsFlow.noEventsDesc" />
-          </p>
-          <Link href="/events?period=ALL" className="inline-flex min-h-11 items-center font-semibold text-[#064E3B] underline">
-            <FeedText k="eventsFlow.browseAllDates" />
-          </Link>
-        </div>
-      ) : null}
-
-      {nextCursor && (
-        <div className="flex justify-center">
-          <Link
-            href={nextEventsHref(filters, nextCursor)}
-            className="inline-flex min-h-11 items-center rounded-full border border-[#DFE7E0] bg-white px-5 py-2 text-sm font-semibold text-[#064E3B]"
-          >
-            <FeedText k="eventsFlow.nextEvents" />
-          </Link>
-        </div>
-      )}
     </div>
   );
 }

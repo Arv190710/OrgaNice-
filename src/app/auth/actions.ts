@@ -2,8 +2,8 @@
 
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { getServerAuthClient } from '@/lib/auth/server';
-import { getAppOrigin, isGoogleAuthEnabled, safeReturnPath } from '@/lib/auth/config';
+import { getServerAuthClient, resolveGoogleAuthEnabled } from '@/lib/auth/server';
+import { resolveRequestOrigin, safeReturnPath } from '@/lib/auth/config';
 import { credentialsSchema } from '@/lib/auth/validation';
 import { checkRateLimit, getClientIdentifier } from '@/lib/server/rate-limit';
 
@@ -31,11 +31,11 @@ export async function authenticateAccount(input: unknown): Promise<AuthResult> {
   let awaitingConfirmation = false;
   try {
     if (kind === 'register') {
-      const origin = getAppOrigin();
+      const origin = resolveRequestOrigin(headerList.get('origin'));
       if (!origin) return { error: 'The account confirmation address is not configured.' };
       const { data, error } = await client.auth.signUp({ email, password, options: {
         data: { full_name: fullName },
-        emailRedirectTo: `${origin}/auth/callback?next=/account`,
+        emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(safeReturnPath(next))}`,
       } });
       if (error) return { error: 'Unable to create an account. Check your details or try signing in.' };
       signedIn = Boolean(data.session);
@@ -51,18 +51,22 @@ export async function authenticateAccount(input: unknown): Promise<AuthResult> {
   return { error: 'Unable to establish your account session.' };
 }
 
-export async function startGoogleSignIn(): Promise<AuthResult> {
+export async function startGoogleSignIn(nextPath?: unknown): Promise<AuthResult> {
   const headerList = await headers();
   const limit = checkRateLimit('auth:oauth', getClientIdentifier(headerList), 60, 60_000);
   if (!limit.allowed) {
     return { error: `Too many sign-in attempts. Wait ${limit.retryAfterSeconds} seconds and try again.` };
   }
-  const client = await getServerAuthClient();
-  const origin = getAppOrigin();
-  if (!client || !origin || !isGoogleAuthEnabled()) return { error: 'Google sign-in is not configured.' };
+  const [client, googleEnabled] = await Promise.all([getServerAuthClient(), resolveGoogleAuthEnabled()]);
+  const origin = resolveRequestOrigin(headerList.get('origin'));
+  if (!client || !origin || !googleEnabled) return { error: 'Google sign-in is not configured.' };
+  const returnPath = safeReturnPath(nextPath);
   let destination: string | undefined;
   try {
-    const { data, error } = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${origin}/auth/callback?next=/account` } });
+    const { data, error } = await client.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(returnPath)}` },
+    });
     if (error || !data.url) return { error: 'Unable to start Google sign-in. Please try again.' };
     destination = data.url;
   } catch { return { error: 'The sign-in service is unavailable. Please try again.' }; }

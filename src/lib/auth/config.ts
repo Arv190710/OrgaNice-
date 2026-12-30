@@ -27,14 +27,51 @@ export function getPublicSupabaseConfig(): { url: string; key: string } | null {
   } catch { return null; }
 }
 
-export function getAppOrigin(): string | null {
+function parseValidOrigin(raw: string | undefined | null): string | null {
   try {
-    const raw = (process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || '').trim();
-    const url = new URL(raw);
+    const url = new URL((raw || '').trim());
     const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
     if (url.username || url.password || url.search || url.hash || url.pathname !== '/') return null;
     return url.protocol === 'https:' || (local && url.protocol === 'http:') ? url.origin : null;
   } catch { return null; }
+}
+
+function parseVercelHost(host: string | undefined): string | null {
+  const trimmed = (host || '').trim();
+  if (!trimmed) return null;
+  return parseValidOrigin(trimmed.startsWith('http://') || trimmed.startsWith('https://') ? trimmed : `https://${trimmed}`);
+}
+
+export function getAppOrigin(): string | null {
+  const explicitAppUrl = (process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL)?.trim();
+  if (explicitAppUrl) return parseValidOrigin(explicitAppUrl);
+
+  const explicitSiteUrl = (process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL)?.trim();
+  if (explicitSiteUrl) return parseValidOrigin(explicitSiteUrl);
+
+  if (process.env.VERCEL_ENV === 'production') {
+    const prodOrigin = parseVercelHost(process.env.VERCEL_PROJECT_PRODUCTION_URL);
+    if (prodOrigin) return prodOrigin;
+  }
+  return parseVercelHost(process.env.VERCEL_URL) || parseVercelHost(process.env.VERCEL_BRANCH_URL);
+}
+
+export function resolveRequestOrigin(requestOrigin?: string | null): string | null {
+  const explicitAppUrl = (process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL)?.trim();
+  if (explicitAppUrl) return parseValidOrigin(explicitAppUrl);
+
+  const candidateOrigins = [
+    parseValidOrigin(process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL),
+    parseVercelHost(process.env.VERCEL_PROJECT_PRODUCTION_URL),
+    parseVercelHost(process.env.VERCEL_URL),
+    parseVercelHost(process.env.VERCEL_BRANCH_URL),
+  ].filter((value): value is string => Boolean(value));
+
+  const parsedRequest = parseValidOrigin(requestOrigin);
+  if (parsedRequest && candidateOrigins.includes(parsedRequest)) {
+    return parsedRequest;
+  }
+  return getAppOrigin();
 }
 
 export function isGoogleAuthEnabled(): boolean {

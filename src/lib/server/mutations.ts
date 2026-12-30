@@ -2,7 +2,7 @@ import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { getServerAuthClient } from '../auth/server';
-import { getAppOrigin } from '../auth/config';
+import { resolveRequestOrigin } from '../auth/config';
 import { checkRateLimit, getClientIdentifier } from './rate-limit';
 
 export const uuidSchema = z.string().uuid();
@@ -35,8 +35,9 @@ export async function authorizedMutation(request: NextRequest) {
   if (secFetchSite === 'cross-site') {
     return { response: apiError(403, 'ORIGIN_DENIED', 'Cross-site requests are not allowed.') };
   }
-  const origin = getAppOrigin();
-  if (!origin || request.headers.get('origin') !== origin) {
+  const requestOrigin = request.headers.get('origin');
+  const origin = resolveRequestOrigin(requestOrigin);
+  if (!origin || requestOrigin !== origin) {
     return { response: apiError(403, 'ORIGIN_DENIED', 'Open this action from OrgaNice.') };
   }
 

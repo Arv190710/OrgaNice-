@@ -80,7 +80,7 @@ export function PlatformVerificationQueue({
           {t('verificationFlow.noMatchingSubmissions')}
         </p>
       ) : (
-        <ul className="space-y-4" aria-label={t('verificationFlow.adminTitle')}>
+        <ul className="space-y-4" aria-label={t('verificationFlow.queueListAria')}>
           {items.map((item) => {
             const busy = pendingId === item.id || refreshing;
             const reviewable = item.status === 'PENDING' || item.status === 'NEEDS_INFO';

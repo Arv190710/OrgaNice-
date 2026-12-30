@@ -189,15 +189,9 @@ export default async function AccountPage() {
                       href="/identity/review"
                       className="inline-flex min-h-11 items-center rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] px-4 text-xs font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0]"
                     >
-                      Review verification queue
+                      <FeedText k="account.reviewQueueCta" />
                     </Link>
                   </>
-                  <Link
-                    href="/identity/review"
-                    className="inline-flex min-h-11 items-center rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] px-4 text-xs font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0]"
-                  >
-                    <FeedText k="account.reviewQueueCta" />
-                  </Link>
                 )}
               </div>
             </section>
