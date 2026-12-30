@@ -3,16 +3,16 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { CheckCircle2, FileText, HelpCircle, XCircle } from 'lucide-react';
-import {
-  personalVerificationStatusLabel,
-  type PlatformVerificationQueueItem,
-} from '@/lib/personal-verification';
+import { useI18n } from '@/lib/i18n';
+import { type PlatformVerificationQueueItem } from '@/lib/personal-verification';
+import { LocalizedDateTime, LocalizedVerificationStatus } from '@/components/ui/LocalizedLabels';
 
 export function PlatformVerificationQueue({
   items,
 }: {
   items: PlatformVerificationQueueItem[];
 }) {
+  const { t } = useI18n();
   const router = useRouter();
   const [refreshing, startTransition] = useTransition();
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -27,7 +27,7 @@ export function PlatformVerificationQueue({
     if (pendingId || refreshing) return;
     const note = (notes[item.id] || '').trim();
     if (!note) {
-      setError('Provide a review note before recording a decision.');
+      setError(t('verificationFlow.queueNoteRequired'));
       return;
     }
 
@@ -46,12 +46,17 @@ export function PlatformVerificationQueue({
       });
       const result = await response.json();
       if (!response.ok || !result.application?.id) {
-        throw new Error(result.error?.message || 'Decision could not be saved.');
+        throw new Error(result.error?.message || t('verificationFlow.queueSaveFailed'));
       }
-      setMessage(`Recorded decision (${decision}) for ${item.accountName}.`);
+      setMessage(
+        t('verificationFlow.queueDecisionSaved', {
+          decision: t(`labels.verificationStatus.${decision}`),
+          name: item.accountName,
+        })
+      );
       startTransition(() => router.refresh());
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Unable to save review decision.');
+      setError(failure instanceof Error ? failure.message : t('verificationFlow.queueSaveFailed'));
     } finally {
       setPendingId(null);
     }
@@ -72,10 +77,10 @@ export function PlatformVerificationQueue({
 
       {items.length === 0 ? (
         <p className="rounded-2xl border border-[rgba(4,57,39,0.14)] bg-white p-6 text-sm text-[#4B5E54]">
-          No personal verification submissions match this filter.
+          {t('verificationFlow.noMatchingSubmissions')}
         </p>
       ) : (
-        <ul className="space-y-4" aria-label="Personal verification submissions">
+        <ul className="space-y-4" aria-label={t('verificationFlow.adminTitle')}>
           {items.map((item) => {
             const busy = pendingId === item.id || refreshing;
             const reviewable = item.status === 'PENDING' || item.status === 'NEEDS_INFO';
@@ -97,7 +102,7 @@ export function PlatformVerificationQueue({
                     </p>
                   </div>
                   <span className="rounded-full border border-[rgba(4,57,39,0.16)] bg-[#FAFBF8] px-3 py-1 text-xs font-semibold text-[#043927]">
-                    {personalVerificationStatusLabel(item.status)}
+                    <LocalizedVerificationStatus status={item.status} />
                   </span>
                 </div>
 
@@ -109,7 +114,7 @@ export function PlatformVerificationQueue({
 
                 <div className="space-y-2">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-[#4B5E54]">
-                    Private Evidence Files ({item.documents.length})
+                    {t('verificationFlow.queueFilesHeading', { count: item.documents.length })}
                   </h3>
                   <div className="flex flex-wrap gap-2">
                     {item.documents.map((doc) => (
@@ -128,7 +133,7 @@ export function PlatformVerificationQueue({
                 {reviewable && (
                   <div className="space-y-3 border-t border-[rgba(4,57,39,0.12)] pt-4">
                     <label className="block text-sm font-semibold text-[#0C1712]">
-                      Decision note (recorded in audit history)
+                      {t('verificationFlow.decisionNoteLabel')}
                       <textarea
                         rows={2}
                         maxLength={2000}
@@ -137,7 +142,7 @@ export function PlatformVerificationQueue({
                         onChange={(event) =>
                           setNotes((current) => ({ ...current, [item.id]: event.target.value }))
                         }
-                        placeholder="Record verification basis, missing evidence, or reason for rejection."
+                        placeholder={t('verificationFlow.queueNotePlaceholder')}
                         className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal"
                       />
                     </label>
@@ -149,7 +154,7 @@ export function PlatformVerificationQueue({
                         className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-[#043927] px-4 py-2 text-sm font-semibold text-white hover:bg-[#064E3B] disabled:opacity-50"
                       >
                         <CheckCircle2 className="size-4" aria-hidden="true" />
-                        <span>Approve &amp; Verify</span>
+                        <span>{t('verificationFlow.approveBtn')}</span>
                       </button>
                       <button
                         type="button"
@@ -158,7 +163,7 @@ export function PlatformVerificationQueue({
                         className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-950 hover:bg-amber-100 disabled:opacity-50"
                       >
                         <HelpCircle className="size-4" aria-hidden="true" />
-                        <span>Request More Info</span>
+                        <span>{t('verificationFlow.needsInfoBtn')}</span>
                       </button>
                       <button
                         type="button"
@@ -167,7 +172,7 @@ export function PlatformVerificationQueue({
                         className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-4 py-2 text-sm font-semibold text-rose-800 hover:bg-rose-50 disabled:opacity-50"
                       >
                         <XCircle className="size-4" aria-hidden="true" />
-                        <span>Reject</span>
+                        <span>{t('verificationFlow.rejectBtn')}</span>
                       </button>
                     </div>
                   </div>
@@ -176,15 +181,17 @@ export function PlatformVerificationQueue({
                 {item.history.length > 0 && (
                   <details className="rounded-xl border border-[rgba(4,57,39,0.12)] bg-[#FAFBF8] p-3">
                     <summary className="cursor-pointer text-xs font-semibold text-[#043927]">
-                      Audit history ({item.history.length})
+                      {t('verificationFlow.queueAuditHeading', { count: item.history.length })}
                     </summary>
                     <ol className="mt-2 space-y-2 text-xs text-[#4B5E54]">
                       {item.history.map((h) => (
                         <li key={h.id}>
                           <strong className="text-[#0C1712]">
-                            {h.previousStatus} to {h.status}
+                            <LocalizedVerificationStatus status={h.previousStatus} /> →{' '}
+                            <LocalizedVerificationStatus status={h.status} />
                           </strong>{' '}
-                          by {h.reviewerLabel}: {h.notes} ({h.createdAt})
+                          {t('verificationFlow.queueAuditBy', { actor: h.reviewerLabel })}: {h.notes} (
+                          <LocalizedDateTime value={h.createdAt} />)
                         </li>
                       ))}
                     </ol>

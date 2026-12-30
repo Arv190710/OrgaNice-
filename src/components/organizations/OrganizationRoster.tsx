@@ -2,10 +2,11 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useI18n } from '@/lib/i18n';
 import { Dialog } from '@/components/ui/Dialog';
 import { PersonalVerifiedBadge } from '@/components/ui/IdentityBadges';
+import { LocalizedOrgRole } from '@/components/ui/LocalizedLabels';
 import {
-  organizationRoleLabel,
   organizationRoles,
   type MembershipReview,
   type OrganizationMember,
@@ -19,6 +20,7 @@ export function OrganizationRoster({
   organization: VisibleOrganization;
   members: OrganizationMember[];
 }) {
+  const { t } = useI18n();
   const router = useRouter();
   const [roles, setRoles] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
@@ -48,10 +50,10 @@ export function OrganizationRoster({
       });
       const result = await response.json();
       if (!response.ok || !result.membership?.id) {
-        throw new Error(result.error?.message || 'The membership could not be confirmed.');
+        throw new Error(result.error?.message || t('orgsFlow.membershipUnconfirmed'));
       }
       setDecision(null);
-      setMessage('Membership updated. The change is recorded in membership history.');
+      setMessage(t('orgsFlow.rosterUpdatedMsg'));
       if (
         result.membership.id === organization.viewerMembershipId &&
         (result.membership.status !== 'ACTIVE' ||
@@ -67,7 +69,7 @@ export function OrganizationRoster({
       }
     } catch (failure) {
       setError(
-        failure instanceof Error ? failure.message : 'Unable to update membership. Please try again.'
+        failure instanceof Error ? failure.message : t('orgsFlow.membershipUpdateFailed')
       );
     } finally {
       setPending(false);
@@ -80,17 +82,17 @@ export function OrganizationRoster({
   return (
     <section aria-labelledby="organization-roster-heading" className="space-y-4">
       <h2 id="organization-roster-heading" className="text-lg font-bold">
-        Members and requests
+        {t('orgsFlow.rosterHeading')}
       </h2>
       <p className="text-sm text-slate-600">
-        Names follow profile privacy. Use the full membership reference to identify a private applicant. Contacts and financial records are not included.
+        {t('orgsFlow.rosterDesc')}
       </p>
       {members.length === 0 ? (
         <p className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">
-          No memberships match this filter.
+          {t('orgsFlow.rosterEmpty')}
         </p>
       ) : (
-        <ul aria-label="Organization membership roster" className="space-y-3">
+        <ul aria-label={t('orgsFlow.rosterListAria')} className="space-y-3">
           {members.map((member) => {
             const canReview = organization.canManageRoles || member.role === 'ORG_MEMBER';
             const lastOwner = member.role === 'ORG_OWNER' && organization.activeOwnerCount === 1;
@@ -102,7 +104,7 @@ export function OrganizationRoster({
                     <PersonalVerifiedBadge verified={member.isPersonalVerified} />
                   </div>
                   <span className="text-sm text-slate-600">
-                    {member.status} · {organizationRoleLabel(member.role)}
+                    {member.status} · <LocalizedOrgRole role={member.role} />
                   </span>
                 </div>
                 <p className="break-all font-mono text-xs text-slate-600">{member.id}</p>
@@ -115,7 +117,7 @@ export function OrganizationRoster({
                         disabled={pending}
                         onClick={() => setDecision({ member, action: 'APPROVE' })}
                       >
-                        Approve membership
+                        {t('orgsFlow.rosterApproveBtn')}
                       </button>
                       <button
                         type="button"
@@ -123,16 +125,16 @@ export function OrganizationRoster({
                         disabled={pending}
                         onClick={() => setDecision({ member, action: 'DECLINE' })}
                       >
-                        Decline request
+                        {t('orgsFlow.rosterDeclineBtn')}
                       </button>
                     </>
                   )}
                   {organization.canManageRoles && member.status === 'ACTIVE' && (
                     <>
                       <label className="max-w-full text-sm font-semibold">
-                        Organization role
+                        {t('orgsFlow.rosterRoleLabel')}
                         <select
-                          aria-label={`Role for ${member.name}, ${member.id}`}
+                          aria-label={`${t('orgsFlow.rosterRoleLabel')} · ${member.name}`}
                           value={roles[member.id] || member.role}
                           onChange={(event) =>
                             setRoles((current) => ({ ...current, [member.id]: event.target.value }))
@@ -142,7 +144,7 @@ export function OrganizationRoster({
                         >
                           {organizationRoles.map((role) => (
                             <option key={role} value={role}>
-                              {organizationRoleLabel(role)}
+                              {t(`labels.orgRole.${role}`)}
                             </option>
                           ))}
                         </select>
@@ -160,7 +162,7 @@ export function OrganizationRoster({
                           setDecision({ member, action: 'CHANGE_ROLE', role: roles[member.id] })
                         }
                       >
-                        Save organization role
+                        {t('orgsFlow.rosterSaveRoleBtn')}
                       </button>
                     </>
                   )}
@@ -171,13 +173,13 @@ export function OrganizationRoster({
                       disabled={pending || lastOwner}
                       onClick={() => setDecision({ member, action: 'REMOVE' })}
                     >
-                      Remove membership
+                      {t('orgsFlow.rosterRemoveBtn')}
                     </button>
                   )}
                 </div>
                 {lastOwner && (
                   <p className="text-sm text-slate-600">
-                    This is the last active owner. Assign another owner before removing or changing this role.
+                    {t('orgsFlow.rosterLastOwnerNote')}
                   </p>
                 )}
               </li>
@@ -200,24 +202,24 @@ export function OrganizationRoster({
         onClose={() => {
           if (!pending) setDecision(null);
         }}
-        title="Confirm membership change"
+        title={t('orgsFlow.rosterDialogTitle')}
       >
         <div className="space-y-4 p-6">
-          <h2 className="text-xl font-bold">Confirm membership change</h2>
+          <h2 className="text-xl font-bold">{t('orgsFlow.rosterDialogTitle')}</h2>
           <p className="break-words text-sm text-slate-700">
             {decision?.member.name} · {decision?.action.replaceAll('_', ' ')}
-            {decision?.role ? ` → ${organizationRoleLabel(decision.role)}` : ''}
+            {decision?.role ? <> → <LocalizedOrgRole role={decision.role} /></> : ''}
           </p>
           <p className="text-sm text-slate-600">
-            This changes organization access and is recorded in membership history. Organization roles never change a person&apos;s platform role.
+            {t('orgsFlow.rosterDialogNote')}
           </p>
           <p className="break-all font-mono text-xs text-slate-600">{decision?.member.id}</p>
           <div className="flex flex-wrap gap-3">
             <button type="button" className={button} disabled={pending} onClick={confirm}>
-              {pending ? 'Saving…' : 'Confirm change'}
+              {pending ? t('orgsFlow.saving') : t('orgsFlow.rosterConfirmChangeBtn')}
             </button>
             <button type="button" className={button} disabled={pending} onClick={() => setDecision(null)}>
-              Cancel
+              {t('common.cancel')}
             </button>
           </div>
           {error && (

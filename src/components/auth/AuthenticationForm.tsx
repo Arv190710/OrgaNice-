@@ -5,58 +5,53 @@ import Link from 'next/link';
 import { useState, useSyncExternalStore } from 'react';
 import { safeReturnPath } from '@/lib/auth/config';
 import { authenticateAccount, startGoogleSignIn, type AuthResult } from '@/app/auth/actions';
+import { useI18n } from '@/lib/i18n';
 
 const emptySubscribe = () => () => {};
 
 type AccountPathway = 'committee' | 'org' | 'promoter';
 
 interface PathwayShowcase {
-  label: string;
+  labelKey: string;
   badgeStyle: string;
-  headlineStart: string;
-  headlineAccent: string;
+  headlineStartKey: string;
+  headlineAccentKey: string;
   accentColor: string;
-  description: string;
+  descriptionKey: string;
   imageSrc: string;
-  imageAlt: string;
+  imageAltKey: string;
 }
 
 const ACCOUNT_PATHWAYS: Record<AccountPathway, PathwayShowcase> = {
   committee: {
-    label: 'General User',
+    labelKey: 'auth.form.pathways.committee.label',
     badgeStyle: 'border-[#A7F3D0]/50 bg-[#064E3B]/90 text-[#ECFDF5]',
-    headlineStart: 'Find your crowd and step into',
-    headlineAccent: 'real projects.',
+    headlineStartKey: 'auth.form.pathways.committee.headlineStart',
+    headlineAccentKey: 'auth.form.pathways.committee.headlineAccent',
     accentColor: 'text-[#6EE7B7]',
-    description:
-      'Every account starts as a General User to discover active clubs, events, and community discussions across OrgaNice.',
+    descriptionKey: 'auth.form.pathways.committee.description',
     imageSrc: '/images/landing/mindmap-students.jpg',
-    imageAlt:
-      '8-bit campus welcome booth where students and community volunteers meet and register together',
+    imageAltKey: 'auth.form.pathways.committee.imageAlt',
   },
   org: {
-    label: 'Organization Lead',
+    labelKey: 'auth.form.pathways.org.label',
     badgeStyle: 'border-[#BAE6FD]/50 bg-[#075985]/90 text-[#F0F9FF]',
-    headlineStart: 'Coordinate teams and publish',
-    headlineAccent: 'campus events.',
+    headlineStartKey: 'auth.form.pathways.org.headlineStart',
+    headlineAccentKey: 'auth.form.pathways.org.headlineAccent',
     accentColor: 'text-[#6EE7B7]',
-    description:
-      'For student organizations, clubs, and nonprofits managing registrations, committees, and transparent recaps.',
+    descriptionKey: 'auth.form.pathways.org.description',
     imageSrc: '/images/landing/mindmap-organizer.jpg',
-    imageAlt:
-      '8-bit split illustration showing an organization coordinator reaching out to a student on campus',
+    imageAltKey: 'auth.form.pathways.org.imageAlt',
   },
   promoter: {
-    label: 'Promoter',
+    labelKey: 'auth.form.pathways.promoter.label',
     badgeStyle: 'border-[#FDE68A]/60 bg-[#78350F]/90 text-[#FEF3C7]',
-    headlineStart: 'Back student events with',
-    headlineAccent: 'mutual consent.',
+    headlineStartKey: 'auth.form.pathways.promoter.headlineStart',
+    headlineAccentKey: 'auth.form.pathways.promoter.headlineAccent',
     accentColor: 'text-[#FCD34D]',
-    description:
-      'For promoters, sponsors, and media collectives creating promotion organizations and sending collaboration requests to organization leaders.',
+    descriptionKey: 'auth.form.pathways.promoter.description',
     imageSrc: '/images/landing/mindmap-partners.jpg',
-    imageAlt:
-      '8-bit campus meeting room where an organizer and partner shake hands over an approved agreement',
+    imageAltKey: 'auth.form.pathways.promoter.imageAlt',
   },
 };
 
@@ -72,6 +67,7 @@ export function AuthenticationForm({
   googleAuthEnabled?: boolean;
 }) {
   const hydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const { t } = useI18n();
   const [pathway, setPathway] = useState<AccountPathway>('committee');
   const [pending, setPending] = useState(false);
   const [actionResult, setResult] = useState<AuthResult | null>(null);
@@ -95,7 +91,7 @@ export function AuthenticationForm({
       });
       if (response) setResult(response);
     } catch {
-      setResult({ error: 'The sign-in service is unavailable. Please try again.' });
+      setResult({ error: t('auth.form.serviceUnavailable') });
     } finally {
       setPending(false);
     }
@@ -108,7 +104,7 @@ export function AuthenticationForm({
       const response = await startGoogleSignIn();
       if (response) setResult(response);
     } catch {
-      setResult({ error: 'Unable to start Google sign-in. Please try again.' });
+      setResult({ error: t('auth.form.googleError') });
     } finally {
       setPending(false);
     }
@@ -118,7 +114,7 @@ export function AuthenticationForm({
     <div className="min-h-screen bg-[#FAFBF8] text-[#0C1712] lg:grid lg:grid-cols-12">
       {/* Left Showcase Column: Properly scaled full-width 8-bit visual with seamless forest fade & overlaid text */}
       <section
-        aria-label="Account role overview"
+        aria-label={t('auth.form.roleOverviewLabel')}
         className="relative order-2 flex flex-col justify-between overflow-hidden bg-[#043927] lg:order-1 lg:col-span-7 lg:min-h-screen"
       >
         <div className="relative z-10 flex items-center justify-between gap-4 px-5 pt-5 sm:px-8 sm:pt-7 lg:px-10 lg:pt-8">
@@ -135,14 +131,14 @@ export function AuthenticationForm({
               className="h-7 w-auto object-contain object-left"
             />
             <span className="text-[10px] font-medium leading-tight tracking-tight text-[#4B5E54] whitespace-nowrap">
-              Collaboration &amp; Organization Platform
+              {t('auth.form.tagline')}
             </span>
           </Link>
           <Link
             href="/"
             className="inline-flex min-h-11 items-center rounded-xl border border-[rgba(4,57,39,0.16)] bg-[#FAFBF8]/95 px-3.5 py-1.5 text-xs font-semibold text-[#043927] shadow-sm backdrop-blur-sm hover:bg-white"
           >
-            Back to overview
+            {t('auth.form.backToOverview')}
           </Link>
         </div>
 
@@ -151,7 +147,7 @@ export function AuthenticationForm({
             <Image
               key={activeShowcase.imageSrc}
               src={activeShowcase.imageSrc}
-              alt={activeShowcase.imageAlt}
+              alt={t(activeShowcase.imageAltKey)}
               width={1344}
               height={756}
               priority
@@ -173,14 +169,14 @@ export function AuthenticationForm({
               <span
                 className={`inline-flex items-center rounded-md border px-2.5 py-1 font-mono text-xs font-semibold backdrop-blur-sm ${activeShowcase.badgeStyle}`}
               >
-                {activeShowcase.label}
+                {t(activeShowcase.labelKey)}
               </span>
               <h2 className="text-balance text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl xl:text-4xl">
-                {activeShowcase.headlineStart}{' '}
-                <span className={activeShowcase.accentColor}>{activeShowcase.headlineAccent}</span>
+                {t(activeShowcase.headlineStartKey)}{' '}
+                <span className={activeShowcase.accentColor}>{t(activeShowcase.headlineAccentKey)}</span>
               </h2>
               <p className="text-sm leading-relaxed text-[#ECFDF5] sm:text-base">
-                {activeShowcase.description}
+                {t(activeShowcase.descriptionKey)}
               </p>
             </div>
           </div>
@@ -204,24 +200,24 @@ export function AuthenticationForm({
                 className="h-7 w-auto object-contain object-left"
               />
               <span className="text-[10px] font-medium leading-tight tracking-tight text-[#4B5E54] whitespace-nowrap">
-                Collaboration &amp; Organization Platform
+                {t('auth.form.tagline')}
               </span>
             </Link>
           </div>
 
           <div className="space-y-1.5">
             <h1 className="text-2xl font-bold tracking-tight text-[#0C1712]">
-              {registering ? 'Create your account' : 'Sign in to OrgaNice'}
+              {registering ? t('auth.form.createYourAccount') : t('auth.form.signInTitle')}
             </h1>
             <p className="text-sm leading-relaxed text-[#4B5E54]">
-              One account to join clubs, coordinate events, and confirm partner invitations.
+              {t('auth.form.subtitle')}
             </p>
           </div>
 
           <div
             className="grid grid-cols-3 gap-1 rounded-xl border border-[rgba(4,57,39,0.12)] bg-[#EBF0EC] p-1"
             role="group"
-            aria-label="Account pathway"
+            aria-label={t('auth.form.pathwayLabel')}
           >
             {(['committee', 'org', 'promoter'] as AccountPathway[]).map((key) => (
               <button
@@ -235,25 +231,25 @@ export function AuthenticationForm({
                     : 'text-[#4B5E54] hover:text-[#0C1712]'
                 }`}
               >
-                {ACCOUNT_PATHWAYS[key].label}
+                {t(ACCOUNT_PATHWAYS[key].labelKey)}
               </button>
             ))}
           </div>
 
           {pathway === 'org' && (
             <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
-              Organization access comes from approved memberships; an institutional email does not grant a role automatically. Verification confirms representation, not a financial audit.
+              {t('auth.form.orgNotice')}
             </p>
           )}
           {pathway === 'promoter' && (
             <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-950">
-              Promoters can create or join a promotion organization and send collaboration proposals to organization leaders from the Promoters workspace.
+              {t('auth.form.promoterNotice')}
             </p>
           )}
 
           {!authConfigured ? (
             <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-              Sign-in is temporarily unavailable because the account service is not configured. Please check the server environment settings.
+              {t('auth.form.notConfigured')}
             </div>
           ) : (
             <div className="space-y-4">
@@ -261,7 +257,7 @@ export function AuthenticationForm({
                 {registering && (
                   <div>
                     <label htmlFor="auth-name" className="block text-sm font-semibold text-[#0C1712]">
-                      Full name
+                      {t('auth.form.fullName')}
                     </label>
                     <input
                       id="auth-name"
@@ -270,7 +266,7 @@ export function AuthenticationForm({
                       autoComplete="name"
                       minLength={2}
                       maxLength={100}
-                      placeholder="Your full name"
+                      placeholder={t('auth.form.fullNamePlaceholder')}
                       className="mt-1.5 min-h-11 w-full rounded-xl border border-[rgba(4,57,39,0.2)] bg-[#FAFBF8] px-3.5 py-2.5 text-base text-[#0C1712] placeholder:text-[#4B5E54]/70 focus:border-[#043927] focus:bg-white focus:outline-none"
                     />
                   </div>
@@ -278,7 +274,7 @@ export function AuthenticationForm({
 
                 <div>
                   <label htmlFor="auth-email" className="block text-sm font-semibold text-[#0C1712]">
-                    Email address
+                    {t('auth.form.email')}
                   </label>
                   <input
                     id="auth-email"
@@ -287,14 +283,14 @@ export function AuthenticationForm({
                     required
                     autoComplete="email"
                     maxLength={254}
-                    placeholder="you@campus.edu"
+                    placeholder={t('auth.form.emailPlaceholder')}
                     className="mt-1.5 min-h-11 w-full rounded-xl border border-[rgba(4,57,39,0.2)] bg-[#FAFBF8] px-3.5 py-2.5 text-base text-[#0C1712] placeholder:text-[#4B5E54]/70 focus:border-[#043927] focus:bg-white focus:outline-none"
                   />
                 </div>
 
                 <div>
                   <label htmlFor="auth-password" className="block text-sm font-semibold text-[#0C1712]">
-                    Password
+                    {t('auth.form.password')}
                   </label>
                   <input
                     id="auth-password"
@@ -304,11 +300,11 @@ export function AuthenticationForm({
                     autoComplete={registering ? 'new-password' : 'current-password'}
                     minLength={registering ? 8 : 1}
                     maxLength={256}
-                    placeholder="Your password"
+                    placeholder={t('auth.form.passwordPlaceholder')}
                     className="mt-1.5 min-h-11 w-full rounded-xl border border-[rgba(4,57,39,0.2)] bg-[#FAFBF8] px-3.5 py-2.5 text-base text-[#0C1712] placeholder:text-[#4B5E54]/70 focus:border-[#043927] focus:bg-white focus:outline-none"
                   />
                   {registering && (
-                    <p className="mt-1 text-xs text-[#4B5E54]">Use at least eight characters.</p>
+                    <p className="mt-1 text-xs text-[#4B5E54]">{t('auth.form.passwordHint')}</p>
                   )}
                 </div>
 
@@ -317,7 +313,7 @@ export function AuthenticationForm({
                   disabled={pending || !hydrated}
                   className="btn-tactile min-h-11 w-full rounded-xl bg-[#043927] px-4 py-3 text-sm font-semibold text-white hover:bg-[#064E3B] disabled:opacity-50"
                 >
-                  {pending ? 'Please wait...' : registering ? 'Create account' : 'Sign in'}
+                  {pending ? t('auth.form.pleaseWait') : registering ? t('auth.form.createAccount') : t('auth.form.signIn')}
                 </button>
               </form>
 
@@ -365,7 +361,7 @@ export function AuthenticationForm({
                         d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"
                       />
                     </svg>
-                    <span>Continue with Google</span>
+                    <span>{t('auth.form.continueWithGoogle')}</span>
                   </button>
                 )}
 
@@ -373,7 +369,7 @@ export function AuthenticationForm({
                   href={registering ? '/login' : '/register'}
                   className="btn-tactile inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-[#043927]/30 bg-white px-4 py-2.5 text-sm font-semibold text-[#043927] hover:bg-[#ECFDF5]"
                 >
-                  {registering ? 'Already have an account? Sign in' : 'Create new account'}
+                  {registering ? t('auth.form.alreadyHaveAccount') : t('auth.form.createNewAccount')}
                 </Link>
               </div>
             </div>

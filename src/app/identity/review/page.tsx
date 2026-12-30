@@ -4,6 +4,9 @@ import { notFound, redirect } from 'next/navigation';
 import { getPublicSupabaseConfig } from '@/lib/auth/config';
 import { getVerifiedIdentity } from '@/lib/auth/identity';
 import { listPlatformPersonalVerificationQueue } from '@/lib/server/personal-verification';
+import { DocumentTitle } from '@/components/layout/DocumentTitle';
+import { FeedText } from '@/components/feed/FeedText';
+import { LocalizedVerificationStatus } from '@/components/ui/LocalizedLabels';
 import { PlatformVerificationQueue } from '@/components/verification/PlatformVerificationQueue';
 
 export const dynamic = 'force-dynamic';
@@ -21,7 +24,11 @@ export default async function PlatformVerificationReviewPage({
   searchParams: Promise<{ status?: string }>;
 }) {
   if (!getPublicSupabaseConfig()) {
-    return <p className="p-8 text-sm text-slate-600">Verification service is not configured.</p>;
+    return (
+      <p className="p-8 text-sm text-slate-600">
+        <FeedText k="verificationFlow.unconfigured" />
+      </p>
+    );
   }
   const identity = await getVerifiedIdentity();
   if (!identity) redirect('/login?next=%2Fidentity%2Freview');
@@ -38,20 +45,21 @@ export default async function PlatformVerificationReviewPage({
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+      <DocumentTitle k="verificationFlow.adminTitle" />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold text-[#0F1F18]">
-            Platform Identity Verification Review
+            <FeedText k="verificationFlow.adminTitle" />
           </h1>
           <p className="text-sm text-[#475B50]">
-            Restricted to explicitly assigned platform administrators. Every decision appends to an immutable audit trail.
+            <FeedText k="verificationFlow.adminSubtitle" />
           </p>
         </div>
         <Link
           href="/identity/verification"
           className="inline-flex min-h-11 items-center rounded-xl border border-[#CFE0D4] bg-white px-4 py-2 text-sm font-semibold text-[#064E3B] hover:bg-[#EEF5F0]"
         >
-          Your own verification
+          <FeedText k="verificationFlow.yourOwnVerification" />
         </Link>
       </div>
 
@@ -67,7 +75,7 @@ export default async function PlatformVerificationReviewPage({
                 : 'border-[#CFE0D4] bg-white text-[#0F1F18] hover:bg-[#EEF5F0]'
             }`}
           >
-            {filter.replaceAll('_', ' ')}
+            <LocalizedVerificationStatus status={filter} />
           </Link>
         ))}
       </nav>

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { getPublicSupabaseConfig } from '@/lib/auth/config';
 import { organizationCategories, organizationFiltersSchema } from '@/lib/organizations';
 import { decodeOrganizationCursor, listVisibleOrganizations } from '@/lib/server/organizations';
+import { FeedText } from '@/components/feed/FeedText';
 import { MediaImage } from '@/components/ui/MediaImage';
 import { OrganizationVerifiedBadge } from '@/components/ui/IdentityBadges';
 
@@ -43,7 +44,7 @@ export default async function OrganizationsPage({
         <h1 className="text-2xl font-bold">Check your organization filters</h1>
         <p className="text-sm text-slate-600">Use a supported search, category or page filter.</p>
         <Link href="/organizations" className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline">
-          Clear filters
+          <FeedText k="organizations.clearFilters" />
         </Link>
       </div>
     );
@@ -67,23 +68,23 @@ export default async function OrganizationsPage({
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-[#0F1F18] sm:text-3xl">Organizations</h1>
+          <h1 className="text-2xl font-bold text-[#0F1F18] sm:text-3xl"><FeedText k="organizations.title" /></h1>
           <p className="mt-2 max-w-prose text-sm text-[#475B50]">
-            Find communities, explore their activities, and request a regular membership. Organization roles stay separate from your platform account.
+            <FeedText k="organizations.description" />
           </p>
         </div>
         <Link
           href="/account"
           className="btn-tactile inline-flex min-h-11 items-center rounded-full bg-[#064E3B] px-5 py-2 text-sm font-semibold text-white hover:bg-[#043927]"
         >
-          Create an organization
+          <FeedText k="organizations.create" />
         </Link>
       </div>
 
       <form key={JSON.stringify(filters)} action="/organizations" className="editorial-surface space-y-4 rounded-2xl p-5">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 [&>label]:min-w-0">
           <label className="text-sm font-semibold text-[#0F1F18]">
-            Search organizations
+            <FeedText k="organizations.search" />
             <input
               type="search"
               name="q"
@@ -93,38 +94,38 @@ export default async function OrganizationsPage({
             />
           </label>
           <label className="text-sm font-semibold text-[#0F1F18]">
-            Category
+            <FeedText k="organizations.category" />
             <select
               name="category"
               defaultValue={filters.category}
               className="mt-1 min-h-11 w-full rounded-xl border border-[#DFE7E0] bg-[#FAFBF8] px-3 py-2 text-sm focus:border-[#064E3B] focus:bg-white"
             >
-              <option value="ALL">All categories</option>
+              <option value="ALL"><FeedText k="organizations.allCategories" /></option>
               {categories.map((category) => (
                 <option key={category}>{category}</option>
               ))}
             </select>
           </label>
           <label className="text-sm font-semibold text-[#0F1F18]">
-            Representation
+            <FeedText k="organizations.representation" />
             <select
               name="verified"
               defaultValue={filters.verified}
               className="mt-1 min-h-11 w-full rounded-xl border border-[#DFE7E0] bg-[#FAFBF8] px-3 py-2 text-sm focus:border-[#064E3B] focus:bg-white"
             >
-              <option value="ALL">All organizations</option>
-              <option value="VERIFIED">Verified representation</option>
+              <option value="ALL"><FeedText k="organizations.allOrganizations" /></option>
+              <option value="VERIFIED"><FeedText k="orgsFlow.verifiedRepresentation" /></option>
             </select>
           </label>
           <label className="text-sm font-semibold text-[#0F1F18]">
-            Recruitment
+            <FeedText k="organizations.recruitment" />
             <select
               name="recruitment"
               defaultValue={filters.recruitment}
               className="mt-1 min-h-11 w-full rounded-xl border border-[#DFE7E0] bg-[#FAFBF8] px-3 py-2 text-sm focus:border-[#064E3B] focus:bg-white"
             >
-              <option value="ALL">Any status</option>
-              <option value="OPEN">Open recruitment</option>
+              <option value="ALL"><FeedText k="organizations.anyStatus" /></option>
+              <option value="OPEN"><FeedText k="orgsFlow.openRecruitment" /></option>
             </select>
           </label>
         </div>
@@ -133,10 +134,10 @@ export default async function OrganizationsPage({
             type="submit"
             className="btn-tactile min-h-11 rounded-full bg-[#064E3B] px-5 py-2 text-sm font-semibold text-white hover:bg-[#043927]"
           >
-            Apply organization filters
+            <FeedText k="organizations.applyFilters" />
           </button>
           <Link href="/organizations" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#475B50] underline hover:text-[#064E3B]">
-            Clear filters
+            <FeedText k="organizations.clearFilters" />
           </Link>
         </div>
       </form>
@@ -180,26 +181,41 @@ export default async function OrganizationsPage({
                         <p className="mt-0.5 truncate text-xs text-[#475B50]">{organization.category}</p>
                       </div>
                     </div>
-                    <span className="shrink-0 rounded-full bg-[#EEF5F0] px-2.5 py-0.5 text-xs font-semibold text-[#064E3B]">
-                      {organization.orgType === 'PROMOTION' ? 'Promotion' : 'Community'}
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        organization.orgType === 'PROMOTION'
+                          ? 'border border-[#E5D3A3] bg-[#FFFBEB] text-[#78350F]'
+                          : 'bg-[#EEF5F0] text-[#064E3B]'
+                      }`}
+                    >
+                      <FeedText k={organization.orgType === 'PROMOTION' ? 'orgsFlow.typePromotion' : 'orgsFlow.typeCommunity'} />
                     </span>
                   </div>
 
                   <p className="line-clamp-2 [overflow-wrap:anywhere] text-sm leading-relaxed text-[#475B50]">
-                    {organization.mission || organization.description || 'Open this organization to learn about its community.'}
+                    {organization.mission || organization.description || <FeedText k="orgsFlow.emptyCardDesc" />}
                   </p>
 
                   <div className="flex flex-wrap items-center gap-2 text-xs text-[#475B50]">
-                    <span>{organization.memberCount} {organization.memberCount === 1 ? 'active member' : 'active members'}</span>
+                    <span>
+                      {organization.memberCount}{' '}
+                      <FeedText k={organization.memberCount === 1 ? 'orgsFlow.activeMemberOne' : 'orgsFlow.activeMemberMany'} />
+                    </span>
                     <span>
                       ·{' '}
-                      {organization.openRecruitment && organization.isPublic
-                        ? 'Recruitment open'
-                        : organization.openRecruitment
-                        ? 'Recruitment awaits public visibility'
-                        : 'Recruitment closed'}
+                      <FeedText
+                        k={
+                          organization.openRecruitment && organization.isPublic
+                            ? 'orgsFlow.recruitmentOpen'
+                            : organization.openRecruitment
+                              ? 'orgsFlow.recruitmentAwaitsPublic'
+                              : 'orgsFlow.recruitmentClosed'
+                        }
+                      />
                     </span>
-                    <span>· {organization.isPublic ? 'Public' : 'Private workspace'}</span>
+                    <span>
+                      · <FeedText k={organization.isPublic ? 'orgsFlow.publicWorkspace' : 'orgsFlow.privateWorkspace'} />
+                    </span>
                   </div>
 
                   <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[#EDF2EE] pt-3">
@@ -208,7 +224,7 @@ export default async function OrganizationsPage({
                       href={`/org/${organization.id}`}
                       className="btn-tactile ml-auto inline-flex min-h-10 items-center rounded-full border border-[#CFE0D4] bg-white px-4 py-1.5 text-xs font-semibold text-[#064E3B] hover:bg-[#EEF5F0]"
                     >
-                      View organization
+                      <FeedText k="orgsFlow.viewOrganization" />
                     </Link>
                   </div>
                 </div>
@@ -218,12 +234,12 @@ export default async function OrganizationsPage({
         </div>
       ) : (
         <div className="editorial-surface space-y-3 rounded-2xl p-8">
-          <h2 className="text-lg font-bold">No organizations found</h2>
+          <h2 className="text-lg font-bold"><FeedText k="orgsFlow.noOrgsFound" /></h2>
           <p className="text-sm text-[#475B50]">
-            Try a different topic or category. Private organizations appear only for active members.
+            <FeedText k="orgsFlow.noOrgsDesc" />
           </p>
           <Link href="/organizations" className="inline-flex min-h-11 items-center font-semibold text-[#064E3B] underline">
-            Browse all organizations
+            <FeedText k="orgsFlow.browseAllOrgs" />
           </Link>
         </div>
       )}
@@ -233,11 +249,11 @@ export default async function OrganizationsPage({
           href={`/organizations?${next}`}
           className="inline-flex min-h-11 items-center rounded-full border border-[#CFE0D4] bg-white px-5 py-2 text-sm font-semibold text-[#064E3B]"
         >
-          Next organizations
+          <FeedText k="orgsFlow.nextOrgs" />
         </Link>
       )}
       <p className="text-sm text-[#475B50]">
-        Verification confirms institutional representation. It does not audit finances or guarantee activity quality.
+        <FeedText k="orgsFlow.verificationFootnote" />
       </p>
     </div>
   );

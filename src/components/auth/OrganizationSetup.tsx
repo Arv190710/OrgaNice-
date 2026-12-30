@@ -6,8 +6,10 @@ import Link from 'next/link';
 import { Building2, Plus } from 'lucide-react';
 import type { AccountOrganization } from '@/lib/organizations';
 import { organizationCategories as categories } from '@/lib/organizations';
+import { useI18n } from '@/lib/i18n';
 
 export function OrganizationSetup({ organizations }: { organizations: AccountOrganization[] }) {
+  const { t } = useI18n();
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -30,12 +32,12 @@ export function OrganizationSetup({ organizations }: { organizations: AccountOrg
       });
       const result = await response.json();
       if (!response.ok || !result.organization?.id) {
-        setVisibilityError(result.error?.message || 'Visibility could not be confirmed. Refresh and try again.');
+        setVisibilityError(result.error?.message || t('auth.orgSetup.visibilityError'));
         return;
       }
       router.refresh();
     } catch {
-      setVisibilityError('The organization service is unavailable. Please try again.');
+      setVisibilityError(t('auth.orgSetup.serviceUnavailable'));
     } finally {
       setVisibilityPending(null);
     }
@@ -55,19 +57,19 @@ export function OrganizationSetup({ organizations }: { organizations: AccountOrg
       });
       const result = await response.json();
       if (!response.ok) {
-        setError(result.error?.message || 'The organization could not be created. Please try again.');
+        setError(result.error?.message || t('auth.orgSetup.createError'));
         return;
       }
       if (!result.organization?.id) {
-        setError('The organization could not be confirmed. Refresh your account before trying again.');
+        setError(t('auth.orgSetup.createUnconfirmed'));
         return;
       }
       setName('');
       setSlug('');
-      setMessage('Organization created. You are its owner; it is private and not verified.');
+      setMessage(t('auth.orgSetup.createSuccess'));
       router.refresh();
     } catch {
-      setError('The organization service is unavailable. Please try again.');
+      setError(t('auth.orgSetup.serviceUnavailable'));
     } finally {
       setPending(false);
     }
@@ -85,20 +87,20 @@ export function OrganizationSetup({ organizations }: { organizations: AccountOrg
           </span>
           <div>
             <h2 id="account-organizations" className="text-base font-bold text-[#0F1F18]">
-              Your organizations
+              {t('auth.orgSetup.heading')}
             </h2>
             <p className="mt-0.5 text-xs text-[#475B50]">
-              Organization roles are separate from your platform account.
+              {t('auth.orgSetup.subtitle')}
             </p>
           </div>
         </div>
 
         {organizations.length === 0 ? (
           <p className="rounded-xl border border-dashed border-[#DFE7E0] bg-[#F9FAF8] p-4 text-sm text-[#475B50]">
-            You do not have an organization membership yet. Create an organization below to start its private workspace.
+            {t('auth.orgSetup.empty')}
           </p>
         ) : (
-          <ul className="space-y-3" aria-label="Your organization memberships">
+          <ul className="space-y-3" aria-label={t('auth.orgSetup.membershipsAria')}>
             {organizations.map((organization) => (
               <li key={organization.id} className="rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] p-4 space-y-2.5">
                 <div>
@@ -110,7 +112,7 @@ export function OrganizationSetup({ organizations }: { organizations: AccountOrg
                     href={`/org/${organization.id}`}
                     className="inline-flex min-h-10 items-center rounded-lg border border-[#DFE7E0] bg-white px-3 text-xs font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0]"
                   >
-                    View organization
+                    {t('auth.orgSetup.viewOrg')}
                   </Link>
                   {organization.membershipStatus === 'ACTIVE' &&
                     ['ORG_OWNER', 'ORG_ADMIN'].includes(organization.membershipRole) && (
@@ -118,7 +120,7 @@ export function OrganizationSetup({ organizations }: { organizations: AccountOrg
                         href={`/org/${organization.id}/manage`}
                         className="inline-flex min-h-10 items-center rounded-lg border border-[#DFE7E0] bg-white px-3 text-xs font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0]"
                       >
-                        Manage organization
+                        {t('auth.orgSetup.manageOrg')}
                       </Link>
                     )}
                 </div>
@@ -127,11 +129,11 @@ export function OrganizationSetup({ organizations }: { organizations: AccountOrg
                     {organization.membershipRole.replaceAll('_', ' ')} · {organization.membershipStatus}
                   </span>
                   <span className="rounded-md border border-[#DFE7E0] bg-white px-2 py-0.5">
-                    {organization.isPublic ? 'Public' : 'Private'}
+                    {organization.isPublic ? t('auth.orgSetup.public') : t('auth.orgSetup.private')}
                   </span>
                   <span className="rounded-md border border-[#DFE7E0] bg-white px-2 py-0.5">
                     {organization.verifiedStatus === 'VERIFIED'
-                      ? 'Verified representation'
+                      ? t('auth.orgSetup.verifiedRep')
                       : organization.verifiedStatus.replaceAll('_', ' ')}
                   </span>
                 </div>
@@ -140,8 +142,8 @@ export function OrganizationSetup({ organizations }: { organizations: AccountOrg
                     <div className="space-y-2 border-t border-[#DFE7E0]/70 pt-2">
                       <p className="text-xs text-[#475B50]">
                         {organization.verifiedStatus === 'VERIFIED'
-                          ? 'Verified institutional representation and its events are public.'
-                          : 'Public visibility makes this organization and its events discoverable to everyone. Financial records remain restricted.'}
+                          ? t('auth.orgSetup.verifiedPublicNote')
+                          : t('auth.orgSetup.unverifiedPublicNote')}
                       </p>
                       {organization.verifiedStatus !== 'VERIFIED' && (
                         <button
@@ -151,10 +153,10 @@ export function OrganizationSetup({ organizations }: { organizations: AccountOrg
                           className="min-h-10 cursor-pointer rounded-xl border border-[#DFE7E0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0] disabled:opacity-50"
                         >
                           {visibilityPending === organization.id
-                            ? 'Saving visibility…'
+                            ? t('auth.orgSetup.savingVisibility')
                             : organization.isPublic
-                              ? 'Make private'
-                              : 'Make public'}
+                              ? t('auth.orgSetup.makePrivate')
+                              : t('auth.orgSetup.makePublic')}
                         </button>
                       )}
                     </div>
@@ -175,12 +177,12 @@ export function OrganizationSetup({ organizations }: { organizations: AccountOrg
         <div className="flex items-center gap-2">
           <Plus className="size-4 text-[#047857]" aria-hidden="true" />
           <h3 id="create-organization-heading" className="text-base font-bold text-[#0F1F18]">
-            Create an organization
+            {t('auth.orgSetup.createHeading')}
           </h3>
         </div>
         <div>
           <label htmlFor="organization-name" className="block text-sm font-semibold text-[#0F1F18]">
-            Organization name
+            {t('auth.orgSetup.orgName')}
           </label>
           <input
             id="organization-name"
@@ -194,7 +196,7 @@ export function OrganizationSetup({ organizations }: { organizations: AccountOrg
         </div>
         <div>
           <label htmlFor="organization-slug" className="block text-sm font-semibold text-[#0F1F18]">
-            Organization address
+            {t('auth.orgSetup.orgAddress')}
           </label>
           <input
             id="organization-slug"
@@ -208,12 +210,12 @@ export function OrganizationSetup({ organizations }: { organizations: AccountOrg
             className={inputClass}
           />
           <p id="organization-slug-help" className="mt-1 text-xs text-[#475B50]">
-            Use lowercase letters, numbers and single hyphens, such as campus-science-club.
+            {t('auth.orgSetup.orgAddressHelp')}
           </p>
         </div>
         <div>
           <label htmlFor="organization-category" className="block text-sm font-semibold text-[#0F1F18]">
-            Category
+            {t('auth.orgSetup.category')}
           </label>
           <select
             id="organization-category"
@@ -227,14 +229,14 @@ export function OrganizationSetup({ organizations }: { organizations: AccountOrg
           </select>
         </div>
         <p className="text-xs leading-relaxed text-[#475B50]">
-          Your organization starts private and unverified. Creating it grants organization ownership, not a platform administrator role. Verification confirms representation, not a financial audit.
+          {t('auth.orgSetup.createNote')}
         </p>
         <button
           type="submit"
           disabled={pending}
           className="btn-tactile min-h-11 w-full cursor-pointer rounded-xl bg-[#064E3B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#043927] disabled:opacity-50"
         >
-          {pending ? 'Creating organization…' : 'Create organization'}
+          {pending ? t('auth.orgSetup.creating') : t('auth.orgSetup.createSubmit')}
         </button>
         {error && <p role="alert" className="text-sm text-[#BE123C]">{error}</p>}
         <p role="status" className="text-sm font-medium text-[#064E3B]">{message}</p>

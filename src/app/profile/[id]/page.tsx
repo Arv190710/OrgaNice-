@@ -11,6 +11,7 @@ import { getVerifiedIdentity } from '@/lib/auth/identity';
 import { LiveConnectionActions } from '@/components/profile/LiveConnectionActions';
 import { profileActivityFiltersSchema } from '@/lib/profile-activity';
 import { ProfileParticipation } from '@/components/profile/ProfileParticipation';
+import { FeedText } from '@/components/feed/FeedText';
 import { normalizeTag } from '@/lib/tags';
 import { PersonalVerifiedBadge, PromoterOrgTag } from '@/components/ui/IdentityBadges';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
@@ -34,9 +35,9 @@ export default async function ProfilePage({ params, searchParams }: Props) {
   if (!getPublicSupabaseConfig()) {
     return (
       <p className="p-8 text-sm text-slate-600">
-        Profiles are not configured.{' '}
+        <FeedText k="profileFlow.profilesUnconfigured" />{' '}
         <Link href="/events" className="font-semibold text-emerald-800 underline">
-          Browse events.
+          <FeedText k="profileFlow.browseEvents" />
         </Link>
       </p>
     );
@@ -76,14 +77,14 @@ export default async function ProfilePage({ params, searchParams }: Props) {
           className="btn-tactile inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#DFE7E0] bg-white px-4 text-sm font-semibold text-[#0F1F18] shadow-[var(--shadow-card)] hover:border-[#047857] hover:bg-[#EEF5F0]"
         >
           <ArrowLeft className="size-4 text-[#064E3B]" aria-hidden="true" />
-          <span>Back</span>
+          <span><FeedText k="profileFlow.back" /></span>
         </Link>
         {profile.canEdit && (
           <Link
             href="/account"
             className="inline-flex min-h-11 items-center rounded-xl border border-[#DFE7E0] bg-white px-4 text-sm font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0]"
           >
-            Account studio
+            <FeedText k="profileFlow.accountStudio" />
           </Link>
         )}
       </div>
@@ -125,19 +126,19 @@ export default async function ProfilePage({ params, searchParams }: Props) {
                   href="/account"
                   className="btn-tactile inline-flex min-h-11 items-center rounded-xl bg-[#064E3B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#043927]"
                 >
-                  Edit profile
+                  <FeedText k="profile.editProfile" />
                 </Link>
                 <Link
                   href="/settings?section=interests"
                   className="inline-flex min-h-11 items-center rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] px-4 py-2 text-sm font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0]"
                 >
-                  Interests &amp; settings
+                  <FeedText k="profile.interestsAndSettings" />
                 </Link>
                 <Link
                   href="/identity/verification"
                   className="inline-flex min-h-11 items-center rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] px-4 py-2 text-sm font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0]"
                 >
-                  Identity verification
+                  <FeedText k="profile.identityVerification" />
                 </Link>
               </div>
             )}
@@ -152,32 +153,32 @@ export default async function ProfilePage({ params, searchParams }: Props) {
             />
           ) : profile.canEdit ? (
             <Link href="/connections" className="inline-flex min-h-11 items-center text-sm font-semibold text-emerald-800 underline">
-              Manage your network
+              <FeedText k="profile.manageNetwork" />
             </Link>
           ) : (
             <Link
               href={`/login?next=${encodeURIComponent(`/profile/${profile.id}`)}`}
               className="inline-flex min-h-11 items-center text-sm font-semibold text-emerald-800 underline"
             >
-              Sign in to connect
+              <FeedText k="profileFlow.signInToConnect" />
             </Link>
           )}
 
           {!profile.isPublic && (
             <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
-              This profile is unlisted. Only its owner and approved connections can open it.
+              <FeedText k="profileFlow.unlistedNotice" />
             </p>
           )}
 
           {profile.isPersonalVerified && (
             <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950">
-              Personal identity verified: a platform administrator reviewed and confirmed submitted identity and affiliation evidence. This is separate from organization verification.
+              <FeedText k="profileFlow.personalVerifiedNotice" />
             </p>
           )}
 
           {profile.isInstitutionVerified && (
             <p className="text-sm text-emerald-900">
-              Institutional representation verified. This does not audit finances or guarantee event quality.
+              <FeedText k="profileFlow.institutionVerifiedNotice" />
             </p>
           )}
 
@@ -190,25 +191,25 @@ export default async function ProfilePage({ params, searchParams }: Props) {
           <dl className="grid gap-4 rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] p-4 text-sm sm:grid-cols-2">
             {profile.institutionAffiliation && (
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wider text-[#475B50]">School / Institution</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wider text-[#475B50]"><FeedText k="profile.schoolOrInstitution" /></dt>
                 <dd className="mt-1 break-words font-semibold text-[#0F1F18]">{profile.institutionAffiliation}</dd>
               </div>
             )}
             {profile.preferredLocation && (
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wider text-[#475B50]">Discovery area</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wider text-[#475B50]"><FeedText k="profileFlow.discoveryArea" /></dt>
                 <dd className="mt-1 break-words font-semibold text-[#0F1F18]">{profile.preferredLocation}</dd>
               </div>
             )}
             {profile.academicYear && (
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wider text-[#475B50]">Academic year / Cohort</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wider text-[#475B50]"><FeedText k="profileFlow.academicYear" /></dt>
                 <dd className="mt-1 break-words font-semibold text-[#0F1F18]">{profile.academicYear}</dd>
               </div>
             )}
             {profile.email && (
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wider text-[#475B50]">Contact email</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wider text-[#475B50]"><FeedText k="profile.contactEmail" /></dt>
                 <dd className="mt-1 break-all">
                   <a href={`mailto:${profile.email}`} className="font-semibold text-[#064E3B] underline">
                     {profile.email}
@@ -221,7 +222,7 @@ export default async function ProfilePage({ params, searchParams }: Props) {
           {profile.skills.length > 0 && (
             <section aria-labelledby="public-profile-skills">
               <h2 id="public-profile-skills" className="text-base font-bold">
-                Skills
+                <FeedText k="profileFlow.skillsHeading" />
               </h2>
               <ul className="mt-2 flex flex-wrap gap-2">
                 {profile.skills.map((skill) => (
@@ -236,7 +237,7 @@ export default async function ProfilePage({ params, searchParams }: Props) {
           {profile.eventPreferences.length > 0 && (
             <section aria-labelledby="public-profile-topics">
               <h2 id="public-profile-topics" className="text-base font-bold">
-                Topics &amp; Interests
+                <FeedText k="profileFlow.topicsHeading" />
               </h2>
               <div className="mt-2 flex flex-wrap gap-2">
                 {profile.eventPreferences.map((topic) => {
@@ -254,21 +255,21 @@ export default async function ProfilePage({ params, searchParams }: Props) {
                       </Link>
                       {priority === 'PRIMARY' && (
                         <span className="rounded bg-[#EEF5F0] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#064E3B]">
-                          Primary
+                          <FeedText k="profileFlow.primaryBadge" />
                         </span>
                       )}
                     </span>
                   );
                 })}
               </div>
-              <p className="mt-2 text-xs text-slate-600">Open a topic to explore matching events.</p>
+              <p className="mt-2 text-xs text-slate-600"><FeedText k="profileFlow.openTopicHint" /></p>
             </section>
           )}
 
           {links.length > 0 && (
             <section aria-labelledby="public-profile-links">
               <h2 id="public-profile-links" className="text-base font-bold">
-                Connected profiles
+                <FeedText k="profileFlow.connectedProfiles" />
               </h2>
               <div className="mt-2 flex flex-wrap gap-2">
                 {links.map(({ provider, url }) => (
@@ -300,7 +301,7 @@ export default async function ProfilePage({ params, searchParams }: Props) {
               className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] px-4 text-sm font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0]"
             >
               <CalendarDays className="size-4 text-[#047857]" aria-hidden="true" />
-              <span>Explore campus events</span>
+              <span><FeedText k="profile.exploreCampusEvents" /></span>
             </Link>
             {profile.canEdit && (
               <Link
@@ -308,7 +309,7 @@ export default async function ProfilePage({ params, searchParams }: Props) {
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] px-4 text-sm font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0]"
               >
                 <Users className="size-4 text-[#047857]" aria-hidden="true" />
-                <span>Your organization memberships</span>
+                <span><FeedText k="profile.orgMemberships" /></span>
               </Link>
             )}
           </div>

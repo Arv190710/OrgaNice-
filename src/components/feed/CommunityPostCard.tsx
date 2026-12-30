@@ -9,6 +9,7 @@ import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { Dialog } from '@/components/ui/Dialog';
 import { PersonalVerifiedBadge, PromoterOrgTag } from '@/components/ui/IdentityBadges';
 import type { CommunityPost } from '@/lib/community';
+import { useI18n } from '@/lib/i18n';
 
 const button =
   'btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#DFE7E0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F1F18] hover:border-[#CFE0D4] hover:bg-[#EEF5F0] disabled:opacity-50';
@@ -22,6 +23,7 @@ export function CommunityPostCard({
   signedIn: boolean;
   detail?: boolean;
 }) {
+  const { t } = useI18n();
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [refreshing, startTransition] = useTransition();
@@ -40,7 +42,7 @@ export function CommunityPostCard({
         try {
           await navigator.clipboard.writeText(`${window.location.origin}/posts/${post.id}`);
         } catch {
-          setError(`Copy this post address: ${window.location.origin}/posts/${post.id}`);
+          setError(`${t('feed.card.copyFallback')} ${window.location.origin}/posts/${post.id}`);
           return;
         }
       }
@@ -60,17 +62,17 @@ export function CommunityPostCard({
       });
       const result = await response.json();
       if (!response.ok || !result.post?.id) {
-        setError(result.error?.message || 'The change could not be confirmed. Refresh before retrying.');
+        setError(result.error?.message || t('feed.card.confirmError'));
         return;
       }
       setMessage(
         action === 'SHARE'
-          ? 'Post link copied. One share is recorded per account.'
+          ? t('feed.card.shareCopied')
           : action === 'LIKE'
-          ? 'Reaction saved.'
+          ? t('feed.card.likeSaved')
           : action === 'SAVE'
-          ? 'Saved-post preference updated.'
-          : 'Post removed.'
+          ? t('feed.card.saveUpdated')
+          : t('feed.card.postRemoved')
       );
       setDeleting(false);
       startTransition(() => {
@@ -78,7 +80,7 @@ export function CommunityPostCard({
         router.refresh();
       });
     } catch {
-      setError('The community service is unavailable. Please try again.');
+      setError(t('feed.card.unavailableError'));
     } finally {
       setSaving(false);
     }
@@ -87,15 +89,15 @@ export function CommunityPostCard({
   const author = <span className="break-words font-semibold text-[#0C1712]">{post.authorName}</span>;
   const audienceLabel =
     post.audience === 'CAMPUS'
-      ? 'Public'
+      ? t('feed.card.public')
       : post.audience === 'MEMBERS'
-      ? 'Organization members'
-      : 'Approved connections';
+      ? t('feed.card.members')
+      : t('feed.card.connections');
 
   return (
     <article
       id={`post-${post.id}`}
-      aria-label={`Post by ${post.authorName}`}
+      aria-label={`${t('feed.card.postBy')} ${post.authorName}`}
       className="editorial-card ui-enter min-w-0 space-y-4 rounded-2xl p-5 sm:p-6"
     >
       <header className="flex items-start gap-3">
@@ -115,7 +117,7 @@ export function CommunityPostCard({
             )}
             {post.verified && (
               <span className="inline-flex items-center rounded-full bg-[#ECFDF5] border border-[#059669]/25 px-2.5 py-0.5 text-xs font-semibold text-[#043927]">
-                Verified representation
+                {t('feed.card.verifiedRep')}
               </span>
             )}
           </div>
@@ -141,7 +143,7 @@ export function CommunityPostCard({
             <MediaImage
               key={`${index}:${url}`}
               src={url}
-              alt={`Image ${index + 1} attached to this post`}
+              alt={`${t('feed.card.imageAltPrefix')} ${index + 1} ${t('feed.card.imageAltSuffix')}`}
               className="aspect-[4/3] w-full rounded-lg object-cover"
             />
           ))}
@@ -152,14 +154,14 @@ export function CommunityPostCard({
           <span className="block break-words font-semibold text-emerald-950">{post.event.title}</span>
           <span className="mt-1 block text-sm text-emerald-900">
             {post.event.date}
-            {post.event.cancelled ? ' · Cancelled' : ''} · View event
+            {post.event.cancelled ? ` · ${t('feed.card.cancelled')}` : ''} · {t('feed.card.viewEvent')}
           </span>
         </Link>
       ) : (
-        post.hasEvent && <p className="text-sm text-slate-600">The linked event is unavailable to this viewer.</p>
+        post.hasEvent && <p className="text-sm text-slate-600">{t('feed.card.eventUnavailable')}</p>
       )}
       {post.tags.length > 0 && (
-        <div className="flex flex-wrap gap-2" aria-label="Post topics">
+        <div className="flex flex-wrap gap-2" aria-label={t('feed.card.postTopics')}>
           {post.tags.map((tag) => (
             <Link
               key={tag}
@@ -172,7 +174,7 @@ export function CommunityPostCard({
         </div>
       )}
       <p className="text-xs font-medium text-[#475B50]">
-        {post.likes} likes · {post.comments} comments · {post.shares} shares · {post.views} signed-in views
+        {post.likes} {t('feed.card.likes')} · {post.comments} {t('feed.card.comments')} · {post.shares} {t('feed.card.shares')} · {post.views} {t('feed.card.views')}
       </p>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EDF2EE] pt-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -180,35 +182,35 @@ export function CommunityPostCard({
             <>
               <button type="button" disabled={pending} aria-pressed={post.liked} onClick={() => void change('LIKE')} className={button}>
                 <Heart className={`size-4 ${post.liked ? 'fill-[#064E3B] text-[#064E3B]' : 'text-[#475B50]'}`} aria-hidden="true" />
-                <span>{post.liked ? 'Liked' : 'Like'}</span>
+                <span>{post.liked ? t('feed.card.liked') : t('feed.card.like')}</span>
               </button>
               <Link href={`/posts/${post.id}#comments`} className={button}>
                 <MessageCircle className="size-4 text-[#475B50]" aria-hidden="true" />
-                <span>Comments</span>
+                <span>{t('feed.card.commentsBtn')}</span>
               </Link>
               <button type="button" disabled={pending} onClick={() => void change('SHARE')} className={button}>
                 <Share2 className="size-4 text-[#475B50]" aria-hidden="true" />
-                <span>Copy share link</span>
+                <span>{t('feed.card.copyShareLink')}</span>
               </button>
             </>
           ) : (
             <>
               <Link href={`/login?next=${encodeURIComponent(`/posts/${post.id}`)}`} className={button}>
-                Sign in to react
+                {t('feed.card.signInToReact')}
               </Link>
               <Link href={`/posts/${post.id}#comments`} className={button}>
                 <MessageCircle className="size-4 text-[#475B50]" aria-hidden="true" />
-                <span>Comments</span>
+                <span>{t('feed.card.commentsBtn')}</span>
               </Link>
             </>
           )}
           {post.canEdit && (
             <>
               <Link href={`/posts/${post.id}/edit`} className={button}>
-                Edit post
+                {t('feed.card.editPost')}
               </Link>
               <button type="button" disabled={pending} onClick={() => setDeleting(true)} className={`${button} text-red-800`}>
-                Delete post
+                {t('feed.card.deletePost')}
               </button>
             </>
           )}
@@ -216,7 +218,7 @@ export function CommunityPostCard({
         {signedIn && (
           <button type="button" disabled={pending} aria-pressed={post.saved} onClick={() => void change('SAVE')} className={button}>
             <Bookmark className={`size-4 ${post.saved ? 'fill-[#064E3B] text-[#064E3B]' : 'text-[#475B50]'}`} aria-hidden="true" />
-            <span>{post.saved ? 'Saved' : 'Save post'}</span>
+            <span>{post.saved ? t('feed.card.saved') : t('feed.card.savePost')}</span>
           </button>
         )}
       </div>
@@ -234,19 +236,19 @@ export function CommunityPostCard({
         onClose={() => {
           if (!pending) setDeleting(false);
         }}
-        title="Delete this post"
+        title={t('feed.card.deleteTitle')}
       >
         <div className="space-y-4 p-5">
-          <h2 className="text-xl font-semibold">Delete this post?</h2>
+          <h2 className="text-xl font-semibold">{t('feed.card.deleteConfirmTitle')}</h2>
           <p className="text-sm text-slate-600">
-            It will disappear from the feed, saved lists and direct links. Download your text from the editor first if you need a copy.
+            {t('feed.card.deleteDesc')}
           </p>
           <div className="flex flex-wrap gap-3">
             <button type="button" disabled={pending} onClick={() => setDeleting(false)} className={button}>
-              Keep post
+              {t('feed.card.keepPost')}
             </button>
             <button type="button" disabled={pending} onClick={() => void change('DELETE')} className={`${button} text-red-800`}>
-              Confirm deletion
+              {t('feed.card.confirmDelete')}
             </button>
           </div>
         </div>

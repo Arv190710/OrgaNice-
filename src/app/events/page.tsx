@@ -6,9 +6,13 @@ import { getVerifiedIdentity } from '@/lib/auth/identity';
 import { eventFiltersSchema, type VisibleEvent } from '@/lib/events';
 import { getGeneralUserDiscovery, getPublicHomepageDiscovery } from '@/lib/server/discovery';
 import { decodeEventCursor, listVisibleEvents } from '@/lib/server/events';
+import { DocumentTitle } from '@/components/layout/DocumentTitle';
+import { FeedText } from '@/components/feed/FeedText';
 import { InformationFirstEventCard } from '@/components/events/InformationFirstEventCard';
 import { EventFiltersForm, LiveEventCard, nextEventsHref } from '@/components/events/LiveEvents';
 import { EventsViewToggle } from '@/components/events/EventsViewToggle';
+import { EventFiltersForm } from '@/components/events/EventFiltersForm';
+import { LiveEventCard, nextEventsHref } from '@/components/events/LiveEvents';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -23,9 +27,9 @@ function getJakartaGreeting(): string {
     timeZone: 'Asia/Jakarta',
   }).format(new Date());
   const hour = Number(hourStr);
-  if (!Number.isNaN(hour) && hour < 12) return 'Good morning';
-  if (!Number.isNaN(hour) && hour < 17) return 'Good afternoon';
-  return 'Good evening';
+  if (!Number.isNaN(hour) && hour < 12) return 'feed.greeting.morning';
+  if (!Number.isNaN(hour) && hour < 17) return 'feed.greeting.afternoon';
+  return 'feed.greeting.evening';
 }
 
 export default async function EventsPage({
@@ -36,9 +40,11 @@ export default async function EventsPage({
   if (!getPublicSupabaseConfig()) {
     return (
       <div className="mx-auto max-w-xl p-8">
-        <h1 className="text-2xl font-semibold">Event discovery is unavailable</h1>
+        <h1 className="text-2xl font-semibold">
+          <FeedText k="eventsFlow.serviceUnavailableTitle" />
+        </h1>
         <p className="mt-3 text-sm text-slate-600">
-          The event service is not configured. Please contact the site operator.
+          <FeedText k="eventsFlow.serviceUnavailableDesc" />
         </p>
       </div>
     );
@@ -50,10 +56,12 @@ export default async function EventsPage({
   if (!parsed.success) {
     return (
       <div className="mx-auto max-w-xl space-y-4 p-8">
-        <h1 className="text-2xl font-semibold">Check your event filters</h1>
+        <h1 className="text-2xl font-semibold">
+          <FeedText k="eventsFlow.invalidFiltersTitle" />
+        </h1>
         <p className="text-sm text-slate-600">{parsed.error.issues[0]?.message}</p>
         <Link href="/events" className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline">
-          Clear filters
+          <FeedText k="events.clearFilters" />
         </Link>
       </div>
     );
@@ -64,10 +72,14 @@ export default async function EventsPage({
   } catch {
     return (
       <div className="mx-auto max-w-xl space-y-4 p-8">
-        <h1 className="text-2xl font-semibold">This event page is invalid</h1>
-        <p className="text-sm text-slate-600">Clear the page filter to browse events again.</p>
+        <h1 className="text-2xl font-semibold">
+          <FeedText k="eventsFlow.invalidPageTitle" />
+        </h1>
+        <p className="text-sm text-slate-600">
+          <FeedText k="eventsFlow.invalidPageDesc" />
+        </p>
         <Link href="/events" className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline">
-          Clear filters
+          <FeedText k="events.clearFilters" />
         </Link>
       </div>
     );
@@ -121,17 +133,18 @@ export default async function EventsPage({
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+      <DocumentTitle k="nav.events" />
       {/* Greeting Header directly above Trending Dashboard */}
       <header className="rounded-2xl border border-[#DFE7E0] bg-white p-5 shadow-[var(--shadow-card)] sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <h1 className="text-2xl font-bold tracking-tight text-[#0F1F18] sm:text-3xl">
-              {identity ? `${greeting}, ${identity.profile.full_name}` : 'Events'}
+              {identity ? <><FeedText k={greeting} />, {identity.profile.full_name}</> : <FeedText k="events.title" />}
             </h1>
             <p className="text-sm text-[#475B50]">
               {identity
-                ? 'Explore trending gatherings, interest matches, and upcoming schedules across communities.'
-                : 'Find opportunities, check the details, and join your community.'}
+                ? <FeedText k="events.subtitle" />
+                : <FeedText k="eventsFlow.discoverySubtitleGuest" />}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -141,7 +154,7 @@ export default async function EventsPage({
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] px-4 text-xs font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0]"
               >
                 <Sparkles className="size-3.5" aria-hidden="true" />
-                <span>Customize interests</span>
+                <span><FeedText k="feed.greeting.customizeInterests" /></span>
               </Link>
             )}
             <Link
@@ -149,7 +162,7 @@ export default async function EventsPage({
               className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#064E3B] px-5 text-sm font-semibold text-white hover:bg-[#043927]"
             >
               <CalendarPlus className="size-4" aria-hidden="true" />
-              <span>Create event</span>
+              <span><FeedText k="events.createEvent" /></span>
             </Link>
           </div>
         </div>
@@ -162,16 +175,16 @@ export default async function EventsPage({
             <div>
               <h2 id="events-trending-heading" className="inline-flex items-center gap-2 text-lg font-bold text-[#0F1F18]">
                 <TrendingUp className="size-4 text-[#047857]" aria-hidden="true" />
-                <span>Trending Events</span>
+                <FeedText k="events.trendingEvents" />
               </h2>
               <p className="text-xs text-[#475B50]">
                 {userDiscovery?.recommendations.hasSavedInterests
-                  ? 'Prioritized around your followed interest tags and verified community registrations.'
-                  : 'Active events ranked from verified public schedules and registrations.'}
+                  ? <FeedText k="eventsFlow.personalizedTrendingNote" />
+                  : <FeedText k="events.trendingSubtitle" />}
               </p>
             </div>
             <Link href="/topics" className="text-xs font-semibold text-[#064E3B] hover:underline">
-              Browse by topic
+              <FeedText k="events.browseByTopic" />
             </Link>
           </div>
           <div className="space-y-3">
@@ -232,6 +245,41 @@ export default async function EventsPage({
           </>
         }
       />
+      {remainingEvents.length > 0 ? (
+        <div className="space-y-3">
+          {isDefaultBrowse && trendingItems.length > 0 && (
+            <h2 className="text-lg font-bold text-[#0F1F18]"><FeedText k="events.moreUpcomingEvents" /></h2>
+          )}
+          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {remainingEvents.map((event) => (
+              <LiveEventCard key={event.id} event={event} />
+            ))}
+          </div>
+        </div>
+      ) : trendingItems.length === 0 ? (
+        <div className="space-y-3 rounded-2xl border border-[#DFE7E0] bg-white p-8 text-center">
+          <h2 className="text-lg font-semibold text-[#0F1F18]">
+            <FeedText k="eventsFlow.noEventsTitle" />
+          </h2>
+          <p className="text-sm text-[#475B50]">
+            <FeedText k="eventsFlow.noEventsDesc" />
+          </p>
+          <Link href="/events?period=ALL" className="inline-flex min-h-11 items-center font-semibold text-[#064E3B] underline">
+            <FeedText k="eventsFlow.browseAllDates" />
+          </Link>
+        </div>
+      ) : null}
+
+      {nextCursor && (
+        <div className="flex justify-center">
+          <Link
+            href={nextEventsHref(filters, nextCursor)}
+            className="inline-flex min-h-11 items-center rounded-full border border-[#DFE7E0] bg-white px-5 py-2 text-sm font-semibold text-[#064E3B]"
+          >
+            <FeedText k="eventsFlow.nextEvents" />
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

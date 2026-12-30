@@ -8,7 +8,11 @@ import {
   getOrganizationManagement,
   organizationManagerFilters,
 } from '@/lib/server/organizations';
-import { organizationRoleLabel } from '@/lib/organizations';
+import { translate } from '@/lib/translations';
+import { getServerLocale } from '@/lib/server/locale';
+import { DocumentTitle } from '@/components/layout/DocumentTitle';
+import { FeedText } from '@/components/feed/FeedText';
+import { LocalizedDateTime, LocalizedOrgRole } from '@/components/ui/LocalizedLabels';
 import { OrganizationEditor } from '@/components/organizations/OrganizationEditor';
 import { OrganizationRoster } from '@/components/organizations/OrganizationRoster';
 import { OrganizationPermissionsManager } from '@/components/organizations/OrganizationPermissionsManager';
@@ -24,10 +28,10 @@ export const metadata: Metadata = {
   title: 'Manage organization',
   robots: { index: false, follow: false },
 };
-const historyAction: Record<string, string> = {
-  INSERT: 'Membership created',
-  UPDATE: 'Membership updated',
-  DELETE: 'Membership removed',
+const historyActionKey: Record<string, string> = {
+  INSERT: 'orgsFlow.historyInsert',
+  UPDATE: 'orgsFlow.historyUpdate',
+  DELETE: 'orgsFlow.historyDelete',
 };
 
 export default async function OrganizationManagementPage({
@@ -38,8 +42,13 @@ export default async function OrganizationManagementPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   if (!getPublicSupabaseConfig()) {
-    return <p className="p-8 text-sm text-slate-600">Organization management is not configured.</p>;
+    return (
+      <p className="p-8 text-sm text-slate-600">
+        <FeedText k="orgsFlow.manageUnconfigured" />
+      </p>
+    );
   }
+  const locale = await getServerLocale();
   const { slug } = await params;
   const identity = await getVerifiedIdentity();
   if (!identity) redirect(`/login?next=${encodeURIComponent(`/org/${slug}/manage`)}`);
@@ -50,12 +59,14 @@ export default async function OrganizationManagementPage({
   if (!parsed.success) {
     return (
       <div className="space-y-4 p-8">
-        <h1 className="text-xl font-bold">Invalid membership page</h1>
+        <h1 className="text-xl font-bold">
+          <FeedText k="orgsFlow.invalidMembershipPage" />
+        </h1>
         <Link
           href={`/org/${organization.id}/manage`}
           className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline"
         >
-          Reset management filters
+          <FeedText k="orgsFlow.resetMgmtFilters" />
         </Link>
       </div>
     );
@@ -100,25 +111,33 @@ export default async function OrganizationManagementPage({
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+      <DocumentTitle k="orgsFlow.linkEditOrganization" />
       <div>
         <Link
           href={`/org/${organization.id}`}
           className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline"
         >
-          View organization profile
+          <FeedText k="orgsFlow.viewOrgProfileLink" />
         </Link>
-        <h1 className="mt-3 break-words text-2xl font-bold text-[#0C1712]">Manage {organization.name}</h1>
+        <h1 className="mt-3 break-words text-2xl font-bold text-[#0C1712]">
+          <FeedText k="orgsFlow.manageOrgTitle" values={{ name: organization.name }} />
+        </h1>
         <p className="mt-2 text-sm text-[#4B5E54]">
-          Your scoped role: {organizationRoleLabel(organization.viewerRole)}. Organization roles do not grant platform privileges.
+          <FeedText
+            k="orgsFlow.scopedRoleLine"
+            values={{
+              role: translate(locale, `labels.orgRole.${organization.viewerRole || 'NONE'}`),
+            }}
+          />
         </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-4">
         <Link href="/dashboard/org" className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline">
-          Switch organization
+          <FeedText k="orgsFlow.switchOrg" />
         </Link>
         <Link href="/account" className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline">
-          Manage public visibility
+          <FeedText k="orgsFlow.managePublicVisibility" />
         </Link>
       </div>
 
@@ -133,7 +152,7 @@ export default async function OrganizationManagementPage({
         </>
       ) : (
         <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
-          Your role does not include the Edit organization permission.
+          <FeedText k="orgsFlow.noEditPermission" />
         </p>
       )}
 
@@ -152,7 +171,7 @@ export default async function OrganizationManagementPage({
         className="rounded-2xl border border-slate-200 bg-white p-5 space-y-2"
       >
         <h2 id="org-finance-title" className="text-lg font-bold text-[#0C1712]">
-          Organization Finance Visibility
+          <FeedText k="orgsFlow.financeHeading" />
         </h2>
         {canViewFinance ? (
           financeSummary?.data?.length ? (
@@ -161,19 +180,26 @@ export default async function OrganizationManagementPage({
                 <li key={campaign.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAFBF8] px-3.5 py-2.5">
                   <span className="font-semibold text-[#0C1712]">{campaign.title}</span>
                   <span className="text-xs text-[#4B5E54]">
-                    {campaign.status} · Raised {campaign.current_amount ?? 0} / Target {campaign.target_amount}
+                    {campaign.status} ·{' '}
+                    <FeedText
+                      k="orgsFlow.financeRaised"
+                      values={{
+                        current: campaign.current_amount ?? 0,
+                        target: campaign.target_amount,
+                      }}
+                    />
                   </span>
                 </li>
               ))}
             </ul>
           ) : (
             <p className="text-sm text-[#4B5E54]">
-              View finance permission is active for your role. No fundraising campaigns have been created yet.
+              <FeedText k="orgsFlow.financeActiveNoCampaigns" />
             </p>
           )
         ) : (
           <p className="text-sm text-[#4B5E54]">
-            Restricted: your active role does not include View finance permission. Financial campaigns and donation ledgers remain hidden.
+            <FeedText k="orgsFlow.financeRestricted" />
           </p>
         )}
       </section>
@@ -192,29 +218,29 @@ export default async function OrganizationManagementPage({
             className="flex flex-wrap items-end gap-3"
           >
             <label className="text-sm font-semibold">
-              Membership status
+              <FeedText k="orgsFlow.membershipStatusLabel" />
               <select
                 name="status"
                 defaultValue={parsed.data.status}
                 className="mt-1 block min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
               >
-                <option value="ALL">All memberships</option>
-                <option value="PENDING">Pending requests</option>
-                <option value="ACTIVE">Active members</option>
-                <option value="INACTIVE">Inactive memberships</option>
+                <option value="ALL">{translate(locale, 'orgsFlow.statusAllMemberships')}</option>
+                <option value="PENDING">{translate(locale, 'orgsFlow.statusPending')}</option>
+                <option value="ACTIVE">{translate(locale, 'orgsFlow.statusActive')}</option>
+                <option value="INACTIVE">{translate(locale, 'orgsFlow.statusInactive')}</option>
               </select>
             </label>
             <button
               type="submit"
               className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold"
             >
-              Filter memberships
+              <FeedText k="orgsFlow.filterMemberships" />
             </button>
             <Link
               href={`/org/${organization.id}/manage`}
               className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline"
             >
-              Reset filters
+              <FeedText k="orgsFlow.reset" />
             </Link>
           </form>
 
@@ -229,43 +255,48 @@ export default async function OrganizationManagementPage({
               href={pageHref({ after: data.nextMember })}
               className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 py-2 font-semibold"
             >
-              Next memberships
+              <FeedText k="orgsFlow.nextMemberships" />
             </Link>
           )}
 
           <section aria-labelledby="membership-history-heading" className="space-y-3">
             <h2 id="membership-history-heading" className="text-lg font-bold">
-              Membership history
+              <FeedText k="orgsFlow.membershipHistory" />
             </h2>
             <p className="text-sm text-slate-600">
-              Changes are recorded at the database boundary. Only authorized organization managers can read this history.
+              <FeedText k="orgsFlow.membershipHistoryDesc" />
             </p>
             {data.audit.length ? (
               <ol className="space-y-3">
                 {data.audit.map((entry) => (
                   <li key={entry.id} className="space-y-1 rounded-xl border border-slate-200 bg-white p-4 text-sm">
                     <p className="break-words font-semibold">
-                      {entry.memberName} · {historyAction[entry.action] || 'Membership changed'}
+                      {entry.memberName} · <FeedText k={historyActionKey[entry.action] || 'orgsFlow.historyChanged'} />
                     </p>
                     <p className="text-slate-600">
-                      {organizationRoleLabel(entry.previousRole)} / {entry.previousStatus || 'No membership'} →{' '}
-                      {entry.role ? organizationRoleLabel(entry.role) : 'Removed'} / {entry.status || 'Removed'}
+                      <LocalizedOrgRole role={entry.previousRole} /> /{' '}
+                      {entry.previousStatus || <FeedText k="orgsFlow.noMembership" />} →{' '}
+                      {entry.role ? <LocalizedOrgRole role={entry.role} /> : <FeedText k="orgsFlow.removed" />} /{' '}
+                      {entry.status || <FeedText k="orgsFlow.removed" />}
                     </p>
                     <p className="break-words text-slate-600">
-                      Recorded by {entry.actorName} · <time dateTime={entry.occurredAt}>{entry.occurredAt}</time>
+                      <FeedText k="orgsFlow.recordedBy" values={{ actor: entry.actorName }} /> ·{' '}
+                      <LocalizedDateTime value={entry.occurredAt} />
                     </p>
                   </li>
                 ))}
               </ol>
             ) : (
-              <p className="text-sm text-slate-600">No membership changes recorded yet.</p>
+              <p className="text-sm text-slate-600">
+                <FeedText k="orgsFlow.noMembershipChanges" />
+              </p>
             )}
             {data.nextHistory && (
               <Link
                 href={pageHref({ history: data.nextHistory })}
                 className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 py-2 font-semibold"
               >
-                Earlier membership history
+                <FeedText k="orgsFlow.earlierHistory" />
               </Link>
             )}
           </section>

@@ -2,8 +2,10 @@
 
 import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
+import { useI18n } from '@/lib/i18n';
 
 export function MobileNavigation({ open, onClose, children }: { open: boolean; onClose: () => void; children?: React.ReactNode }) {
+  const { t } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -56,8 +58,8 @@ export function MobileNavigation({ open, onClose, children }: { open: boolean; o
       className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-72 max-w-[90vw] p-0 border-0 bg-white shadow-xl backdrop:bg-slate-900/60"
     >
       <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200">
-        <h2 id="mobile-navigation-title" className="text-base font-semibold text-slate-900">Navigation</h2>
-        <button onClick={onClose} aria-label="Close navigation" className="min-h-11 min-w-11 rounded-lg hover:bg-slate-100 flex items-center justify-center"><X className="w-5 h-5" /></button>
+        <h2 id="mobile-navigation-title" className="text-base font-semibold text-slate-900">{t('shell.navigationTitle')}</h2>
+        <button onClick={onClose} aria-label={t('shell.closeNavigation')} className="min-h-11 min-w-11 rounded-lg hover:bg-slate-100 flex items-center justify-center"><X className="w-5 h-5" /></button>
       </div>
       <div className="mobile-sidebar">{children}</div>
     </dialog>

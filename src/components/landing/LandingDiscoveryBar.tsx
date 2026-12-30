@@ -3,10 +3,12 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Compass, MapPin, Search } from 'lucide-react';
-import { eventCategories, eventCategoryLabels } from '@/lib/event-categories';
+import { useI18n } from '@/lib/i18n';
+import { eventCategories } from '@/lib/event-categories';
 import { normalizeTag } from '@/lib/tags';
 
 export function LandingDiscoveryBar() {
+  const { t } = useI18n();
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [location, setLocation] = useState('');
@@ -46,14 +48,14 @@ export function LandingDiscoveryBar() {
       action="/events"
       method="GET"
       role="search"
-      aria-label="Discover events and organizations"
+      aria-label={t('systemPages.landingSearchAria')}
       className="rounded-2xl border border-[#DFE7E0] bg-white p-2 shadow-[var(--shadow-card)]"
     >
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-12 sm:items-center">
         <div className="flex min-h-11 items-center gap-2 rounded-xl border border-transparent px-3 focus-within:border-[#047857] focus-within:bg-[#F9FAF8] sm:col-span-4">
           <Search className="size-4 shrink-0 text-[#047857]" aria-hidden="true" />
           <label htmlFor="hero-search-query" className="sr-only">
-            Search events, organizations, topics, or tags
+            {t('systemPages.landingSearchAria')}
           </label>
           <input
             id="hero-search-query"
@@ -61,7 +63,7 @@ export function LandingDiscoveryBar() {
             name="q"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Events, topics, #tags, or orgs..."
+            placeholder={t('systemPages.landingQueryPlaceholder')}
             maxLength={100}
             className="w-full min-w-0 bg-transparent text-sm text-[#0F1F18] placeholder:text-[#475B50] focus:outline-none"
           />
@@ -70,14 +72,14 @@ export function LandingDiscoveryBar() {
         <div className="flex min-h-11 items-center gap-2 rounded-xl border-t border-[#DFE7E0] px-3 pt-2 sm:col-span-3 sm:border-l sm:border-t-0 sm:pt-0 focus-within:bg-[#F9FAF8]">
           <MapPin className="size-4 shrink-0 text-[#047857]" aria-hidden="true" />
           <label htmlFor="hero-search-location" className="sr-only">
-            Location
+            {t('events.location')}
           </label>
           <input
             id="hero-search-location"
             type="text"
             value={location}
             onChange={(e) => setLocation(e.target.value)}
-            placeholder="Jakarta or Online"
+            placeholder={t('systemPages.landingLocPlaceholder')}
             maxLength={60}
             className="w-full min-w-0 bg-transparent text-sm text-[#0F1F18] placeholder:text-[#475B50] focus:outline-none"
           />
@@ -86,7 +88,7 @@ export function LandingDiscoveryBar() {
         <div className="flex min-h-11 items-center gap-1.5 rounded-xl border-t border-[#DFE7E0] px-2 pt-2 sm:col-span-3 sm:border-l sm:border-t-0 sm:pt-0">
           <Compass className="size-4 shrink-0 text-[#047857]" aria-hidden="true" />
           <label htmlFor="hero-search-category" className="sr-only">
-            Category
+            {t('events.category')}
           </label>
           <select
             id="hero-search-category"
@@ -95,10 +97,10 @@ export function LandingDiscoveryBar() {
             onChange={(e) => setCategory(e.target.value)}
             className="w-full min-w-0 bg-transparent text-xs font-medium text-[#0F1F18] focus:outline-none"
           >
-            <option value="ALL">All topics</option>
+            <option value="ALL">{t('systemPages.landingAllTopics')}</option>
             {eventCategories.map((cat) => (
               <option key={cat} value={cat}>
-                {eventCategoryLabels[cat]}
+                {t(`labels.eventCategory.${cat}`)}
               </option>
             ))}
           </select>
@@ -108,7 +110,7 @@ export function LandingDiscoveryBar() {
           type="submit"
           className="btn-tactile inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-[#064E3B] px-4 text-sm font-semibold text-white hover:bg-[#043927] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#064E3B] sm:col-span-2"
         >
-          Discover
+          {t('systemPages.landingDiscoverBtn')}
         </button>
       </div>
     </form>

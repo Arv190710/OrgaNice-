@@ -63,6 +63,32 @@ export async function POST(request: NextRequest) {
       return apiError(409, 'ADDRESS_TAKEN', 'That promotion organization address is already in use.');
     }
     if (error || !data) return databaseMutationError(error || {});
+
+    const hasProfileDetails = Boolean(
+      body.data.mission ||
+        body.data.description ||
+        body.data.institutionAffiliation ||
+        body.data.websiteUrl
+    );
+    if (hasProfileDetails) {
+      await context.client.rpc('save_organization_profile', {
+        target_organization: data.id,
+        document: {
+          name: body.data.name,
+          category: body.data.category,
+          mission: body.data.mission,
+          vision: '',
+          description: body.data.description,
+          institutionAffiliation: body.data.institutionAffiliation,
+          logoUrl: '',
+          coverUrl: '',
+          websiteUrl: body.data.websiteUrl,
+          openRecruitment: true,
+        },
+        expected_revision: 1,
+      });
+    }
+
     return NextResponse.json(
       {
         organization: {

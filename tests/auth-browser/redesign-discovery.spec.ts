@@ -365,10 +365,14 @@ test('hook homepage, /events trending under greeting, revamped /account studio, 
     await expect(runArticle.getByRole('button', { name: 'Remove event from saved' })).toBeVisible();
     await checkWidthsAndCapture(member, 'general-feed');
 
-    await member.goto(`${origin}/feed?view=SAVED`, { waitUntil: 'domcontentloaded' });
-    const savedFeed = member.getByRole('region', { name: 'Community feed' });
-    await expect(savedFeed.getByRole('heading', { name: 'Saved Events' })).toBeVisible();
-    await expect(savedFeed.getByText('Green City Run 2026').first()).toBeVisible();
+    await expect(feedRegion.getByRole('heading', { name: 'Saved Events' })).toHaveCount(0);
+    await member.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Saved', exact: true }).click();
+    await expect(member).toHaveURL(/\/saved$/);
+    const savedNavLink = member.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Saved', exact: true });
+    await expect(savedNavLink).toHaveCSS('background-color', 'rgb(6, 78, 59)');
+    await expect(member.getByRole('heading', { name: 'Saved Events' })).toBeVisible();
+    await expect(member.getByText('Green City Run 2026').first()).toBeVisible();
+    await checkWidthsAndCapture(member, 'saved-page');
 
     // Promoter Dashboard: Enable Promoter, create Promo Org, Request Collaboration -> My Campaigns
     await member.goto(`${origin}/partners`, { waitUntil: 'domcontentloaded' });
@@ -377,8 +381,9 @@ test('hook homepage, /events trending under greeting, revamped /account studio, 
     await member.getByLabel('Promotion organization name').fill('GreenFuture Promotions');
     await member.getByLabel('Promotion organization address').fill('greenfuture-promotions');
     await member.getByRole('button', { name: 'Create promotion organization' }).click();
+    const partnerTabs = member.getByRole('navigation', { name: 'Promoter workspace sections' });
+    await partnerTabs.getByRole('button', { name: /^Collaborations & Requests/ }).click();
     await expect(member.getByRole('heading', { name: 'Opportunity Discovery' })).toBeVisible();
-    await expect(member.getByRole('heading', { name: 'My Campaigns' })).toBeVisible();
 
     const targetCard = member
       .locator('section[aria-labelledby="promoter-opportunity-discovery-heading"] article')
@@ -400,6 +405,10 @@ test('hook homepage, /events trending under greeting, revamped /account studio, 
     ]);
     await expect(page.getByText('Collaboration request accepted.')).toBeVisible();
     await member.reload({ waitUntil: 'load' });
+    await inbox.getByRole('button', { name: 'Accept collaboration' }).click();
+    await expect(inbox.getByRole('button', { name: 'Accept collaboration' })).toHaveCount(0);
+    await partnerTabs.getByRole('button', { name: /^My Campaigns/ }).click();
+    await member.reload({ waitUntil: 'domcontentloaded' });
     await expect(
       member.locator('section[aria-labelledby="promoter-my-campaigns-heading"]')
     ).toContainText('Active collaboration');

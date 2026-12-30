@@ -15,6 +15,8 @@ import {
   Users,
 } from 'lucide-react';
 import { getVerifiedIdentity } from '@/lib/auth/identity';
+import { translate } from '@/lib/translations';
+import { getServerLocale } from '@/lib/server/locale';
 import { organizationManagerFilters } from '@/lib/organizations';
 import { listCommunityPosts } from '@/lib/server/community';
 import {
@@ -25,8 +27,11 @@ import {
 } from '@/lib/server/organizations';
 import { InformationFirstEventCard } from '@/components/events/InformationFirstEventCard';
 import { CommunityPostCard } from '@/components/feed/CommunityPostCard';
+import { FeedText } from '@/components/feed/FeedText';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { OrganizationVerifiedBadge, PersonalVerifiedBadge } from '@/components/ui/IdentityBadges';
+import { LocalizedEventCategory, LocalizedOrgRole } from '@/components/ui/LocalizedLabels';
+import { OrganizationDashboardDocumentTitle } from './OrganizationDashboardDocumentTitle';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -37,32 +42,32 @@ export const metadata: Metadata = {
 const PERMISSION_DEFINITIONS = [
   {
     key: 'manageMembersAndRoles',
-    title: 'Manage Members',
-    description: 'Add, remove, approve, and manage organization members.',
+    titleKey: 'orgsFlow.permManageMembersTitle',
+    descKey: 'orgsFlow.permManageMembersDesc',
     icon: Users,
   },
   {
     key: 'manageRoles',
-    title: 'Manage Roles',
-    description: 'Assign roles and modify explicit role permissions.',
+    titleKey: 'orgsFlow.permManageRolesTitle',
+    descKey: 'orgsFlow.permManageRolesDesc',
     icon: Shield,
   },
   {
     key: 'editOrganization',
-    title: 'Edit Organization',
-    description: 'Modify organization profile information, recruitment, and visibility.',
+    titleKey: 'orgsFlow.permEditOrgTitle',
+    descKey: 'orgsFlow.permEditOrgDesc',
     icon: FileEdit,
   },
   {
     key: 'publishEventsAndPosts',
-    title: 'Publish Events & Posts',
-    description: 'Create and publish organization events, tags, announcements, and community updates.',
+    titleKey: 'orgsFlow.permPublishTitle',
+    descKey: 'orgsFlow.permPublishDesc',
     icon: CalendarPlus,
   },
   {
     key: 'viewFinance',
-    title: 'View Finance',
-    description: 'Access financial information (restricted to authorized finance roles).',
+    titleKey: 'orgsFlow.permViewFinanceTitle',
+    descKey: 'orgsFlow.permViewFinanceDesc',
     icon: Landmark,
   },
 ] as const;
@@ -74,6 +79,7 @@ export default async function OrganizationDashboard({
 }) {
   const identity = await getVerifiedIdentity();
   if (!identity) redirect('/login?next=%2Fdashboard%2Forg');
+  const locale = await getServerLocale();
 
   const allAccountOrgs = await listAccountOrganizations(identity.client, identity.userId);
   const organizations = allAccountOrgs.filter(
@@ -131,24 +137,25 @@ export default async function OrganizationDashboard({
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
+      <OrganizationDashboardDocumentTitle />
       {/* Workspace Selector Header (preserves exact tests & quick switching across managed orgs) */}
       <div className="flex min-w-0 flex-col gap-4 rounded-2xl border border-[#DFE7E0] bg-white p-5 shadow-[var(--shadow-card)] lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#047857]">
-            Organization Dashboard
+            <FeedText k="organizationDashboard.eyebrow" />
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0F1F18]">
-            Organization workspaces
+            <FeedText k="organizationDashboard.title" />
           </h1>
           <p className="mt-1 text-sm text-[#475B50]">
-            Manage community activity, upcoming events, member permissions, and recruitment from one hub.
+            <FeedText k="organizationDashboard.description" />
           </p>
         </div>
 
         {organizations.length > 0 && (
           <form action="/dashboard/org" className="flex min-w-0 w-full flex-wrap items-end gap-2.5 lg:w-auto">
             <label className="block min-w-0 w-full flex-1 text-xs font-semibold text-[#475B50] sm:w-auto">
-              Organization workspace
+              <FeedText k="orgsFlow.dashboardOrgWorkspace" />
               <select
                 name="organization"
                 defaultValue={organizations[0].id}
@@ -156,7 +163,7 @@ export default async function OrganizationDashboard({
               >
                 {organizations.map((organization) => (
                   <option key={organization.id} value={organization.id}>
-                    {organization.name} ({organization.membershipRole.replaceAll('_', ' ')})
+                    {organization.name} ({translate(locale, `labels.orgRole.${organization.membershipRole}`)})
                   </option>
                 ))}
               </select>
@@ -165,7 +172,7 @@ export default async function OrganizationDashboard({
               type="submit"
               className="btn-tactile min-h-11 shrink-0 rounded-xl bg-[#064E3B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#043927]"
             >
-              Open workspace
+              <FeedText k="orgsFlow.dashboardOpenWorkspace" />
             </button>
           </form>
         )}
@@ -177,9 +184,11 @@ export default async function OrganizationDashboard({
             <Building2 className="size-6" aria-hidden="true" />
           </div>
           <div className="space-y-1">
-            <h2 className="text-lg font-bold text-[#0F1F18]">You have no active organization workspaces yet</h2>
+            <h2 className="text-lg font-bold text-[#0F1F18]">
+              <FeedText k="organizationDashboard.emptyTitle" />
+            </h2>
             <p className="mx-auto max-w-md text-sm text-[#475B50]">
-              Create a new community organization or request access to an existing one from the directory. Your General User discovery experience remains active either way.
+              <FeedText k="organizationDashboard.emptyDescription" />
             </p>
           </div>
           <div className="flex flex-wrap justify-center gap-3">
@@ -187,13 +196,13 @@ export default async function OrganizationDashboard({
               href="/organizations"
               className="btn-tactile inline-flex min-h-11 items-center rounded-xl bg-[#064E3B] px-5 text-sm font-semibold text-white hover:bg-[#043927]"
             >
-              Browse organizations
+              <FeedText k="organizationDashboard.browseOrganizations" />
             </Link>
             <Link
               href="/partners"
               className="inline-flex min-h-11 items-center rounded-xl border border-[#DFE7E0] bg-white px-5 text-sm font-semibold text-[#0F1F18] hover:bg-[#F9FAF8]"
             >
-              Create or join Promotion Org
+              <FeedText k="organizationDashboard.createOrJoinPromotionOrg" />
             </Link>
           </div>
         </section>
@@ -219,7 +228,9 @@ export default async function OrganizationDashboard({
                     <OrganizationVerifiedBadge verified={primaryOrg.verifiedStatus === 'VERIFIED'} />
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-[#475B50]">
-                    <span className="font-semibold text-[#047857]">{primaryOrg.category}</span>
+                    <span className="font-semibold text-[#047857]">
+                      <LocalizedEventCategory category={primaryOrg.category} />
+                    </span>
                     {primaryOrg.institutionAffiliation && (
                       <span className="inline-flex items-center gap-1">
                         <MapPin className="size-3.5 text-[#047857]" aria-hidden="true" />
@@ -229,11 +240,20 @@ export default async function OrganizationDashboard({
                     <span className="inline-flex items-center gap-1">
                       <Users className="size-3.5 text-[#047857]" aria-hidden="true" />
                       <span>
-                        {primaryOrg.memberCount} {primaryOrg.memberCount === 1 ? 'member' : 'members'}
+                        <FeedText
+                          k="feedExtra.memberCount"
+                          values={{
+                            count: primaryOrg.memberCount,
+                            word: translate(
+                              locale,
+                              primaryOrg.memberCount === 1 ? 'feedExtra.memberOne' : 'feedExtra.memberMany'
+                            ),
+                          }}
+                        />
                       </span>
                     </span>
                     <span className="rounded-md border border-[#DFE7E0] bg-[#EEF5F0] px-2 py-0.5 font-semibold text-[#064E3B]">
-                      {primaryOrg.openRecruitment ? 'Recruitment open' : 'Recruitment closed'}
+                      <FeedText k={primaryOrg.openRecruitment ? 'orgsFlow.recruitmentOpen' : 'orgsFlow.recruitmentClosed'} />
                     </span>
                   </div>
                   {primaryOrg.mission && (
@@ -249,7 +269,7 @@ export default async function OrganizationDashboard({
                   href={`/org/${primaryOrg.slug}`}
                   className="inline-flex min-h-11 items-center rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] px-3.5 text-xs font-semibold text-[#0F1F18] hover:border-[#047857] hover:bg-[#EEF5F0]"
                 >
-                  View public profile
+                  <FeedText k="orgsFlow.dashboardOpenPublic" />
                 </Link>
                 {(perms.editOrganization || ['ORG_OWNER', 'ORG_ADMIN'].includes(primaryMembership.membershipRole)) && (
                   <Link
@@ -257,7 +277,7 @@ export default async function OrganizationDashboard({
                     className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#DFE7E0] bg-white px-3.5 text-xs font-semibold text-[#0F1F18] hover:border-[#047857]"
                   >
                     <FileEdit className="size-3.5 text-[#047857]" aria-hidden="true" />
-                    <span>Edit organization</span>
+                    <span><FeedText k="orgsFlow.dashboardEditOrg" /></span>
                   </Link>
                 )}
                 {(perms.manageMembersAndRoles || ['ORG_OWNER', 'ORG_ADMIN'].includes(primaryMembership.membershipRole)) && (
@@ -266,7 +286,7 @@ export default async function OrganizationDashboard({
                     className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#DFE7E0] bg-white px-3.5 text-xs font-semibold text-[#0F1F18] hover:border-[#047857]"
                   >
                     <UserPlus className="size-3.5 text-[#047857]" aria-hidden="true" />
-                    <span>Invite members</span>
+                    <span><FeedText k="orgsFlow.dashboardInviteMembers" /></span>
                   </Link>
                 )}
                 {perms.publishEventsAndPosts && (
@@ -276,14 +296,14 @@ export default async function OrganizationDashboard({
                       className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#064E3B] px-4 text-xs font-semibold text-white hover:bg-[#043927]"
                     >
                       <CalendarPlus className="size-3.5" aria-hidden="true" />
-                      <span>Create event</span>
+                      <span><FeedText k="events.createEvent" /></span>
                     </Link>
                     <Link
                       href="/feed#compose"
                       className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#047857] bg-[#EEF5F0] px-3.5 text-xs font-semibold text-[#064E3B] hover:bg-[#E1EDE4]"
                     >
                       <MessageSquarePlus className="size-3.5" aria-hidden="true" />
-                      <span>Create post</span>
+                      <span><FeedText k="orgsFlow.dashboardCreatePost" /></span>
                     </Link>
                     <Link
                       href="/notula"
@@ -310,25 +330,25 @@ export default async function OrganizationDashboard({
               {/* A. Organization Overview */}
               <section aria-labelledby="org-overview-heading" className="rounded-2xl border border-[#DFE7E0] bg-white p-5 shadow-[var(--shadow-card)] space-y-4">
                 <h2 id="org-overview-heading" className="text-base font-bold text-[#0F1F18]">
-                  Organization Overview
+                  <FeedText k="orgsFlow.dashboardOverview" />
                 </h2>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <div className="rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] p-3">
-                    <p className="text-xs font-medium text-[#475B50]">Active events</p>
+                    <p className="text-xs font-medium text-[#475B50]"><FeedText k="orgsFlow.dashboardStatActiveEvents" /></p>
                     <p className="mt-1 text-xl font-bold text-[#0F1F18]">{upcomingOrgEvents.length}</p>
                   </div>
                   <div className="rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] p-3">
-                    <p className="text-xs font-medium text-[#475B50]">Recent posts</p>
+                    <p className="text-xs font-medium text-[#475B50]"><FeedText k="orgsFlow.dashboardStatRecentPosts" /></p>
                     <p className="mt-1 text-xl font-bold text-[#0F1F18]">{orgPosts.length}</p>
                   </div>
                   <div className="rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] p-3">
-                    <p className="text-xs font-medium text-[#475B50]">Active members</p>
+                    <p className="text-xs font-medium text-[#475B50]"><FeedText k="orgsFlow.dashboardStatActiveMembers" /></p>
                     <p className="mt-1 text-xl font-bold text-[#0F1F18]">{primaryOrg.memberCount}</p>
                   </div>
                   <div className="rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] p-3">
-                    <p className="text-xs font-medium text-[#475B50]">Recruitment</p>
+                    <p className="text-xs font-medium text-[#475B50]"><FeedText k="orgsFlow.dashboardStatRecruitment" /></p>
                     <p className="mt-1 text-sm font-bold text-[#064E3B]">
-                      {primaryOrg.openRecruitment ? 'Open' : 'Closed'}
+                      <FeedText k={primaryOrg.openRecruitment ? 'orgsFlow.statusOpen' : 'orgsFlow.statusClosed'} />
                     </p>
                   </div>
                 </div>
@@ -339,10 +359,10 @@ export default async function OrganizationDashboard({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 id="org-events-hub-heading" className="text-lg font-bold text-[#0F1F18]">
-                      Organization Events
+                      <FeedText k="orgsFlow.dashboardEventsHeading" />
                     </h2>
                     <p className="text-xs text-[#475B50]">
-                      Upcoming and active schedules published under {primaryOrg.name}.
+                      <FeedText k="orgsFlow.dashboardEventsDesc" values={{ name: primaryOrg.name }} />
                     </p>
                   </div>
                   {perms.publishEventsAndPosts && (
@@ -351,7 +371,7 @@ export default async function OrganizationDashboard({
                       className="btn-tactile inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#064E3B] px-3.5 text-xs font-semibold text-white hover:bg-[#043927]"
                     >
                       <CalendarPlus className="size-3.5" aria-hidden="true" />
-                      <span>Create Event</span>
+                      <span><FeedText k="events.createEvent" /></span>
                     </Link>
                   )}
                 </div>
@@ -369,9 +389,9 @@ export default async function OrganizationDashboard({
                   </div>
                 ) : (
                   <div className="rounded-2xl border border-[#DFE7E0] bg-white p-6 space-y-2">
-                    <p className="text-sm font-semibold text-[#0F1F18]">No events published yet</p>
+                    <p className="text-sm font-semibold text-[#0F1F18]"><FeedText k="orgsFlow.dashboardNoEventsTitle" /></p>
                     <p className="text-xs text-[#475B50]">
-                      Publish an event with canonical topic tags so matching attendees can discover {primaryOrg.name}.
+                      <FeedText k="orgsFlow.dashboardNoEventsDesc" values={{ name: primaryOrg.name }} />
                     </p>
                   </div>
                 )}
@@ -382,15 +402,15 @@ export default async function OrganizationDashboard({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 id="org-activity-hub-heading" className="text-lg font-bold text-[#0F1F18]">
-                      Community Activity
+                      <FeedText k="orgsFlow.dashboardCommunityActivity" />
                     </h2>
                     <p className="text-xs text-[#475B50]">
-                      Recent announcements and discussions published under {primaryOrg.name}.
+                      <FeedText k="orgsFlow.dashboardCommunityActivityDesc" values={{ name: primaryOrg.name }} />
                     </p>
                   </div>
                   {perms.publishEventsAndPosts && (
                     <Link href="/feed#compose" className="text-xs font-semibold text-[#064E3B] hover:underline">
-                      Create Post
+                      <FeedText k="orgsFlow.dashboardCreatePost" />
                     </Link>
                   )}
                 </div>
@@ -404,7 +424,7 @@ export default async function OrganizationDashboard({
                 ) : (
                   <div className="rounded-2xl border border-[#DFE7E0] bg-white p-5">
                     <p className="text-sm text-[#475B50]">
-                      No recent organization posts yet. Announcements published under {primaryOrg.name} appear here.
+                      <FeedText k="orgsFlow.dashboardNoPostsDesc" values={{ name: primaryOrg.name }} />
                     </p>
                   </div>
                 )}
@@ -417,14 +437,14 @@ export default async function OrganizationDashboard({
               <section aria-labelledby="org-member-overview-heading" className="rounded-2xl border border-[#DFE7E0] bg-white p-5 shadow-[var(--shadow-card)] space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <h2 id="org-member-overview-heading" className="text-sm font-bold text-[#0F1F18]">
-                    Member Overview ({primaryOrg.memberCount})
+                    <FeedText k="orgsFlow.dashboardMemberOverview" values={{ count: primaryOrg.memberCount }} />
                   </h2>
                   {(perms.manageMembersAndRoles || ['ORG_OWNER', 'ORG_ADMIN'].includes(primaryMembership.membershipRole)) && (
                     <Link
                       href={`/org/${primaryOrg.id}/manage#organization-roster-heading`}
                       className="text-xs font-semibold text-[#064E3B] hover:underline"
                     >
-                      Manage Members
+                      <FeedText k="orgsFlow.dashboardManageMembers" />
                     </Link>
                   )}
                 </div>
@@ -444,7 +464,7 @@ export default async function OrganizationDashboard({
                               <PersonalVerifiedBadge verified={member.isPersonalVerified} compact />
                             </div>
                             <p className="truncate text-[11px] text-[#475B50]">
-                              {member.role.replaceAll('_', ' ')}
+                              <LocalizedOrgRole role={member.role} />
                             </p>
                           </div>
                         </div>
@@ -456,9 +476,9 @@ export default async function OrganizationDashboard({
                   </ul>
                 ) : (
                   <p className="text-xs text-[#475B50]">
-                    Roster details require Manage Members permission. You hold role{' '}
+                    <FeedText k="orgsFlow.dashboardRosterRestricted" />{' '}
                     <span className="font-semibold text-[#0F1F18]">
-                      {primaryMembership.membershipRole.replaceAll('_', ' ')}
+                      <LocalizedOrgRole role={primaryMembership.membershipRole} />
                     </span>
                     .
                   </p>
@@ -472,13 +492,16 @@ export default async function OrganizationDashboard({
               >
                 <div className="space-y-1">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-[#064E3B]">
-                    Organization Management
+                    <FeedText k="orgsFlow.dashboardOrgMgmtEyebrow" />
                   </p>
                   <h2 id="org-management-permissions-heading" className="text-base font-bold text-[#0F1F18]">
-                    Your Role Capabilities
+                    <FeedText k="orgsFlow.dashboardRoleCapabilities" />
                   </h2>
                   <p className="text-xs text-[#475B50]">
-                    Active role: <span className="font-semibold text-[#0F1F18]">{primaryMembership.membershipRole.replaceAll('_', ' ')}</span>
+                    <FeedText k="orgsFlow.dashboardActiveRole" />{' '}
+                    <span className="font-semibold text-[#0F1F18]">
+                      <LocalizedOrgRole role={primaryMembership.membershipRole} />
+                    </span>
                   </p>
                 </div>
 
@@ -501,7 +524,7 @@ export default async function OrganizationDashboard({
                             ) : (
                               <Lock className="size-3.5 text-[#475B50]" aria-hidden="true" />
                             )}
-                            <span>{item.title}</span>
+                            <span><FeedText k={item.titleKey} /></span>
                           </span>
                           <span
                             className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
@@ -510,11 +533,11 @@ export default async function OrganizationDashboard({
                                 : 'bg-[#F9FAF8] text-[#475B50]'
                             }`}
                           >
-                            {allowed ? 'Enabled' : 'Restricted'}
+                            <FeedText k={allowed ? 'orgsFlow.statusEnabled' : 'orgsFlow.statusRestricted'} />
                           </span>
                         </div>
                         <p className="text-[11px] leading-relaxed text-[#475B50]">
-                          {item.description}
+                          <FeedText k={item.descKey} />
                         </p>
                       </li>
                     );
@@ -526,7 +549,7 @@ export default async function OrganizationDashboard({
                     href={`/org/${primaryOrg.id}/manage`}
                     className="btn-tactile inline-flex min-h-11 w-full items-center justify-between rounded-xl bg-[#064E3B] px-4 text-xs font-semibold text-white hover:bg-[#043927]"
                   >
-                    <span>Open full management settings</span>
+                    <span><FeedText k="orgsFlow.dashboardOpenSettings" /></span>
                     <ArrowRight className="size-4" aria-hidden="true" />
                   </Link>
                 )}

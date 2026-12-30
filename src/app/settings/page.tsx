@@ -9,6 +9,8 @@ import { getOwnPersonalVerification } from '@/lib/server/personal-verification';
 import { getVisibleProfile } from '@/lib/server/profiles';
 import { searchTags } from '@/lib/server/tags';
 import { LiveProfileSettings, type SettingsSectionId } from '@/components/profile/LiveProfileSettings';
+import { DocumentTitle } from '@/components/layout/DocumentTitle';
+import { FeedText } from '@/components/feed/FeedText';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Profile settings', robots: { index: false, follow: false } };
@@ -34,9 +36,9 @@ export default async function SettingsPage({
   if (!getPublicSupabaseConfig()) {
     return (
       <p className="p-8 text-sm text-[#475B50]">
-        Profile settings are not configured.{' '}
+        <FeedText k="systemPages.settingsUnconfigured" />{' '}
         <Link href="/login" className="font-semibold text-[#064E3B] underline">
-          Return to sign in.
+          <FeedText k="systemPages.returnToSignIn" />
         </Link>
       </p>
     );
@@ -57,16 +59,17 @@ export default async function SettingsPage({
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
+      <DocumentTitle k="settings.title" />
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#DFE7E0] pb-4">
         <div>
           <Link href="/account" className="inline-flex min-h-10 items-center text-sm font-semibold text-[#064E3B] hover:underline">
-            Back to your account
+            <FeedText k="settings.backToAccount" />
           </Link>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#0F1F18] sm:text-3xl">
-            Profile settings
+            <FeedText k="settings.title" />
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-[#475B50]">
-            Manage your interests, tags, skills, affiliations, verification, and privacy in clean separated sections.
+            <FeedText k="settings.subtitle" />
           </p>
         </div>
       </div>

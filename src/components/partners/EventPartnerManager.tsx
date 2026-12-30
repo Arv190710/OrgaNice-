@@ -4,10 +4,11 @@ import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CheckCircle2, Clock, Handshake, Plus, XCircle } from 'lucide-react';
+import { useI18n } from '@/lib/i18n';
+import { LocalizedPartnerRole } from '@/components/ui/LocalizedLabels';
 import {
   PROMOTER_TYPES,
   partnerInvitationSchema,
-  promoterTypeLabels,
   type ManagedEventPartner,
   type PartnerRoleType,
 } from '@/lib/partners';
@@ -35,6 +36,7 @@ export function EventPartnerManager({
   organizations: PartnerOrganizationOption[];
   disabled?: boolean;
 }) {
+  const { t } = useI18n();
   const router = useRouter();
 
   const selectableOrgs = organizations.filter((org) => org.id !== hostOrganizationId);
@@ -67,7 +69,7 @@ export function EventPartnerManager({
       notes: notes.trim(),
     });
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message || 'Check the partner invitation details.');
+      setError(parsed.error.issues[0]?.message || t('partnersFlow.managerInviteError'));
       return;
     }
 
@@ -80,17 +82,17 @@ export function EventPartnerManager({
       });
       const result = await response.json();
       if (!response.ok) {
-        setError(result.error?.message || 'Partner invitation could not be sent.');
+        setError(result.error?.message || t('partnersFlow.managerInviteError'));
         return;
       }
       setSelectedOrgId('');
       setPartnerName('');
       setContactEmail('');
       setNotes('');
-      setMessage('Partner invitation sent. Partners appear publicly once they accept.');
+      setMessage(t('partnersFlow.managerInviteSuccess'));
       startTransition(() => router.refresh());
     } catch {
-      setError('The partner service is unavailable. Please try again.');
+      setError(t('partnersFlow.managerServiceError'));
     } finally {
       setPending(false);
     }
@@ -107,10 +109,10 @@ export function EventPartnerManager({
           className="flex items-center gap-2 text-xl font-semibold text-[#0C1712]"
         >
           <Handshake className="size-5 text-[#043927]" aria-hidden="true" />
-          <span>Promoters, sponsors &amp; event partners</span>
+          <span>{t('partnersFlow.managerHeading')}</span>
         </h2>
         <p className="text-sm text-[#4B5E54]">
-          Invite organizations or external partners. Only confirmed partners appear on the public event page.
+          {t('partnersFlow.managerDesc')}
         </p>
       </div>
 
@@ -118,7 +120,7 @@ export function EventPartnerManager({
         <form onSubmit={handleInvite} aria-busy={busy} className="space-y-4 rounded-xl border border-[rgba(4,57,39,0.12)] bg-[#FAFBF8] p-4 sm:p-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-sm font-medium text-[#0C1712]">
-              Registered partner organization (optional)
+              {t('partnersFlow.managerRegisteredOrg')}
               <select
                 value={selectedOrgId}
                 onChange={(e) => {
@@ -131,7 +133,7 @@ export function EventPartnerManager({
                 }}
                 className={fieldClass}
               >
-                <option value="">External or custom partner</option>
+                <option value="">{t('partnersFlow.managerExternalOption')}</option>
                 {selectableOrgs.map((org) => (
                   <option key={org.id} value={org.id}>
                     {org.name} ({org.category})
@@ -141,7 +143,7 @@ export function EventPartnerManager({
             </label>
 
             <label className="block text-sm font-medium text-[#0C1712]">
-              Partner role
+              {t('partnersFlow.managerPartnerRole')}
               <select
                 value={partnerType}
                 onChange={(e) => setPartnerType(e.target.value as PartnerRoleType)}
@@ -149,26 +151,26 @@ export function EventPartnerManager({
               >
                 {PROMOTER_TYPES.map((type) => (
                   <option key={type} value={type}>
-                    {promoterTypeLabels[type]}
+                    {t(`labels.partnerRole.${type}`)}
                   </option>
                 ))}
               </select>
             </label>
 
             <label className="block text-sm font-medium text-[#0C1712]">
-              Partner display name
+              {t('partnersFlow.managerDisplayName')}
               <input
                 type="text"
                 maxLength={150}
                 value={partnerName}
                 onChange={(e) => setPartnerName(e.target.value)}
-                placeholder="e.g. IndoStage Media & Promoters"
+                placeholder={t('partnersFlow.managerDisplayNamePlaceholder')}
                 className={fieldClass}
               />
             </label>
 
             <label className="block text-sm font-medium text-[#0C1712]">
-              Partner contact email (private, optional)
+              {t('partnersFlow.managerContactEmail')}
               <input
                 type="email"
                 maxLength={160}
@@ -181,13 +183,13 @@ export function EventPartnerManager({
           </div>
 
           <label className="block text-sm font-medium text-[#0C1712]">
-            Collaboration deliverables or scope (optional)
+            {t('partnersFlow.managerScopeLabel')}
             <textarea
               rows={3}
               maxLength={1000}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Describe promotion schedule, booth setup, media coverage, or sponsorship terms."
+              placeholder={t('partnersFlow.managerScopePlaceholder')}
               className={fieldClass}
             />
           </label>
@@ -209,26 +211,22 @@ export function EventPartnerManager({
             className="btn-tactile inline-flex min-h-11 items-center gap-2 rounded-full bg-[#043927] px-5 py-2 text-sm font-semibold text-white hover:bg-[#064E3B] disabled:opacity-50"
           >
             <Plus className="size-4" aria-hidden="true" />
-            <span>{busy ? 'Sending invitation...' : 'Invite partner'}</span>
+            <span>{busy ? t('partnersFlow.managerSendingInvite') : t('partnersFlow.managerInviteBtn')}</span>
           </button>
         </form>
       ) : (
         <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-950">
-          Partner invitations are closed because this event is cancelled.
+          {t('partnersFlow.managerClosedCancelled')}
         </p>
       )}
 
       <div className="space-y-3">
         <h3 className="text-sm font-bold text-[#0C1712]">
-          Partner invitation status ({invitations.length})
+          {t('partnersFlow.managerStatusHeading', { count: invitations.length })}
         </h3>
         {invitations.length > 0 ? (
           <ul className="space-y-3">
-            {invitations.map((inv) => {
-              const roleLabel =
-                promoterTypeLabels[inv.promoter_type as PartnerRoleType] ||
-                inv.promoter_type.replaceAll('_', ' ');
-              return (
+            {invitations.map((inv) => (
                 <li
                   key={inv.id}
                   className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-[rgba(4,57,39,0.12)] bg-[#FAFBF8] p-4"
@@ -238,7 +236,7 @@ export function EventPartnerManager({
                       {inv.promoter_name}
                     </p>
                     <p className="text-xs text-[#4B5E54]">
-                      {roleLabel}
+                      <LocalizedPartnerRole role={inv.promoter_type} />
                       {inv.contact_email ? ` · ${inv.contact_email}` : ''}
                     </p>
                     {inv.notes && <p className="text-xs text-[#0C1712]">{inv.notes}</p>}
@@ -247,7 +245,7 @@ export function EventPartnerManager({
                         href={`/org/${inv.organization_id}`}
                         className="inline-flex min-h-11 items-center text-xs font-semibold text-[#043927] underline"
                       >
-                        View organization profile
+                        {t('partnersFlow.managerViewOrg')}
                       </Link>
                     )}
                   </div>
@@ -269,19 +267,18 @@ export function EventPartnerManager({
                     )}
                     <span>
                       {inv.status === 'CONFIRMED'
-                        ? 'Confirmed'
+                        ? t('partnersFlow.managerStatusConfirmed')
                         : inv.status === 'REJECTED'
-                        ? 'Declined'
-                        : 'Pending response'}
+                        ? t('partnersFlow.managerStatusDeclined')
+                        : t('partnersFlow.managerStatusPending')}
                     </span>
                   </span>
                 </li>
-              );
-            })}
+              ))}
           </ul>
         ) : (
           <p className="rounded-xl border border-[rgba(4,57,39,0.12)] bg-[#FAFBF8] p-4 text-sm text-[#4B5E54]">
-            No partner invitations sent for this event yet.
+            {t('partnersFlow.managerEmptyInvites')}
           </p>
         )}
       </div>

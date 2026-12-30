@@ -3,38 +3,40 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Building2, Calendar, Compass, Home, User } from 'lucide-react';
+import { useI18n } from '@/lib/i18n';
 
 export function MobileBottomNav({ profileHref }: { profileHref?: string }) {
+  const { t } = useI18n();
   const pathname = usePathname();
   const resolvedProfileHref = profileHref || '/profile';
 
   const items = [
     {
-      label: 'Home',
+      label: t('shell.bottomNavHome'),
       href: '/feed',
       icon: Home,
       isActive: pathname === '/feed' || pathname.startsWith('/posts/'),
     },
     {
-      label: 'Explore',
+      label: t('shell.bottomNavExplore'),
       href: '/topics',
       icon: Compass,
       isActive: pathname.startsWith('/topics'),
     },
     {
-      label: 'Events',
+      label: t('shell.bottomNavEvents'),
       href: '/events',
       icon: Calendar,
       isActive: pathname.startsWith('/events') || pathname.startsWith('/journals'),
     },
     {
-      label: 'Orgs',
+      label: t('shell.bottomNavOrgs'),
       href: '/organizations',
       icon: Building2,
       isActive: pathname.startsWith('/organizations') || pathname.startsWith('/org/') || pathname === '/dashboard/org',
     },
     {
-      label: 'Profile',
+      label: t('shell.bottomNavProfile'),
       href: resolvedProfileHref,
       icon: User,
       isActive: pathname.startsWith('/profile') || pathname === '/account' || pathname === '/settings',
@@ -43,7 +45,7 @@ export function MobileBottomNav({ profileHref }: { profileHref?: string }) {
 
   return (
     <nav
-      aria-label="Mobile bottom navigation"
+      aria-label={t('shell.mobileBottomNavAria')}
       className="fixed bottom-0 left-0 right-0 z-40 flex h-16 items-center justify-around border-t border-[#DFE7E0] bg-white px-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_10px_rgba(4,57,39,0.06)] md:hidden"
     >
       {items.map((item) => {

@@ -9,10 +9,15 @@ import { decodeCommunityCursor, getCommunityHype, listCommunityPosts } from '@/l
 import { getGeneralUserDiscovery } from '@/lib/server/discovery';
 import type { HypeSlideItem } from '@/lib/ranking/hype';
 import { normalizeTag } from '@/lib/tags';
+import { translate } from '@/lib/translations';
+import { getServerLocale } from '@/lib/server/locale';
+import { DocumentTitle } from '@/components/layout/DocumentTitle';
+import { LocalizedEventCategory } from '@/components/ui/LocalizedLabels';
 import { CommunityPostCard } from '@/components/feed/CommunityPostCard';
 import { FeedComposerToggle } from '@/components/feed/FeedComposerToggle';
 import { FeedDiscoveryControls } from '@/components/feed/FeedDiscoveryControls';
 import { FeedSplitLayout } from '@/components/feed/FeedSplitLayout';
+import { FeedText } from '@/components/feed/FeedText';
 import { HypePreview } from '@/components/feed/HypePreview';
 import { InformationFirstEventCard } from '@/components/events/InformationFirstEventCard';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
@@ -21,11 +26,13 @@ import { MediaImage } from '@/components/ui/MediaImage';
 
 export const dynamic = 'force-dynamic';
 
-function formatDateTile(dateString: string) {
+function formatDateTile(dateString: string, locale: 'en' | 'id') {
   const parsed = new Date(`${dateString}T00:00:00Z`);
   if (Number.isNaN(parsed.getTime())) return { month: 'TBD', day: '--' };
   return {
-    month: parsed.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }).toUpperCase(),
+    month: parsed
+      .toLocaleString(locale === 'id' ? 'id-ID' : 'en-US', { month: 'short', timeZone: 'UTC' })
+      .toUpperCase(),
     day: String(parsed.getUTCDate()).padStart(2, '0'),
   };
 }
@@ -37,14 +44,13 @@ function getJakartaGreeting(): string {
     timeZone: 'Asia/Jakarta',
   }).format(new Date());
   const hour = Number(hourStr);
-  if (!Number.isNaN(hour) && hour < 12) return 'Good morning';
-  if (!Number.isNaN(hour) && hour < 17) return 'Good afternoon';
-  return 'Good evening';
+  if (!Number.isNaN(hour) && hour < 12) return 'feed.greeting.morning';
+  if (!Number.isNaN(hour) && hour < 17) return 'feed.greeting.afternoon';
+  return 'feed.greeting.evening';
 }
 
 function parseTab(raw: unknown, view: string): DiscoveryTab {
   if (view === 'FOLLOWING') return 'FOLLOWING';
-  if (view === 'SAVED') return 'SAVED';
   const val = typeof raw === 'string' ? raw.toUpperCase() : '';
   if (val === 'TRENDING' || val === 'FOLLOWING' || val === 'LATEST' || val === 'FOR_YOU') {
     return val;
@@ -133,14 +139,15 @@ export default async function FeedPage({
   if (!getPublicSupabaseConfig()) {
     return (
       <p className="p-8">
-        The community workspace is not configured.{' '}
+        <FeedText k="feedExtra.feedUnconfigured" />{' '}
         <Link href="/login" className="underline">
-          Sign in
+          <FeedText k="nav.signIn" />
         </Link>
       </p>
     );
   }
 
+  const locale = await getServerLocale();
   const rawParams = await searchParams;
   const parsed = communityFiltersSchema.safeParse({
     view: rawParams.view,
@@ -154,9 +161,11 @@ export default async function FeedPage({
   } catch {
     return (
       <div className="p-8">
-        <h1 className="text-2xl font-bold">Invalid feed filters</h1>
+        <h1 className="text-2xl font-bold">
+          <FeedText k="feedExtra.invalidFilters" />
+        </h1>
         <Link href="/feed" className="inline-flex min-h-11 items-center text-emerald-800 underline">
-          Reset feed filters
+          <FeedText k="feedExtra.resetFilters" />
         </Link>
       </div>
     );
@@ -196,7 +205,10 @@ export default async function FeedPage({
     hypeScore: item.score,
     tags: item.tags,
     href: item.href,
-    badgeLabel: item.kind === 'EVENT' ? 'Event' : 'Community post',
+    badgeLabel:
+      item.kind === 'EVENT'
+        ? translate(locale, 'labels.postType.EVENT')
+        : translate(locale, 'labels.postType.GENERAL'),
   }));
 
   const allowedPublishOrgs = discovery.accountOrganizations.filter(
@@ -248,6 +260,25 @@ export default async function FeedPage({
       ...(cursor ? { cursor } : {}),
     })}`;
 
+  const trendingToRender = discovery.recommendations.trendingForYou.slice(0, 3);
+  const shownTrendingIds = new Set(trendingToRender.map((item) => item.event.id));
+  const dedupedUpcoming = discovery.recommendations.upcomingNearYou.filter(
+    (item) => !shownTrendingIds.has(item.event.id)
+  );
+  const upcomingToRender = (
+    dedupedUpcoming.length > 0 ? dedupedUpcoming : discovery.recommendations.upcomingNearYou
+  ).slice(0, 2);
+  const shownIds = new Set([
+    ...shownTrendingIds,
+    ...upcomingToRender.map((item) => item.event.id),
+  ]);
+  const dedupedRecent = discovery.recommendations.recentlyAdded.filter(
+    (item) => !shownIds.has(item.event.id)
+  );
+  const recentToRender = (
+    dedupedRecent.length > 0 ? dedupedRecent : discovery.recommendations.recentlyAdded
+  ).slice(0, 2);
+
   const greetingBanner = (
     <div className="space-y-4">
       {/* Personalized Greeting & Contextual Multi-Role Identity */}
@@ -255,17 +286,14 @@ export default async function FeedPage({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-[#0F1F18] sm:text-[26px]">
-              {greeting}, {displayName}
+              <FeedText k={greeting} />, {displayName}
             </h1>
             <p className="mt-1 text-sm text-[#475B50]">
-              Here are events worth exploring based on your interests.
+              <FeedText k="feed.greeting.eventsSubtitle" />
             </p>
           </div>
-          {identity && (
+          {identity && (identity.profile.is_personal_verified || identity.profile.is_promoter) && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center rounded-full border border-[#DFE7E0] bg-[#F9FAF8] px-2.5 py-1 text-xs font-semibold text-[#0F1F18]">
-                General User
-              </span>
               <PersonalVerifiedBadge verified={identity.profile.is_personal_verified} />
               <PromoterOrgTag
                 isPromoter={identity.profile.is_promoter}
@@ -276,12 +304,12 @@ export default async function FeedPage({
           )}
         </div>
 
-        {identity && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DFE7E0]/70 pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DFE7E0]/70 pt-3">
+          {identity ? (
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
               <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#475B50]">
                 <Tag className="size-3.5 text-[#047857]" aria-hidden="true" />
-                <span>Interests:</span>
+                <span><FeedText k="feed.greeting.interestsLabel" /></span>
               </span>
               {interests.length > 0 ? (
                 interests.slice(0, 6).map((item) => {
@@ -297,26 +325,38 @@ export default async function FeedPage({
                   );
                 })
               ) : (
-                <span className="text-xs text-[#475B50]">None selected yet</span>
+                <span className="text-xs text-[#475B50]"><FeedText k="feed.greeting.noneSelectedYet" /></span>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
-              {activeLocation && (
-                <span className="inline-flex items-center gap-1 text-[#475B50]">
-                  <MapPin className="size-3.5 text-[#047857]" aria-hidden="true" />
-                  <span>{activeLocation}</span>
-                </span>
-              )}
-              <Link href="/settings?section=interests#profile-topics-heading" className="text-[#064E3B] hover:underline">
-                Customize interests
-              </Link>
-            </div>
+          ) : (
+            <div />
+          )}
+          <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
+            {activeLocation && (
+              <span className="inline-flex items-center gap-1 text-[#475B50]">
+                <MapPin className="size-3.5 text-[#047857]" aria-hidden="true" />
+                <span>{activeLocation}</span>
+              </span>
+            )}
+            <a href="#community-activity-heading" className="text-[#064E3B] hover:underline">
+              <FeedText k="feedExtra.jumpToCommunity" />
+            </a>
+            {identity && (
+              <>
+                <Link href="/saved" className="text-[#064E3B] hover:underline">
+                  <FeedText k="feedExtra.viewSaved" />
+                </Link>
+                <Link href="/settings?section=interests#profile-topics-heading" className="text-[#064E3B] hover:underline">
+                  <FeedText k="feed.greeting.customizeInterests" />
+                </Link>
+              </>
+            )}
           </div>
-        )}
+        </div>
       </header>
 
       {/* Community Hype Dashboard directly below greeting */}
-      <HypePreview slides={slides} live />
+      <HypePreview slides={slides} live compact />
 
       {/* Compact Event Discovery Tabs & Filter Drawer (without duplicate search box) */}
       <FeedDiscoveryControls
@@ -334,49 +374,21 @@ export default async function FeedPage({
 
   const centerDiscoveryAndPosts = (
     <div className="space-y-6">
-        {filters.view === 'SAVED' ? (
-          <section aria-labelledby="saved-events-heading" className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 id="saved-events-heading" className="text-lg font-bold text-[#0F1F18]">
-                Saved Events
-              </h2>
-              <Link href="/events" className="text-xs font-semibold text-[#064E3B] hover:underline">
-                Browse all events
-              </Link>
-            </div>
-            {discovery.savedEvents.length > 0 ? (
-              <div className="space-y-3">
-                {discovery.savedEvents.map((event) => (
-                  <InformationFirstEventCard
-                    key={event.id}
-                    event={event}
-                    isAuthenticated={Boolean(identity)}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-[#DFE7E0] bg-white p-5">
-                <p className="text-sm font-semibold text-[#0F1F18]">No saved events yet</p>
-                <p className="mt-1 text-xs text-[#475B50]">
-                  Save upcoming events from your discovery feed to keep quick access here.
-                </p>
-              </div>
-            )}
-          </section>
-        ) : hasExplicitEventFilter ? (
+        {hasExplicitEventFilter ? (
           <section aria-labelledby="filtered-events-heading" className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 id="filtered-events-heading" className="text-lg font-bold text-[#0F1F18]">
                 {discoveryTab === 'FOLLOWING'
-                  ? 'Events from Organizations You Follow'
+                  ? <FeedText k="feed.discovery.followingEventsHeading" />
                   : discoveryTab === 'TRENDING'
-                    ? 'Trending Events'
+                    ? <FeedText k="feedExtra.trendingEventsHeading" />
                     : discoveryTab === 'LATEST'
-                      ? 'Latest Events'
-                      : 'Filtered Events'}
+                      ? <FeedText k="feedExtra.latestEventsHeading" />
+                      : <FeedText k="feedExtra.filteredEventsHeading" />}
               </h2>
               <span className="text-xs font-medium text-[#475B50]">
-                {filteredEvents.length} {filteredEvents.length === 1 ? 'event' : 'events'}
+                {filteredEvents.length}{' '}
+                <FeedText k={filteredEvents.length === 1 ? 'feed.discovery.eventCountOne' : 'feed.discovery.eventCountMany'} />
               </span>
             </div>
 
@@ -395,12 +407,14 @@ export default async function FeedPage({
               </div>
             ) : (
               <div className="rounded-2xl border border-[#DFE7E0] bg-white p-5 space-y-2">
-                <p className="text-sm font-semibold text-[#0F1F18]">No events match those filters</p>
+                <p className="text-sm font-semibold text-[#0F1F18]">
+                  <FeedText k="feed.discovery.noEventsMatchFilters" />
+                </p>
                 <p className="text-xs text-[#475B50]">
-                  Try clearing one or more tags, broadening your area, or browsing all public events.
+                  <FeedText k="feed.discovery.clearDiscoveryFiltersHint" />
                 </p>
                 <Link href="/feed" className="inline-flex min-h-9 items-center text-xs font-semibold text-[#064E3B] underline">
-                  Reset discovery filters
+                  <FeedText k="feed.discovery.resetDiscoveryFilters" />
                 </Link>
               </div>
             )}
@@ -412,18 +426,18 @@ export default async function FeedPage({
               <div className="flex items-end justify-between gap-2">
                 <div>
                   <h2 id="trending-for-you-heading" className="text-lg font-bold tracking-tight text-[#0F1F18]">
-                    Trending for You
+                    <FeedText k="feed.trending.heading" />
                   </h2>
                   <p className="text-xs text-[#475B50]">
-                    Active upcoming events ranked from registrations, saves, and your interest tags.
+                    <FeedText k="feed.trending.subtitle" />
                   </p>
                 </div>
                 <Link href="/feed?tab=TRENDING" className="text-xs font-semibold text-[#064E3B] hover:underline">
-                  See trending
+                  <FeedText k="feed.trending.seeTrending" />
                 </Link>
               </div>
               <div className="space-y-3">
-                {discovery.recommendations.trendingForYou.slice(0, 3).map((item) => (
+                {trendingToRender.map((item) => (
                   <InformationFirstEventCard
                     key={item.event.id}
                     event={item.event}
@@ -441,14 +455,14 @@ export default async function FeedPage({
               <div className="flex items-end justify-between gap-2">
                 <div>
                   <h2 id="popular-interests-heading" className="text-lg font-bold tracking-tight text-[#0F1F18]">
-                    Popular in Your Interests
+                    <FeedText k="feed.popularInterests.heading" />
                   </h2>
                   <p className="text-xs text-[#475B50]">
-                    Events matching your primary and secondary topics, regardless of crowd size.
+                    <FeedText k="feed.popularInterests.subtitle" />
                   </p>
                 </div>
                 <Link href="/settings#profile-topics-heading" className="text-xs font-semibold text-[#064E3B] hover:underline">
-                  Edit interests
+                  <FeedText k="settings.editInterests" />
                 </Link>
               </div>
 
@@ -467,19 +481,23 @@ export default async function FeedPage({
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DFE7E0] bg-white p-4">
                   <div className="space-y-0.5">
                     <p className="text-sm font-semibold text-[#0F1F18]">
-                      {interests.length > 0
-                        ? 'No upcoming events directly match those tags yet'
-                        : 'Select interests to unlock tailored event picks'}
+                      <FeedText
+                        k={
+                          interests.length > 0
+                            ? 'feed.popularInterests.emptyWithInterests'
+                            : 'feed.popularInterests.emptyNoInterests'
+                        }
+                      />
                     </p>
                     <p className="text-xs text-[#475B50]">
-                      Choose primary and secondary interests in your profile preferences.
+                      <FeedText k="feed.popularInterests.emptyDesc" />
                     </p>
                   </div>
                   <Link
                     href="/settings#profile-topics-heading"
                     className="inline-flex min-h-10 items-center rounded-lg border border-[#047857] bg-[#EEF5F0] px-3.5 text-xs font-semibold text-[#064E3B] hover:bg-[#E1EDE4]"
                   >
-                    Customize interests
+                    <FeedText k="feed.greeting.customizeInterests" />
                   </Link>
                 </div>
               )}
@@ -491,19 +509,19 @@ export default async function FeedPage({
                 <div className="flex items-end justify-between gap-2">
                   <div>
                     <h2 id="upcoming-area-heading" className="text-lg font-bold tracking-tight text-[#0F1F18]">
-                      Upcoming in Your Area{activeLocation ? ` · ${activeLocation}` : ''}
+                      <FeedText k="feed.upcomingArea.heading" />{activeLocation ? ` · ${activeLocation}` : ''}
                     </h2>
                     <p className="text-xs text-[#475B50]">
-                      Local and accessible sessions matched to your preferred location.
+                      <FeedText k="feed.upcomingArea.subtitle" />
                     </p>
                   </div>
                   <Link href="/settings#profile-basics-heading" className="text-xs font-semibold text-[#064E3B] hover:underline">
-                    Change location
+                    <FeedText k="feed.upcomingArea.changeLocation" />
                   </Link>
                 </div>
-                {discovery.recommendations.upcomingNearYou.length > 0 ? (
+                {upcomingToRender.length > 0 ? (
                   <div className="space-y-3">
-                    {discovery.recommendations.upcomingNearYou.slice(0, 2).map((item) => (
+                    {upcomingToRender.map((item) => (
                       <InformationFirstEventCard
                         key={`loc-${item.event.id}`}
                         event={item.event}
@@ -514,28 +532,28 @@ export default async function FeedPage({
                   </div>
                 ) : (
                   <p className="rounded-xl border border-[#DFE7E0] bg-white px-4 py-3 text-xs text-[#475B50]">
-                    No upcoming events listed for &ldquo;{activeLocation}&rdquo; yet.
+                    <FeedText k="feed.upcomingArea.emptyPrefix" /> &ldquo;{activeLocation}&rdquo;.
                   </p>
                 )}
               </section>
             )}
 
             {/* D. Recently Added & E. Discover Something New */}
-            {discovery.recommendations.recentlyAdded.length > 0 && (
+            {recentToRender.length > 0 && (
               <section aria-labelledby="recently-added-heading" className="space-y-3">
                 <div className="flex items-end justify-between gap-2">
                   <div>
                     <h2 id="recently-added-heading" className="text-lg font-bold tracking-tight text-[#0F1F18]">
-                      Recently Added
+                      <FeedText k="feed.recentlyAdded.heading" />
                     </h2>
-                    <p className="text-xs text-[#475B50]">Freshly updated public events across communities.</p>
+                    <p className="text-xs text-[#475B50]"><FeedText k="feed.recentlyAdded.subtitle" /></p>
                   </div>
                   <Link href="/feed?tab=LATEST" className="text-xs font-semibold text-[#064E3B] hover:underline">
-                    View latest
+                    <FeedText k="feed.recentlyAdded.viewLatest" />
                   </Link>
                 </div>
                 <div className="space-y-3">
-                  {discovery.recommendations.recentlyAdded.slice(0, 2).map((item) => (
+                  {recentToRender.map((item) => (
                     <InformationFirstEventCard
                       key={`rec-${item.event.id}`}
                       event={item.event}
@@ -553,14 +571,14 @@ export default async function FeedPage({
                   <div>
                     <h2 id="discover-new-heading" className="inline-flex items-center gap-1.5 text-lg font-bold tracking-tight text-[#0F1F18]">
                       <Compass className="size-4 text-[#047857]" aria-hidden="true" />
-                      <span>Discover Something New</span>
+                      <span><FeedText k="feed.discoverNew.heading" /></span>
                     </h2>
                     <p className="text-xs text-[#475B50]">
-                      Events outside your saved interests so you can explore adjacent communities.
+                      <FeedText k="feed.discoverNew.subtitle" />
                     </p>
                   </div>
                   <Link href="/topics" className="text-xs font-semibold text-[#064E3B] hover:underline">
-                    Browse all tags
+                    <FeedText k="feed.discoverNew.browseAllTags" />
                   </Link>
                 </div>
                 <div className="space-y-3">
@@ -580,16 +598,16 @@ export default async function FeedPage({
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DFE7E0] bg-white p-4">
             <div className="space-y-0.5">
-              <p className="text-sm font-semibold text-[#0F1F18]">Event recommendations activate as events publish</p>
+              <p className="text-sm font-semibold text-[#0F1F18]"><FeedText k="feed.noEvents.heading" /></p>
               <p className="text-xs text-[#475B50]">
-                Set your preferred location and interest tags now so new events surface automatically.
+                <FeedText k="feed.noEvents.subtitle" />
               </p>
             </div>
             <Link
               href="/settings#profile-topics-heading"
               className="inline-flex min-h-10 items-center rounded-lg border border-[#047857] bg-[#EEF5F0] px-3.5 text-xs font-semibold text-[#064E3B] hover:bg-[#E1EDE4]"
             >
-              Edit interests
+              <FeedText k="settings.editInterests" />
             </Link>
           </div>
         )}
@@ -599,10 +617,10 @@ export default async function FeedPage({
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <h2 id="community-activity-heading" className="text-lg font-bold tracking-tight text-[#0F1F18]">
-                Community Activity
+                <FeedText k="feed.activity.heading" />
               </h2>
               <p className="text-xs text-[#475B50]">
-                Updates, recaps, and discussions shared by organizations and members.
+                <FeedText k="feed.activity.subtitle" />
               </p>
             </div>
             <Link href="/archives" className="text-xs font-semibold text-[#064E3B] hover:underline">
@@ -622,13 +640,13 @@ export default async function FeedPage({
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DFE7E0] bg-white p-4">
               <p className="text-sm text-[#475B50]">
-                Sign in as a General User to share updates, comment, and save posts.
+                <FeedText k="feed.activity.signInPrompt" />
               </p>
               <Link
                 href="/login?next=%2Ffeed%23compose"
                 className="btn-tactile inline-flex min-h-11 items-center rounded-xl bg-[#064E3B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#043927]"
               >
-                Sign in to post
+                <FeedText k="feed.activity.signInToPost" />
               </Link>
             </div>
           )}
@@ -636,10 +654,10 @@ export default async function FeedPage({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <nav aria-label="Feed views" className="flex flex-wrap gap-1.5">
               {[
-                ['FOR_YOU', 'For you'],
-                ['FOLLOWING', 'Following'],
-                ['SAVED', 'Saved posts'],
-              ].map(([value, label]) => (
+                ['FOR_YOU', 'feed.discovery.forYou'],
+                ['FOLLOWING', 'feed.discovery.following'],
+                ['SAVED', 'feed.views.savedPosts'],
+              ].map(([value, labelKey]) => (
                 <Link
                   key={value}
                   href={href(value)}
@@ -650,7 +668,7 @@ export default async function FeedPage({
                       : 'border-[#DFE7E0] bg-white text-[#0F1F18] hover:bg-[#EEF5F0]'
                   }`}
                 >
-                  {label}
+                  <FeedText k={labelKey} />
                 </Link>
               ))}
             </nav>
@@ -658,32 +676,32 @@ export default async function FeedPage({
             <form
               action="/feed"
               aria-label="Filter feed by topic"
-              className="flex flex-wrap items-center gap-2"
+              className="relative flex flex-wrap items-center gap-2"
             >
               <input type="hidden" name="view" value={filters.view} />
               <label htmlFor="feed-topic-tag" className="sr-only">
-                Topic tag
+                <FeedText k="feedExtra.topicTagSrOnly" />
               </label>
               <input
                 id="feed-topic-tag"
                 name="tag"
                 defaultValue={filters.tag}
                 maxLength={100}
-                placeholder="#robotics"
+                placeholder={translate(locale, 'feedExtra.filterTopicPlaceholder')}
                 className="min-h-10 w-36 rounded-lg border border-[#DFE7E0] bg-white px-3 text-xs text-[#0F1F18] placeholder-[#475B50] focus:border-[#064E3B] focus-visible:outline-none sm:w-44"
               />
               <button
                 type="submit"
                 className="btn-tactile min-h-10 rounded-lg border border-[#CFE0D4] bg-white px-3.5 text-xs font-semibold text-[#064E3B] hover:bg-[#EEF5F0]"
               >
-                Filter topic
+                <FeedText k="feedExtra.filterTopicBtn" />
               </button>
               {filters.tag && (
                 <Link
                   href={`/feed?view=${filters.view}`}
                   className="inline-flex min-h-10 items-center text-xs font-semibold text-[#064E3B] underline"
                 >
-                  Clear topic
+                  <FeedText k="feedExtra.clearTopic" />
                 </Link>
               )}
             </form>
@@ -692,10 +710,10 @@ export default async function FeedPage({
           {filters.view === 'FOR_YOU' && (
             <details className="text-sm text-[#475B50]">
               <summary className="flex min-h-10 cursor-pointer items-center font-medium">
-                Why these posts appear
+                <FeedText k="feed.ranking.summary" />
               </summary>
               <p className="mt-1 text-xs leading-relaxed">
-                Audience access comes first. Ranking combines your follows, saved topics/skills, freshness, recorded engagement and institutional representation, with a penalty for opened posts. Following is chronological.
+                <FeedText k="feed.ranking.description" />
               </p>
             </details>
           )}
@@ -708,30 +726,30 @@ export default async function FeedPage({
             <div className="space-y-3 rounded-2xl border border-[#DFE7E0] bg-white p-5">
               <h2 className="text-lg font-semibold text-[#0F1F18]">
                 {filters.view === 'FOLLOWING'
-                  ? 'No updates from your follows yet'
+                  ? <FeedText k="feed.views.noFollowingUpdatesTitle" />
                   : filters.view === 'SAVED'
-                    ? 'No saved posts on this page'
-                    : 'No matching community updates yet'}
+                    ? <FeedText k="feed.views.noSavedPostsTitle" />
+                    : <FeedText k="feedExtra.noCommunityUpdates" />}
               </h2>
               <p className="text-sm text-[#475B50]">
                 {filters.view === 'FOLLOWING'
-                  ? 'Follow people or organizations from Connections, then return here.'
+                  ? <FeedText k="feed.views.noFollowingUpdatesDesc" />
                   : filters.view === 'SAVED'
-                    ? 'Save an update you can access. Saved content still follows its current audience permissions.'
-                    : 'Share an update or clear the topic filter to explore more.'}
+                    ? <FeedText k="feed.views.noSavedPostsDesc" />
+                    : <FeedText k="feedExtra.noCommunityUpdatesDesc" />}
               </p>
               <Link
                 href={filters.view === 'FOLLOWING' ? '/connections' : '/feed#compose'}
                 className="inline-flex min-h-10 items-center font-semibold text-[#064E3B] underline"
               >
-                {filters.view === 'FOLLOWING' ? 'Find your community' : 'Share an update'}
+                {filters.view === 'FOLLOWING' ? <FeedText k="feed.views.findCommunity" /> : <FeedText k="feed.views.shareAnUpdate" />}
               </Link>
               {!identity && (
                 <Link
                   href="/login?next=%2Ffeed"
                   className="ml-4 inline-flex min-h-10 items-center font-semibold text-[#064E3B] underline"
                 >
-                  Sign in
+                  <FeedText k="nav.signIn" />
                 </Link>
               )}
             </div>
@@ -742,7 +760,7 @@ export default async function FeedPage({
               href={href(filters.view, page.nextCursor)}
               className="inline-flex min-h-11 items-center font-semibold text-[#064E3B] underline"
             >
-              More posts
+              <FeedText k="feedExtra.morePosts" />
             </Link>
           )}
         </section>
@@ -755,10 +773,10 @@ export default async function FeedPage({
               <section aria-labelledby="live-upcoming" className="editorial-surface rounded-2xl p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <h2 id="live-upcoming" className="text-sm font-bold text-[#0F1F18]">
-                    Upcoming Events
+                    <FeedText k="feed.sidebar.upcomingEvents" />
                   </h2>
                   <Link href="/events" className="text-xs font-semibold text-[#064E3B] hover:underline">
-                    See all
+                    <FeedText k="feed.sidebar.seeAll" />
                   </Link>
                 </div>
                 {discovery.events.filter((e) => !e.cancelled_at).length > 0 ? (
@@ -767,7 +785,7 @@ export default async function FeedPage({
                       .filter((event) => !event.cancelled_at)
                       .slice(0, 2)
                       .map((event) => {
-                        const tile = formatDateTile(event.event_date);
+                        const tile = formatDateTile(event.event_date, locale);
                         const thumb = event.poster_url || '/images/ui/event-thumb-community.jpg';
                         return (
                           <li
@@ -796,7 +814,7 @@ export default async function FeedPage({
                       })}
                   </ul>
                 ) : (
-                  <p className="text-xs text-[#475B50]">No upcoming events listed yet.</p>
+                  <p className="text-xs text-[#475B50]"><FeedText k="feed.sidebar.noUpcomingEvents" /></p>
                 )}
               </section>
 
@@ -805,10 +823,10 @@ export default async function FeedPage({
                 <section aria-labelledby="followed-orgs-heading" className="editorial-surface rounded-2xl p-3.5 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <h2 id="followed-orgs-heading" className="text-sm font-bold text-[#0F1F18]">
-                      Organizations You Follow
+                      <FeedText k="feed.sidebar.orgsYouFollow" />
                     </h2>
                     <Link href="/connections?mode=ORGANIZATIONS&following=FOLLOWING" className="text-xs font-semibold text-[#064E3B] hover:underline">
-                      Manage
+                      <FeedText k="feed.sidebar.manage" />
                     </Link>
                   </div>
                   {discovery.followedOrganizations.length > 0 ? (
@@ -823,14 +841,16 @@ export default async function FeedPage({
                             <Link href={`/org/${org.slug}`} className="block truncate text-xs font-bold text-[#0F1F18] hover:text-[#064E3B]">
                               {org.name}
                             </Link>
-                            <p className="truncate text-[11px] text-[#475B50]">{org.category}</p>
+                            <p className="truncate text-[11px] text-[#475B50]">
+                              <LocalizedEventCategory category={org.category} />
+                            </p>
                           </div>
                         </li>
                       ))}
                     </ul>
                   ) : (
                     <p className="text-xs text-[#475B50]">
-                      Follow public communities to prioritize them here.
+                      <FeedText k="feed.sidebar.followedOrgsEmpty" />
                     </p>
                   )}
                 </section>
@@ -840,10 +860,10 @@ export default async function FeedPage({
               <section aria-labelledby="live-recommended" className="editorial-surface rounded-2xl p-3.5 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <h2 id="live-recommended" className="text-sm font-bold text-[#0F1F18]">
-                    Suggested Organizations
+                    <FeedText k="feed.sidebar.suggestedOrgs" />
                   </h2>
                   <Link href="/organizations" className="text-xs font-semibold text-[#064E3B] hover:underline">
-                    See all
+                    <FeedText k="feed.sidebar.seeAll" />
                   </Link>
                 </div>
                 {discovery.suggestedOrganizations.length > 0 ? (
@@ -865,24 +885,39 @@ export default async function FeedPage({
                             <OrganizationVerifiedBadge verified={org.verifiedStatus === 'VERIFIED'} compact />
                           </div>
                           <p className="truncate text-[11px] text-[#475B50]">
-                            {org.category} · {org.memberCount} {org.memberCount === 1 ? 'member' : 'members'}
+                            <LocalizedEventCategory category={org.category} /> ·{' '}
+                            <FeedText
+                              k="feedExtra.memberCount"
+                              values={{
+                                count: org.memberCount,
+                                word: translate(
+                                  locale,
+                                  org.memberCount === 1 ? 'feedExtra.memberOne' : 'feedExtra.memberMany'
+                                ),
+                              }}
+                            />
                           </p>
                         </div>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-xs text-[#475B50]">No new suggestions yet.</p>
+                  <p className="text-xs text-[#475B50]">
+                    <FeedText k="feedExtra.noSuggestions" />
+                  </p>
                 )}
               </section>
             </div>
           );
 
   return (
-    <FeedSplitLayout
-      centerTopBar={greetingBanner}
-      centerBody={centerDiscoveryAndPosts}
-      rightRailBody={rightRailBody}
-    />
+    <>
+      <DocumentTitle k="nav.home" />
+      <FeedSplitLayout
+        centerTopBar={greetingBanner}
+        centerBody={centerDiscoveryAndPosts}
+        rightRailBody={rightRailBody}
+      />
+    </>
   );
 }

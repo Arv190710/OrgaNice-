@@ -7,6 +7,7 @@ const PROTECTED_PREFIXES = [
   '/account',
   '/settings',
   '/onboarding',
+  '/saved',
   '/dashboard/org',
   '/dashboard/admin',
   '/notula',

@@ -3,6 +3,7 @@ import { getServerReadClient } from '../auth/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../auth/database';
 import type {
+  ConfirmedPromotionPartnership,
   DiscoverableCollaborationTarget,
   DiscoverablePromotionOrg,
   IncomingPartnerInvitation,
@@ -13,6 +14,7 @@ import type {
   PromoterCollaborationRequest,
   PublicEventPartner,
 } from '../partners';
+import type { VisibleEvent } from '../events';
 
 export async function listPublicEventPartners(eventId: string): Promise<PublicEventPartner[]> {
   const client = await getServerReadClient();
@@ -99,4 +101,52 @@ export async function listOrganizationCollaborationRequests(
   });
   if (error) return [];
   return (data || []) as OrganizationCollaborationRequest[];
+}
+
+export async function listPromotionOrganizationPartnerships(
+  organizationId: string
+): Promise<ConfirmedPromotionPartnership[]> {
+  const client = await getServerReadClient();
+  if (!client) return [];
+  try {
+    const { data, error } = await client.rpc('visible_events', {
+      search_text: '',
+      category_filter: 'ALL',
+      format_filter: 'ALL',
+      fee_filter: 'ALL',
+      period_filter: 'ALL',
+      page_size: 36,
+    });
+    if (error || !Array.isArray(data) || data.length === 0) return [];
+    const candidateEvents = (data as VisibleEvent[]).filter((ev) => ev.organization_id !== organizationId);
+    const partnerLists = await Promise.all(
+      candidateEvents.map(async (event) => ({
+        event,
+        partners: await listPublicEventPartners(event.id),
+      }))
+    );
+
+    const confirmed: ConfirmedPromotionPartnership[] = [];
+    for (const { event, partners } of partnerLists) {
+      for (const partner of partners) {
+        if (partner.organization_id === organizationId) {
+          confirmed.push({
+            eventId: event.id,
+            eventTitle: event.title,
+            eventDate: event.event_date,
+            eventTime: event.event_time,
+            location: event.location,
+            isOnline: Boolean(event.is_online),
+            hostOrganizationName: event.organization_name,
+            hostOrganizationSlug: event.organization_slug,
+            organizerVerified: Boolean(event.organizer_verified),
+            partnerRole: partner.promoter_type,
+          });
+        }
+      }
+    }
+    return confirmed;
+  } catch {
+    return [];
+  }
 }

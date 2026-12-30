@@ -21,6 +21,8 @@ import { AccountControls } from '@/components/auth/AccountControls';
 import { AccountQuickProfileForm } from '@/components/auth/AccountQuickProfileForm';
 import { OrganizationSetup } from '@/components/auth/OrganizationSetup';
 import { PersonalVerifiedBadge } from '@/components/ui/IdentityBadges';
+import { FeedText } from '@/components/feed/FeedText';
+import { AccountDocumentTitle } from './AccountDocumentTitle';
 
 export const metadata: Metadata = { title: 'Your account', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -46,38 +48,39 @@ export default async function AccountPage() {
   const quickDestinations = [
     {
       href: '/settings',
-      label: 'Customize your profile',
-      hint: 'Topics, priorities & privacy',
+      labelKey: 'account.shortcuts.settingsLabel',
+      hintKey: 'account.shortcuts.settingsHint',
       icon: SlidersHorizontal,
     },
     {
       href: `/profile/${identity.userId}`,
-      label: 'View your profile',
-      hint: 'Public profile & showcase',
+      labelKey: 'account.shortcuts.profileLabel',
+      hintKey: 'account.shortcuts.profileHint',
       icon: UserRound,
     },
     {
       href: '/partners',
-      label: 'Open Promoter workspace',
-      hint: 'Campaigns & collaborations',
+      labelKey: 'account.shortcuts.partnersLabel',
+      hintKey: 'account.shortcuts.partnersHint',
       icon: Megaphone,
     },
     {
       href: '/events',
-      label: 'Browse and publish events',
-      hint: 'Upcoming & trending events',
+      labelKey: 'account.shortcuts.eventsLabel',
+      hintKey: 'account.shortcuts.eventsHint',
       icon: CalendarDays,
     },
     {
       href: '/feed',
-      label: 'Open community feed',
-      hint: 'Main discovery dashboard',
+      labelKey: 'account.shortcuts.feedLabel',
+      hintKey: 'account.shortcuts.feedHint',
       icon: Compass,
     },
   ];
 
   return (
     <div className="min-h-full bg-[#F9FAF8] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <AccountDocumentTitle />
       <div className="mx-auto w-full max-w-5xl space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#DFE7E0] pb-4">
           <div className="flex flex-wrap items-center gap-3">
@@ -86,7 +89,7 @@ export default async function AccountPage() {
               className="btn-tactile inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#DFE7E0] bg-white px-4 text-sm font-semibold text-[#0F1F18] shadow-[var(--shadow-card)] hover:border-[#047857] hover:bg-[#EEF5F0]"
             >
               <ArrowLeft className="size-4 text-[#064E3B]" aria-hidden="true" />
-              <span>Back</span>
+              <span><FeedText k="common.back" /></span>
             </Link>
             <Link href="/" className="inline-flex min-h-11 items-center px-1">
               <Image
@@ -104,21 +107,21 @@ export default async function AccountPage() {
               href={`/profile/${identity.userId}`}
               className="inline-flex min-h-11 items-center rounded-xl border border-[#DFE7E0] bg-white px-4 text-sm font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0]"
             >
-              Public profile
+              <FeedText k="account.publicProfile" />
             </Link>
             <Link
               href="/settings#profile-topics-heading"
               className="btn-tactile inline-flex min-h-11 items-center rounded-xl bg-[#064E3B] px-4 text-sm font-semibold text-white hover:bg-[#043927]"
             >
-              Edit interests &amp; tags
+              <FeedText k="account.editInterestsTags" />
             </Link>
           </div>
         </header>
 
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F1F18] sm:text-3xl">Your account</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1F18] sm:text-3xl"><FeedText k="account.title" /></h1>
           <p className="text-sm text-[#475B50]">
-            Personalize your photo, name, high school or institution, organization affiliations, and verification status.
+            <FeedText k="account.subtitle" />
           </p>
         </div>
 
@@ -155,7 +158,7 @@ export default async function AccountPage() {
                     <ShieldCheck className="size-4.5" aria-hidden="true" />
                   </span>
                   <h2 id="account-verification-heading" className="text-base font-bold text-[#0F1F18]">
-                    Personal Identity Verification
+                    <FeedText k="account.personalVerificationTitle" />
                   </h2>
                 </div>
                 <PersonalVerifiedBadge verified={identity.profile.is_personal_verified} />
@@ -163,8 +166,8 @@ export default async function AccountPage() {
 
               <p className="text-sm leading-relaxed text-[#475B50]">
                 {identity.profile.is_personal_verified
-                  ? 'Your personal identity and affiliation are verified. This is separate from organization verification.'
-                  : 'Submit private identity and affiliation evidence to earn a personal verified check.'}
+                  ? <FeedText k="account.verifiedLong" />
+                  : <FeedText k="account.personalVerificationDesc" />}
               </p>
 
               <div className="flex flex-wrap gap-2.5 pt-1">
@@ -172,7 +175,7 @@ export default async function AccountPage() {
                   href="/identity/verification"
                   className="btn-tactile inline-flex min-h-11 items-center rounded-xl bg-[#064E3B] px-4 text-xs font-semibold text-white hover:bg-[#043927]"
                 >
-                  {identity.profile.is_personal_verified ? 'View verification status' : 'Submit personal verification'}
+                  {identity.profile.is_personal_verified ? <FeedText k="account.viewVerificationStatus" /> : <FeedText k="account.submitPersonalVerification" />}
                 </Link>
                 {identity.profile.role === 'PLATFORM_ADMIN' && (
                   <>
@@ -189,6 +192,12 @@ export default async function AccountPage() {
                       Review verification queue
                     </Link>
                   </>
+                  <Link
+                    href="/identity/review"
+                    className="inline-flex min-h-11 items-center rounded-xl border border-[#DFE7E0] bg-[#F9FAF8] px-4 text-xs font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0]"
+                  >
+                    <FeedText k="account.reviewQueueCta" />
+                  </Link>
                 )}
               </div>
             </section>
@@ -204,10 +213,10 @@ export default async function AccountPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 id="account-workspaces-heading" className="text-base font-bold text-[#0F1F18]">
-                Workspaces &amp; Shortcuts
+                <FeedText k="account.workspacesTitle" />
               </h2>
               <p className="text-xs text-[#475B50]">
-                Jump directly into full interest controls, your public card, Promoter tools, events, or the main feed.
+                <FeedText k="account.workspacesSubtitle" />
               </p>
             </div>
           </div>
@@ -228,11 +237,11 @@ export default async function AccountPage() {
                       <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-[#DFE7E0] bg-white text-[#047857]">
                         <Icon className="size-4" aria-hidden="true" />
                       </span>
-                      <span>{dest.label}</span>
+                      <span><FeedText k={dest.labelKey} /></span>
                     </span>
                     <ChevronRight className="size-4 shrink-0 text-[#475B50]" aria-hidden="true" />
                   </Link>
-                  <p className="pl-10 text-xs text-[#475B50]">{dest.hint}</p>
+                  <p className="pl-10 text-xs text-[#475B50]"><FeedText k={dest.hintKey} /></p>
                 </div>
               );
             })}
@@ -241,7 +250,7 @@ export default async function AccountPage() {
 
         <footer className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#DFE7E0] bg-white px-5 py-4 shadow-[var(--shadow-card)]">
           <p className="text-xs text-[#475B50]">
-            Signed in as <span className="font-semibold text-[#0F1F18]">{identity.profile.email}</span>
+            <FeedText k="account.signedInAs" /> <span className="font-semibold text-[#0F1F18]">{identity.profile.email}</span>
           </p>
           <AccountControls />
         </footer>

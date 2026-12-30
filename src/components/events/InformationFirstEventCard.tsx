@@ -1,12 +1,18 @@
+'use client';
+
 import Link from 'next/link';
 import { Calendar, Globe, MapPin, TrendingUp, Users } from 'lucide-react';
-import { eventCategoryLabels, type EventCategory } from '@/lib/event-categories';
+import { useI18n } from '@/lib/i18n';
 import type { VisibleEvent } from '@/lib/events';
 import { cn } from '@/lib/utils';
 import { EventSaveButton } from './EventSaveButton';
+import { EventAvailabilityText } from './EventAvailabilityText';
 import { OrganizationVerifiedBadge } from '../ui/IdentityBadges';
+import { LocalizedRecommendationReason } from '../ui/LocalizedLabels';
 import { MediaImage } from '../ui/MediaImage';
 import { TagChip } from '../ui/TagChip';
+import { FeedText } from '../feed/FeedText';
+import { LocalizedEventDate } from './LocalizedEventDate';
 
 export interface InformationFirstEventCardProps {
   event: VisibleEvent;
@@ -19,34 +25,22 @@ export interface InformationFirstEventCardProps {
   className?: string;
 }
 
-function formatReadableEventDate(isoDate: string): string {
-  const parsed = new Date(`${isoDate}T00:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return isoDate;
-  return new Intl.DateTimeFormat('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(parsed);
-}
-
-function formatRegistrationStatus(event: VisibleEvent): { label: string; tone: 'emerald' | 'amber' | 'rose' | 'neutral' } | null {
+function formatRegistrationStatus(event: VisibleEvent): { labelKey: string; label?: string; tone: 'emerald' | 'amber' | 'rose' | 'neutral' } | null {
   if (event.cancelled_at) {
-    return { label: 'Cancelled', tone: 'rose' };
+    return { labelKey: 'eventsFlow.cancelled', tone: 'rose' };
   }
   if (event.viewer_status && !['WITHDRAWN', 'CANCELLED'].includes(event.viewer_status)) {
-    const label =
+    const labelKey =
       event.viewer_status === 'COMPLETED'
-        ? 'Completed'
+        ? 'eventsFlow.statusCompleted'
         : event.viewer_status === 'UPCOMING'
-          ? 'Registered'
-          : event.viewer_status;
-    return { label, tone: 'emerald' };
+          ? 'eventsFlow.statusUpcoming'
+          : `labels.participationStatus.${event.viewer_status}`;
+    return { labelKey, label: event.viewer_status, tone: 'emerald' };
   }
   const deadlineMs = Date.parse(event.registration_deadline);
   if (!Number.isNaN(deadlineMs) && deadlineMs < Date.now()) {
-    return { label: 'Registration closed', tone: 'amber' };
+    return { labelKey: 'feed.eventStatus.registrationClosed', tone: 'amber' };
   }
   return null;
 }
@@ -61,10 +55,12 @@ export function InformationFirstEventCard({
   compact = false,
   className,
 }: InformationFirstEventCardProps) {
-  const categoryLabel =
-    eventCategoryLabels[event.category as EventCategory] || event.category;
+  const { t } = useI18n();
+  const catKey = `labels.eventCategory.${event.category}`;
+  const catTranslated = t(catKey);
+  const categoryLabel = catTranslated === catKey ? event.category : catTranslated;
   const registrationState = formatRegistrationStatus(event);
-  const feeLabel = event.fee > 0 ? `Rp ${event.fee.toLocaleString('en-US')}` : 'Free';
+  const feeLabel = event.fee > 0 ? `Rp ${event.fee.toLocaleString('id-ID')}` : t('feed.eventStatus.free');
   const remainingSpots = Math.max(0, Number(event.max_participants || 0) - Number(event.registered_count || 0));
   const hasCapacityData = Number(event.max_participants) > 0;
   const displayTags =
@@ -90,7 +86,7 @@ export function InformationFirstEventCard({
         {/* Compact controlled visual column supporting quick scan without dominating facts */}
         <Link
           href={`/events/${event.id}`}
-          aria-label={`View ${event.title}`}
+          aria-label={t('eventsFlow.viewItemAria', { title: event.title })}
           className={cn(
             'relative block shrink-0 overflow-hidden rounded-xl border border-[#DFE7E0]/80 bg-[#EEF5F0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#064E3B]',
             compact ? 'h-32 w-full sm:h-auto sm:w-40' : 'aspect-[16/9] max-h-44 w-full sm:aspect-[4/3] sm:max-h-none sm:w-44 md:w-52'
@@ -112,14 +108,14 @@ export function InformationFirstEventCard({
               {isTrending && (
                 <span className="inline-flex items-center gap-1 rounded-md border border-[#047857]/25 bg-[#EEF5F0] px-2 py-0.5 text-[11px] font-semibold text-[#064E3B]">
                   <TrendingUp className="size-3 shrink-0 text-[#047857]" aria-hidden="true" />
-                  <span>Trending</span>
+                  <FeedText k="events.trending" />
                 </span>
               )}
               <span className="inline-flex items-center rounded-md border border-[#DFE7E0] bg-[#F9FAF8] px-2 py-0.5 text-[11px] font-semibold text-[#475B50]">
                 {categoryLabel}
               </span>
               <span className="inline-flex items-center rounded-md border border-[#DFE7E0] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#0F1F18]">
-                {feeLabel}
+                {event.fee > 0 ? feeLabel : <FeedText k="feed.eventStatus.free" />}
               </span>
               {registrationState && (
                 <span
@@ -130,7 +126,7 @@ export function InformationFirstEventCard({
                     registrationState.tone === 'rose' && 'border-[#BE123C]/30 bg-rose-50 text-[#BE123C]'
                   )}
                 >
-                  {registrationState.label}
+                  {t(registrationState.labelKey)}
                 </span>
               )}
               {reason && (
@@ -142,7 +138,7 @@ export function InformationFirstEventCard({
                       : 'border border-[#047857]/20 bg-[#EEF5F0]/70 text-[#047857]'
                   )}
                 >
-                  {reason}
+                  <LocalizedRecommendationReason reason={reason} />
                 </span>
               )}
             </div>
@@ -158,7 +154,7 @@ export function InformationFirstEventCard({
                 </Link>
               </h3>
               <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[#475B50]">
-                <span>Organized by</span>
+                <FeedText k="events.organizedBy" />
                 <Link
                   href={`/org/${event.organization_slug}`}
                   className="font-semibold text-[#0F1F18] underline-offset-2 hover:text-[#064E3B] hover:underline focus-visible:outline-2 focus-visible:outline-[#064E3B]"
@@ -173,9 +169,9 @@ export function InformationFirstEventCard({
             <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-xs text-[#0F1F18] sm:grid-cols-2">
               <div className="flex items-center gap-1.5 min-w-0">
                 <Calendar className="size-3.5 shrink-0 text-[#047857]" aria-hidden="true" />
-                <dt className="sr-only">Date and time</dt>
+                <dt className="sr-only">{t('eventsFlow.dateTimeLabel')}</dt>
                 <dd className="truncate font-medium">
-                  {formatReadableEventDate(event.event_date)} · {event.event_time} WIB
+                  <LocalizedEventDate isoDate={event.event_date} /> · {event.event_time} WIB
                 </dd>
               </div>
               <div className="flex items-center gap-1.5 min-w-0">
@@ -184,19 +180,22 @@ export function InformationFirstEventCard({
                 ) : (
                   <MapPin className="size-3.5 shrink-0 text-[#047857]" aria-hidden="true" />
                 )}
-                <dt className="sr-only">Location</dt>
+                <dt className="sr-only">{t('eventsFlow.locationLabel')}</dt>
                 <dd className="truncate text-[#475B50]">
-                  {event.is_online ? `Online · ${event.location}` : event.location}
+                  {event.is_online ? `${t('eventsFlow.online')} · ${event.location}` : event.location}
                 </dd>
               </div>
               {hasCapacityData && (
                 <div className="flex items-center gap-1.5 sm:col-span-2">
                   <Users className="size-3.5 shrink-0 text-[#047857]" aria-hidden="true" />
-                  <dt className="sr-only">Availability</dt>
+                  <dt className="sr-only">{t('eventsFlow.availabilityLabel')}</dt>
                   <dd className="text-[#475B50]">
                     {remainingSpots > 0
-                      ? `${remainingSpots} of ${event.max_participants} spots left (${event.registered_count} joined)`
-                      : `Full capacity (${event.registered_count} of ${event.max_participants} joined)`}
+                      ? <EventAvailabilityText remaining={remainingSpots} max={event.max_participants} registered={event.registered_count} />
+                      : t('eventsFlow.fullCapacityLabel', {
+                          registered: event.registered_count,
+                          max: event.max_participants,
+                        })}
                   </dd>
                 </div>
               )}
@@ -238,7 +237,7 @@ export function InformationFirstEventCard({
                   href={`/events/${event.id}/manage`}
                   className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#DFE7E0] bg-white px-3 text-xs font-semibold text-[#0F1F18] hover:border-[#047857] hover:bg-[#F6F8F5] sm:min-h-9"
                 >
-                  Manage event
+                  {t('eventsFlow.manageEvent')}
                 </Link>
               )}
               {event.journal_id && (
@@ -246,7 +245,7 @@ export function InformationFirstEventCard({
                   href={`/journals/${event.journal_id}`}
                   className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#DFE7E0] bg-white px-3 text-xs font-semibold text-[#064E3B] hover:border-[#047857] hover:bg-[#EEF5F0] sm:min-h-9"
                 >
-                  Retrospective
+                  {t('eventsFlow.retrospective')}
                 </Link>
               )}
               <EventSaveButton
@@ -259,7 +258,7 @@ export function InformationFirstEventCard({
                 href={`/events/${event.id}`}
                 className="btn-tactile inline-flex min-h-11 items-center justify-center rounded-lg bg-[#064E3B] px-3.5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#043927] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#064E3B] sm:min-h-9"
               >
-                View event
+                <FeedText k="events.viewEvent" />
               </Link>
             </div>
           </div>

@@ -4,11 +4,9 @@ import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CheckCircle2, Clock, Handshake, XCircle } from 'lucide-react';
-import {
-  promoterTypeLabels,
-  type IncomingPartnerInvitation,
-  type PartnerRoleType,
-} from '@/lib/partners';
+import { useI18n } from '@/lib/i18n';
+import type { IncomingPartnerInvitation } from '@/lib/partners';
+import { LocalizedDateTime, LocalizedPartnerRole } from '@/components/ui/LocalizedLabels';
 
 export function IncomingPartnerInvitations({
   organizationName,
@@ -17,6 +15,7 @@ export function IncomingPartnerInvitations({
   organizationName: string;
   invitations: IncomingPartnerInvitation[];
 }) {
+  const { t } = useI18n();
   const router = useRouter();
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [refreshing, startTransition] = useTransition();
@@ -37,17 +36,17 @@ export function IncomingPartnerInvitations({
       });
       const result = await response.json();
       if (!response.ok) {
-        setError(result.error?.message || 'Your partnership response could not be saved.');
+        setError(result.error?.message || t('partnersFlow.incomingSaveError'));
         return;
       }
       setStatusMessage(
         status === 'CONFIRMED'
-          ? 'Partnership confirmed. Your organization now appears on the event page.'
-          : 'Partnership invitation declined.'
+          ? t('partnersFlow.incomingConfirmedMsg')
+          : t('partnersFlow.incomingDeclinedMsg')
       );
       startTransition(() => router.refresh());
     } catch {
-      setError('The partner response service is unavailable. Please try again.');
+      setError(t('partnersFlow.incomingServiceError'));
     } finally {
       setPendingId(null);
     }
@@ -67,10 +66,12 @@ export function IncomingPartnerInvitations({
           className="flex items-center gap-2 text-lg font-bold text-[#0C1712]"
         >
           <Handshake className="size-5 shrink-0 text-[#043927]" aria-hidden="true" />
-          <span className="min-w-0 [overflow-wrap:anywhere]">Partner &amp; sponsorship invitations for {organizationName}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">
+            {t('partnersFlow.incomingHeading', { name: organizationName })}
+          </span>
         </h2>
         <p className="text-sm text-[#4B5E54]">
-          Event hosts invite your organization here. Confirmed partnerships appear publicly on the event listing.
+          {t('partnersFlow.incomingDesc')}
         </p>
       </div>
 
@@ -88,9 +89,6 @@ export function IncomingPartnerInvitations({
       {pending.length > 0 ? (
         <ul className="space-y-3">
           {pending.map((invitation) => {
-            const roleLabel =
-              promoterTypeLabels[invitation.promoter_type as PartnerRoleType] ||
-              invitation.promoter_type.replaceAll('_', ' ');
             const isBusy = pendingId === invitation.id || refreshing;
             return (
               <li
@@ -101,7 +99,9 @@ export function IncomingPartnerInvitations({
                   <div className="space-y-1 min-w-0">
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-950">
                       <Clock className="size-3.5" aria-hidden="true" />
-                      <span>Awaiting confirmation · {roleLabel}</span>
+                      <span>
+                        {t('partnersFlow.incomingAwaiting')} · <LocalizedPartnerRole role={invitation.promoter_type} />
+                      </span>
                     </span>
                     <h3 className="text-base font-bold text-[#0C1712]">
                       <Link href={`/events/${invitation.event_id}`} className="hover:underline">
@@ -109,7 +109,8 @@ export function IncomingPartnerInvitations({
                       </Link>
                     </h3>
                     <p className="text-xs text-[#4B5E54]">
-                      Hosted by {invitation.host_organization_name} · {invitation.event_date} · {invitation.event_location}
+                      {t('partnersFlow.incomingHostedBy', { name: invitation.host_organization_name })} ·{' '}
+                      <LocalizedDateTime value={invitation.event_date} /> · {invitation.event_location}
                     </p>
                   </div>
                 </div>
@@ -126,7 +127,7 @@ export function IncomingPartnerInvitations({
                     className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-[#043927] px-4 py-2 text-xs font-semibold text-white hover:bg-[#064E3B] disabled:opacity-50"
                   >
                     <CheckCircle2 className="size-4" aria-hidden="true" />
-                    <span>{pendingId === invitation.id ? 'Saving...' : 'Accept partnership'}</span>
+                    <span>{pendingId === invitation.id ? t('partnersFlow.incomingSaving') : t('partnersFlow.incomingAccept')}</span>
                   </button>
                   <button
                     type="button"
@@ -135,7 +136,7 @@ export function IncomingPartnerInvitations({
                     className="btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-[#0C1712] hover:bg-slate-50 disabled:opacity-50"
                   >
                     <XCircle className="size-4 text-rose-700" aria-hidden="true" />
-                    <span>Decline</span>
+                    <span>{t('partnersFlow.incomingDecline')}</span>
                   </button>
                 </div>
               </li>
@@ -144,21 +145,17 @@ export function IncomingPartnerInvitations({
         </ul>
       ) : (
         <p className="rounded-xl border border-[rgba(4,57,39,0.12)] bg-[#FAFBF8] p-4 text-sm text-[#4B5E54]">
-          No pending partner invitations right now.
+          {t('partnersFlow.incomingNoPending')}
         </p>
       )}
 
       {history.length > 0 && (
         <div className="space-y-2 pt-2 border-t border-[rgba(4,57,39,0.12)]">
           <h3 className="text-xs font-bold uppercase tracking-wider text-[#4B5E54]">
-            Responded invitations ({history.length})
+            {t('partnersFlow.incomingRespondedHeading', { count: history.length })}
           </h3>
           <ul className="space-y-2">
-            {history.map((invitation) => {
-              const roleLabel =
-                promoterTypeLabels[invitation.promoter_type as PartnerRoleType] ||
-                invitation.promoter_type.replaceAll('_', ' ');
-              return (
+            {history.map((invitation) => (
                 <li
                   key={invitation.id}
                   className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[rgba(4,57,39,0.1)] bg-[#FAFBF8] px-4 py-3 text-xs"
@@ -171,7 +168,7 @@ export function IncomingPartnerInvitations({
                       {invitation.event_title}
                     </Link>
                     <p className="text-[#4B5E54]">
-                      {invitation.host_organization_name} · {roleLabel}
+                      {invitation.host_organization_name} · <LocalizedPartnerRole role={invitation.promoter_type} />
                     </p>
                   </div>
                   <span
@@ -181,11 +178,12 @@ export function IncomingPartnerInvitations({
                         : 'bg-slate-100 text-slate-700 border border-slate-200'
                     }`}
                   >
-                    {invitation.status === 'CONFIRMED' ? 'Confirmed' : 'Declined'}
+                    {invitation.status === 'CONFIRMED'
+                      ? t('partnersFlow.managerStatusConfirmed')
+                      : t('partnersFlow.managerStatusDeclined')}
                   </span>
                 </li>
-              );
-            })}
+              ))}
           </ul>
         </div>
       )}

@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { buildWebSiteJsonLd, serializeJsonLd } from '@/lib/structured-data';
 import { LandingHeader } from '@/components/landing/LandingHeader';
 import { CommunityMindmap } from '@/components/landing/CommunityMindmap';
+import { FeedText } from '@/components/feed/FeedText';
 import {
   PixelTopicGlyph,
   type PixelTopicId,
@@ -10,40 +11,40 @@ import {
 
 interface TopicShowcase {
   id: PixelTopicId;
-  title: string;
-  caption: string;
+  titleKey: string;
+  captionKey: string;
 }
 
 const COMMUNITY_TOPICS: TopicShowcase[] = [
   {
     id: 'academic',
-    title: 'Academic',
-    caption: 'Study circles and symposia',
+    titleKey: 'landing.topics.items.academic.title',
+    captionKey: 'landing.topics.items.academic.caption',
   },
   {
     id: 'arts',
-    title: 'Arts & Creativity',
-    caption: 'Performances and showcases',
+    titleKey: 'landing.topics.items.arts.title',
+    captionKey: 'landing.topics.items.arts.caption',
   },
   {
     id: 'technology',
-    title: 'Technology',
-    caption: 'Workshops and hack nights',
+    titleKey: 'landing.topics.items.technology.title',
+    captionKey: 'landing.topics.items.technology.caption',
   },
   {
     id: 'sports',
-    title: 'Sports',
-    caption: 'Leagues and campus teams',
+    titleKey: 'landing.topics.items.sports.title',
+    captionKey: 'landing.topics.items.sports.caption',
   },
   {
     id: 'social-impact',
-    title: 'Social Impact',
-    caption: 'Volunteering and outreach',
+    titleKey: 'landing.topics.items.social-impact.title',
+    captionKey: 'landing.topics.items.social-impact.caption',
   },
   {
     id: 'general',
-    title: 'General & Campus',
-    caption: 'Fairs, clubs, and socials',
+    titleKey: 'landing.topics.items.general.title',
+    captionKey: 'landing.topics.items.general.caption',
   },
 ];
 
@@ -69,25 +70,25 @@ export default function HomePage() {
               id="hero-heading"
               className="text-balance text-[clamp(2rem,3.8vw,3.125rem)] font-bold leading-[1.08] tracking-[-0.025em] text-[#0C1712]"
             >
-              Find your people and make community projects happen.
+              <FeedText k="landing.hero.heading" />
             </h1>
 
             <p className="max-w-lg text-base leading-relaxed text-[#4B5E54] sm:text-lg">
-              Discover student clubs, open competitions, and local volunteer teams in one shared campus hub.
+              <FeedText k="landing.hero.subtitle" />
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 href="/login"
-                className="btn-tactile inline-flex min-h-11 items-center rounded-xl bg-[#043927] px-6 py-3 text-sm font-semibold text-white hover:bg-[#064E3B]"
+                className="btn-tactile inline-flex min-h-11 items-center whitespace-nowrap rounded-xl bg-[#043927] px-6 py-3 text-sm font-semibold text-white hover:bg-[#064E3B]"
               >
-                Sign in to OrgaNice
+                <FeedText k="landing.hero.signIn" />
               </Link>
               <Link
                 href="/register"
-                className="btn-tactile inline-flex min-h-11 items-center rounded-xl border border-[rgba(4,57,39,0.24)] bg-white px-6 py-3 text-sm font-semibold text-[#043927] hover:bg-[#EBF0EC]"
+                className="btn-tactile inline-flex min-h-11 items-center whitespace-nowrap rounded-xl border border-[rgba(4,57,39,0.24)] bg-white px-6 py-3 text-sm font-semibold text-[#043927] hover:bg-[#EBF0EC]"
               >
-                Create an account
+                <FeedText k="landing.hero.createAccount" />
               </Link>
             </div>
           </div>
@@ -127,10 +128,10 @@ export default function HomePage() {
               id="topics-heading"
               className="text-2xl font-bold tracking-tight text-[#0C1712] sm:text-3xl"
             >
-              Spaces built for every group on campus
+              <FeedText k="landing.topics.heading" />
             </h2>
             <p className="text-sm leading-relaxed text-[#4B5E54] sm:text-base">
-              Academic circles, creative showcases, tech workshops, sports leagues, and neighborhood volunteer drives live side by side inside OrgaNice.
+              <FeedText k="landing.topics.subtitle" />
             </p>
           </div>
 
@@ -145,10 +146,10 @@ export default function HomePage() {
                 </span>
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-[#0C1712]">
-                    {topic.title}
+                    <FeedText k={topic.titleKey} />
                   </p>
                   <p className="mt-0.5 text-xs leading-snug text-[#4B5E54]">
-                    {topic.caption}
+                    <FeedText k={topic.captionKey} />
                   </p>
                 </div>
               </div>
@@ -169,10 +170,10 @@ export default function HomePage() {
               id="mindmap-heading"
               className="text-2xl font-bold tracking-tight text-white sm:text-3xl"
             >
-              How students, organizers, and partners connect
+              <FeedText k="landing.mindmap.heading" />
             </h2>
             <p className="text-base leading-relaxed text-[#D1FAE5]">
-              One shared path from campus discovery to organized events and confirmed local collaborations.
+              <FeedText k="landing.mindmap.subtitle" />
             </p>
           </div>
 
@@ -187,25 +188,11 @@ export default function HomePage() {
             id="closing-heading"
             className="text-2xl font-bold tracking-tight text-[#0C1712] sm:text-4xl"
           >
-            Ready to meet your people on campus?
+            <FeedText k="landing.closing.heading" />
           </h2>
           <p className="text-base leading-relaxed text-[#4B5E54]">
-            Sign in or create an account to join organizations, follow upcoming events, and collaborate across campus.
+            <FeedText k="landing.closing.subtitle" />
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-            <Link
-              href="/register"
-              className="btn-tactile inline-flex min-h-11 items-center rounded-xl bg-[#043927] px-6 py-3 text-sm font-semibold text-white hover:bg-[#064E3B]"
-            >
-              Create a free account
-            </Link>
-            <Link
-              href="/login"
-              className="btn-tactile inline-flex min-h-11 items-center rounded-xl border border-[rgba(4,57,39,0.24)] bg-white px-6 py-3 text-sm font-semibold text-[#043927] hover:bg-[#EBF0EC]"
-            >
-              Sign in
-            </Link>
-          </div>
         </div>
 
         <div className="mx-auto mt-10 max-w-7xl px-4 sm:px-6">
@@ -223,10 +210,10 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Practical Footer (landing anchors & auth entry only) */}
+      {/* Landing footer */}
       <footer className="border-t border-[rgba(4,57,39,0.14)] bg-[#FAFBF8]">
-        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
-          <div className="space-y-1.5">
+        <div className="mx-auto max-w-7xl space-y-2 px-4 py-8 sm:px-6 sm:py-10">
+          <div className="min-w-0 space-y-2">
             <Link
               href="/"
               className="inline-flex min-h-11 items-center"
@@ -240,25 +227,15 @@ export default function HomePage() {
                 className="h-8 w-auto object-contain object-left"
               />
             </Link>
-            <p className="max-w-md text-xs leading-relaxed text-[#4B5E54]">
-              Connecting students, clubs, nonprofits, event organizers, and community partners.
+            <p className="max-w-sm text-xs leading-relaxed text-[#4B5E54]">
+              <FeedText k="landing.footer.tagline" />
+            </p>
+            <p className="text-xs text-[#4B5E54]">
+              <span>© 2026</span>
+              <span aria-hidden="true"> • </span>
+              <FeedText k="landing.footer.credit" />
             </p>
           </div>
-
-          <nav aria-label="Footer links" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-            <a href="#topics" className="inline-flex min-h-11 items-center font-medium text-[#0C1712] hover:text-[#043927] hover:underline">
-              Topics
-            </a>
-            <a href="#how-it-works" className="inline-flex min-h-11 items-center font-medium text-[#0C1712] hover:text-[#043927] hover:underline">
-              How it works
-            </a>
-            <Link href="/login" className="inline-flex min-h-11 items-center font-medium text-[#0C1712] hover:text-[#043927] hover:underline">
-              Sign in
-            </Link>
-            <Link href="/register" className="inline-flex min-h-11 items-center font-semibold text-[#043927] hover:underline">
-              Create account
-            </Link>
-          </nav>
         </div>
       </footer>
     </div>
