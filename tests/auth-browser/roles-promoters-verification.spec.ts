@@ -59,6 +59,8 @@ test('landing, feed, left bar, organization role permission toggles, promoter co
   await expect(page.getByRole('navigation', { name: 'Primary navigation' })).toContainText('Promoters & Partners');
   await expect(page.getByRole('navigation', { name: 'Primary navigation' })).toContainText('Identity Verification');
   await expect(page.getByRole('navigation', { name: 'Primary navigation' })).not.toContainText('Verification Review');
+  await expect(page.getByRole('navigation', { name: 'Primary navigation' }).getByText('My Activity', { exact: true })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'My Activity' })).toHaveCount(0);
   await expect(page.locator('aside img[src*="organice-wordmark"]').first()).toBeVisible();
 
   const orgRes = await page.request.post('/api/organizations', {

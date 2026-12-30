@@ -35,14 +35,14 @@ import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { PersonalVerifiedBadge } from '@/components/ui/IdentityBadges';
 import { ContextInspector } from './ContextInspector';
 
-const navigation = [
+const navigation: Array<{ label: string; href: string | null; icon: typeof Home }> = [
   { label: 'Home', href: '/feed', icon: Home },
   { label: 'Explore', href: '/topics', icon: Compass },
   { label: 'Events', href: '/events', icon: Calendar },
   { label: 'Organizations', href: '/organizations', icon: Building2 },
   { label: 'Archives', href: '/archives', icon: FileArchive },
   { label: 'Saved', href: '/feed?view=SAVED', icon: Bookmark },
-  { label: 'My Activity', href: '/profile#profile-participation-heading', icon: Activity },
+  { label: 'My Activity', href: null, icon: Activity },
   { label: 'Profile', href: '/profile', icon: User },
   { label: 'Connections', href: '/connections', icon: Users },
 ];
@@ -97,24 +97,36 @@ function LiveSidebar({ viewer, onNavigate }: { viewer?: LiveViewer | null; onNav
       )}
 
       <nav aria-label="Primary navigation" className="scrollbar-none flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
-        {navigation.map(({ label, href, icon: Icon }) => (
-          <Link
-            key={href}
-            href={href}
-            onClick={onNavigate}
-            aria-current={active(href) ? 'page' : undefined}
-            className={`btn-tactile flex ${onNavigate ? 'min-h-11 py-1.5' : 'min-h-9 py-1'} items-center justify-between rounded-xl px-3 text-sm ${
-              active(href)
-                ? 'pill-nav-active font-semibold'
-                : 'font-medium text-[#3B4F44] hover:bg-[#EEF5F0] hover:text-[#0F1F18]'
-            }`}
-          >
-            <span className="flex items-center gap-2.5">
-              <Icon className="size-4 shrink-0" aria-hidden="true" />
-              {label}
-            </span>
-          </Link>
-        ))}
+        {navigation.map(({ label, href, icon: Icon }) =>
+          href ? (
+            <Link
+              key={label}
+              href={href}
+              onClick={onNavigate}
+              aria-current={active(href) ? 'page' : undefined}
+              className={`btn-tactile flex ${onNavigate ? 'min-h-11 py-1.5' : 'min-h-9 py-1'} items-center justify-between rounded-xl px-3 text-sm ${
+                active(href)
+                  ? 'pill-nav-active font-semibold'
+                  : 'font-medium text-[#3B4F44] hover:bg-[#EEF5F0] hover:text-[#0F1F18]'
+              }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <Icon className="size-4 shrink-0" aria-hidden="true" />
+                {label}
+              </span>
+            </Link>
+          ) : (
+            <div
+              key={label}
+              className={`mt-1 flex ${onNavigate ? 'min-h-11 py-1.5' : 'min-h-9 py-1'} cursor-default select-none items-center justify-between rounded-xl border border-[#CFE0D4] bg-[#EEF5F0] px-3 text-sm font-bold text-[#064E3B]`}
+            >
+              <span className="flex items-center gap-2.5">
+                <Icon className="size-4 shrink-0 text-[#047857]" aria-hidden="true" />
+                {label}
+              </span>
+            </div>
+          )
+        )}
 
         <div className="mt-1.5 space-y-0.5 border-t border-[#DFE7E0] pt-1.5">
           <Link

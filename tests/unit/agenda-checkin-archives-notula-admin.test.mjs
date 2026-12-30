@@ -240,4 +240,23 @@ test('Notula & Admin Role Assignment: minutes stay org-scoped and admin grants P
   await expectSqlError('23514', () =>
     db.query("SELECT public.platform_assign_user_roles($1, null, null, null, null, 'GENERAL_USER')", [users[0]])
   );
+
+  // Org owner submits organization verification -> admin overview reads organizationName & category cleanly
+  await actAs(db, users[1]);
+  const submittedVerif = (
+    await db.query(
+      "SELECT public.submit_org_verification($1, 'Ketua Himatif', 'President', 'ketua@campus.edu', '+628123456789', 'https://example.test/letterhead.pdf', 'letterhead.pdf') AS v",
+      [orgId]
+    )
+  ).rows[0].v;
+  assert.equal(submittedVerif.status, 'PENDING');
+
+  await actAs(db, users[0]);
+  const overview = (await db.query('SELECT public.platform_admin_overview() AS ov')).rows[0].ov;
+  assert.ok(overview.users.length >= 4);
+  assert.ok(
+    overview.orgVerifications.some(
+      (v) => v.id === submittedVerif.id && v.organizationName === 'Community Org' && v.letterheadFileName === 'letterhead.pdf'
+    )
+  );
 });

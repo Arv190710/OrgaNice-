@@ -703,6 +703,9 @@ $$;
 -- 4. Organization Verification Submission + Platform Admin Role Console
 -- =========================================================================
 
+ALTER TABLE public.verification_applications
+  ADD COLUMN IF NOT EXISTS letterhead_file_name TEXT;
+
 CREATE OR REPLACE FUNCTION public.submit_org_verification(
   target_organization uuid,
   rep_name text,
@@ -738,12 +741,10 @@ BEGIN
   END IF;
 
   INSERT INTO public.verification_applications (
-    organization_id, organization_name, category, representative_name, representative_role,
+    organization_id, representative_name, representative_role,
     official_email, official_phone, letterhead_document_url, letterhead_file_name, status
   ) VALUES (
     org.id,
-    org.name,
-    org.category,
     btrim(rep_name),
     btrim(rep_role),
     btrim(official_email),
@@ -753,10 +754,6 @@ BEGIN
     'PENDING'
   )
   RETURNING * INTO app;
-
-  IF org.verified_status IN ('NOT_VERIFIED', 'REJECTED', 'NEEDS_INFO') THEN
-    UPDATE public.organizations SET verified_status = 'PENDING' WHERE id = org.id;
-  END IF;
 
   RETURN jsonb_build_object(
     'id', app.id,
@@ -819,20 +816,21 @@ BEGIN
       SELECT jsonb_agg(jsonb_build_object(
         'id', v.id,
         'organizationId', v.organization_id,
-        'organizationName', v.organization_name,
-        'category', v.category,
+        'organizationName', vo.name,
+        'category', vo.category,
         'representativeName', v.representative_name,
         'representativeRole', v.representative_role,
         'officialEmail', v.official_email,
         'officialPhone', v.official_phone,
         'letterheadDocumentUrl', v.letterhead_document_url,
-        'letterheadFileName', v.letterhead_file_name,
+        'letterheadFileName', coalesce(v.letterhead_file_name, 'letterhead.pdf'),
         'status', v.status,
         'submittedAt', v.submitted_at,
         'reviewedAt', v.reviewed_at,
         'reviewerNotes', v.reviewer_notes
       ) ORDER BY CASE v.status WHEN 'PENDING' THEN 1 WHEN 'NEEDS_INFO' THEN 2 ELSE 3 END, v.submitted_at DESC)
       FROM (SELECT * FROM public.verification_applications ORDER BY submitted_at DESC LIMIT 50) v
+      JOIN public.organizations vo ON vo.id = v.organization_id
     ), '[]'::jsonb),
     'pendingArchivesCount', (SELECT count(*) FROM public.archive_documents WHERE approval_status = 'PENDING'),
     'pendingPersonalVerificationsCount', (SELECT count(*) FROM public.personal_verification_applications WHERE status IN ('PENDING', 'NEEDS_INFO')),

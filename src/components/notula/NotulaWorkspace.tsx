@@ -57,7 +57,6 @@ export function NotulaWorkspace({
   const [drafting, setDrafting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [archiving, setArchiving] = useState(false);
-  const [needsFallbackOffer, setNeedsFallbackOffer] = useState(!geminiConfigured);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
@@ -126,9 +125,6 @@ export function NotulaWorkspace({
       });
       const result = await response.json();
       if (!response.ok) {
-        if (result.error?.code === 'AI_NOT_CONFIGURED') {
-          setNeedsFallbackOffer(true);
-        }
         setError(result.error?.message || 'Could not draft meeting minutes.');
         return;
       }
@@ -406,17 +402,15 @@ export function NotulaWorkspace({
               <Sparkles className="size-3.5" aria-hidden="true" />
               <span>{drafting ? 'Generating draft…' : 'Generate AI Draft (Gemini)'}</span>
             </button>
-            {needsFallbackOffer && (
-              <button
-                type="button"
-                disabled={drafting}
-                onClick={() => void draftWithAi(true)}
-                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-[#DFE7E0] bg-white px-4 text-xs font-semibold text-[#064E3B] hover:bg-[#EEF5F0] disabled:opacity-50"
-              >
-                <FileText className="size-3.5" aria-hidden="true" />
-                <span>Use structured template fallback</span>
-              </button>
-            )}
+            <button
+              type="button"
+              disabled={drafting}
+              onClick={() => void draftWithAi(true)}
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-[#DFE7E0] bg-white px-4 text-xs font-semibold text-[#064E3B] hover:bg-[#EEF5F0] disabled:opacity-50"
+            >
+              <FileText className="size-3.5" aria-hidden="true" />
+              <span>Use structured template fallback</span>
+            </button>
           </div>
         </div>
 

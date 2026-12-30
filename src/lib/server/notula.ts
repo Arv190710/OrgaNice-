@@ -29,6 +29,57 @@ export async function listOrganizationMeetingMinutes(
   return (data || []) as MeetingMinutesRecord[];
 }
 
+const DEFAULT_GEMINI_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.5-flash',
+  'gemini-flash-latest',
+];
+
+async function callGeminiGenerate(
+  apiKey: string,
+  body: Record<string, unknown>
+): Promise<{ text: string; modelName: string }> {
+  const configuredModel = process.env.GEMINI_MODEL?.trim();
+  const candidates = Array.from(
+    new Set([configuredModel, ...DEFAULT_GEMINI_MODELS].filter((m): m is string => Boolean(m)))
+  );
+
+  let lastStatus = 0;
+  for (const modelName of candidates) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      body: JSON.stringify(body),
+    });
+
+    if (response.ok) {
+      const payload = (await response.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const text = (payload.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+      if (!text) {
+        throw new Error('GEMINI_PARSE_ERROR');
+      }
+      return { text, modelName };
+    }
+
+    lastStatus = response.status;
+    // Try the next candidate only if this model alias is unavailable/deprecated (404).
+    if (response.status !== 404) {
+      break;
+    }
+  }
+
+  if (lastStatus === 401 || lastStatus === 403) {
+    throw new Error('GEMINI_NOT_CONFIGURED');
+  }
+  throw new Error('GEMINI_UPSTREAM_ERROR');
+}
+
 export async function generateNotulaWithGemini(input: {
   title: string;
   meetingDate?: string;
@@ -68,32 +119,14 @@ export async function generateNotulaWithGemini(input: {
     .filter(Boolean)
     .join('\n');
 
-  const modelName = 'gemini-2.5-flash';
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
-
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': geminiApiKey,
+  const { text, modelName } = await callGeminiGenerate(geminiApiKey, {
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig: {
+      temperature: 0.2,
+      responseMimeType: 'application/json',
     },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.2,
-        responseMimeType: 'application/json',
-      },
-    }),
   });
 
-  if (!response.ok) {
-    throw new Error('GEMINI_UPSTREAM_ERROR');
-  }
-
-  const payload = (await response.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-  const text = payload.candidates?.[0]?.content?.parts?.[0]?.text || '';
   const cleaned = text.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
   const parsed = geminiOutputSchema.safeParse(JSON.parse(cleaned));
   if (!parsed.success) {
@@ -124,8 +157,6 @@ export async function generateJournalRecapWithGemini(input: {
     throw new Error('GEMINI_NOT_CONFIGURED');
   }
 
-  const modelName = 'gemini-2.5-flash';
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
   const prompt = [
     `Draft a concise, factual event retrospective recap based ONLY on the organizer data below.`,
     `Do not invent numbers, names, or outcomes. Do not use em dashes.`,
@@ -136,28 +167,10 @@ export async function generateJournalRecapWithGemini(input: {
     `Lessons learned: ${input.lessonsLearned.join('; ') || 'None entered'}`,
   ].join('\n');
 
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': geminiApiKey,
-    },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.25 },
-    }),
+  const { text, modelName } = await callGeminiGenerate(geminiApiKey, {
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig: { temperature: 0.25 },
   });
 
-  if (!response.ok) {
-    throw new Error('GEMINI_UPSTREAM_ERROR');
-  }
-
-  const payload = (await response.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-  const recap = (payload.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
-  if (!recap) {
-    throw new Error('GEMINI_PARSE_ERROR');
-  }
-  return { recap: recap.slice(0, 5000), modelName };
+  return { recap: text.slice(0, 5000), modelName };
 }

@@ -8,6 +8,14 @@ DECLARE
   v_promo_org_id uuid;
   v_org_rec record;
 BEGIN
+  -- 0. Ensure migrations 000018-000021 (promoter columns + admin RPCs) are installed
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'profiles' AND column_name = 'is_promoter'
+  ) OR to_regprocedure('public.platform_assign_user_roles(uuid,boolean,uuid,uuid,boolean,text)') IS NULL THEN
+    RAISE EXCEPTION 'Database migrations 000018 through 000021 are not applied yet. Run supabase/apply_migrations_18_to_21_and_setup_admin.sql in Supabase SQL Editor first (it applies 000018-000021 and configures %).', target_email;
+  END IF;
+
   -- 1. Locate user from auth.users
   SELECT id INTO v_user_id
   FROM auth.users
@@ -64,6 +72,8 @@ BEGIN
     )
     RETURNING id INTO v_promo_org_id;
   END IF;
+
+  PERFORM public.app_seed_org_role_permissions(v_promo_org_id);
 
   UPDATE public.profiles
   SET promotion_org_id = v_promo_org_id,
