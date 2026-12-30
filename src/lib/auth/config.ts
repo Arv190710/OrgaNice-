@@ -74,6 +74,24 @@ export function resolveRequestOrigin(requestOrigin?: string | null): string | nu
   return getAppOrigin();
 }
 
+export function resolveVercelRequestOrigin(
+  headerSource: Pick<Headers, 'get'>,
+  fallbackOrigin?: string | null
+): string | null {
+  if (process.env.VERCEL === '1') {
+    const forwardedHost = (headerSource.get('x-forwarded-host') || headerSource.get('host') || '')
+      .split(',')[0]
+      ?.trim();
+    const proto = (headerSource.get('x-forwarded-proto') || 'https').split(',')[0]?.trim().toLowerCase();
+    const candidate = parseValidOrigin(forwardedHost && proto === 'https' ? `https://${forwardedHost}` : null);
+    const requestOrigin = parseValidOrigin(headerSource.get('origin') || fallbackOrigin);
+    if (candidate && (!requestOrigin || requestOrigin === candidate)) {
+      return candidate;
+    }
+  }
+  return resolveRequestOrigin(headerSource.get('origin') || fallbackOrigin);
+}
+
 export function isGoogleAuthEnabled(): boolean {
   return (process.env.GOOGLE_AUTH_ENABLED || process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED) === 'true';
 }

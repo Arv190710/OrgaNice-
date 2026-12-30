@@ -3,7 +3,7 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getServerAuthClient, resolveGoogleAuthEnabled } from '@/lib/auth/server';
-import { resolveRequestOrigin, safeReturnPath } from '@/lib/auth/config';
+import { resolveVercelRequestOrigin, safeReturnPath } from '@/lib/auth/config';
 import { credentialsSchema } from '@/lib/auth/validation';
 import { checkRateLimit, getClientIdentifier } from '@/lib/server/rate-limit';
 
@@ -31,7 +31,7 @@ export async function authenticateAccount(input: unknown): Promise<AuthResult> {
   let awaitingConfirmation = false;
   try {
     if (kind === 'register') {
-      const origin = resolveRequestOrigin(headerList.get('origin'));
+      const origin = resolveVercelRequestOrigin(headerList);
       if (!origin) return { error: 'The account confirmation address is not configured.' };
       const { data, error } = await client.auth.signUp({ email, password, options: {
         data: { full_name: fullName },
@@ -58,7 +58,7 @@ export async function startGoogleSignIn(nextPath?: unknown): Promise<AuthResult>
     return { error: `Too many sign-in attempts. Wait ${limit.retryAfterSeconds} seconds and try again.` };
   }
   const [client, googleEnabled] = await Promise.all([getServerAuthClient(), resolveGoogleAuthEnabled()]);
-  const origin = resolveRequestOrigin(headerList.get('origin'));
+  const origin = resolveVercelRequestOrigin(headerList);
   if (!client || !origin || !googleEnabled) return { error: 'Google sign-in is not configured.' };
   const returnPath = safeReturnPath(nextPath);
   let destination: string | undefined;

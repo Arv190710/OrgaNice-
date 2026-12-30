@@ -27,6 +27,7 @@ const keys = [
   'NEXT_PUBLIC_APP_URL',
   'NEXT_PUBLIC_SITE_URL',
   'NEXT_PUBLIC_GOOGLE_AUTH_ENABLED',
+  'VERCEL',
   'VERCEL_ENV',
   'VERCEL_URL',
   'VERCEL_BRANCH_URL',
@@ -139,6 +140,27 @@ test('origin resolution falls back to Vercel hosts when APP_URL is unset without
   process.env.APP_URL = 'https://organice.test/invalid-path';
   assert.equal(config.getAppOrigin(), null);
   assert.equal(config.resolveRequestOrigin('https://orga-nice-otw-final.vercel.app'), null);
+
+  process.env.VERCEL = '1';
+  process.env.APP_URL = 'https://orga-nice-otw-final.vercel.app';
+  const sameOriginHeaders = new Headers({
+    origin: 'https://organice-idnitfest.vercel.app',
+    'x-forwarded-host': 'organice-idnitfest.vercel.app',
+    'x-forwarded-proto': 'https',
+  });
+  assert.equal(
+    config.resolveVercelRequestOrigin(sameOriginHeaders),
+    'https://organice-idnitfest.vercel.app'
+  );
+  const mismatchHeaders = new Headers({
+    origin: 'https://attacker.test',
+    'x-forwarded-host': 'organice-idnitfest.vercel.app',
+    'x-forwarded-proto': 'https',
+  });
+  assert.equal(
+    config.resolveVercelRequestOrigin(mismatchHeaders),
+    'https://orga-nice-otw-final.vercel.app'
+  );
 });
 
 test('resolveGoogleAuthEnabled respects explicit flags and auto-detects from Supabase settings when unset', async () => {
