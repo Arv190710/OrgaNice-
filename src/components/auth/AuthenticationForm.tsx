@@ -2,10 +2,12 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { safeReturnPath } from '@/lib/auth/config';
 import { authenticateAccount, startGoogleSignIn, type AuthResult } from '@/app/auth/actions';
 import { useI18n } from '@/lib/i18n';
+
+const emptySubscribe = () => () => {};
 
 type AccountPathway = 'committee' | 'org' | 'promoter';
 
@@ -64,6 +66,7 @@ export function AuthenticationForm({
   authConfigured?: boolean;
   googleAuthEnabled?: boolean;
 }) {
+  const hydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const { t } = useI18n();
   const [pathway, setPathway] = useState<AccountPathway>('committee');
   const [pending, setPending] = useState(false);
@@ -307,7 +310,7 @@ export function AuthenticationForm({
 
                 <button
                   type="submit"
-                  disabled={pending}
+                  disabled={pending || !hydrated}
                   className="btn-tactile min-h-11 w-full rounded-xl bg-[#043927] px-4 py-3 text-sm font-semibold text-white hover:bg-[#064E3B] disabled:opacity-50"
                 >
                   {pending ? t('auth.form.pleaseWait') : registering ? t('auth.form.createAccount') : t('auth.form.signIn')}

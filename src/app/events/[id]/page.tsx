@@ -16,7 +16,7 @@ import { LocalizedEventDate } from '@/components/events/LocalizedEventDate';
 import { buildEventJsonLd, serializeJsonLd } from '@/lib/structured-data';
 import {CommunityView} from '@/components/feed/CommunityView';
 
-type Props={params:Promise<{id:string}>;searchParams?:Promise<{reviews?:string|string[]}>};
+type Props={params:Promise<{id:string}>;searchParams?:Promise<{reviews?:string|string[];checkin?:string|string[]}>};
 export async function generateMetadata({params}:Props):Promise<Metadata>{
   if(!getPublicSupabaseConfig())return {title:'Event details'};
   const event=await getVisibleEvent((await params).id);
@@ -26,7 +26,9 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
 export default async function EventDetailPage({params,searchParams}:Props){
   if(!getPublicSupabaseConfig())return <div className="p-8 text-sm text-slate-600"><FeedText k="eventsFlow.serviceUnavailableDesc" /></div>;
   const event=await getVisibleEvent((await params).id);if(!event)notFound();
-  const reviewCursor=(await searchParams)?.reviews;
+  const resolvedSearch = await searchParams;
+  const reviewCursor=resolvedSearch?.reviews;
+  const checkinParam = typeof resolvedSearch?.checkin === 'string' ? resolvedSearch.checkin.slice(0, 6) : '';
   try { if (Array.isArray(reviewCursor)) throw new Error('Invalid'); decodeReviewCursor(reviewCursor); }
   catch { return <div className="p-8 space-y-4"><h1 className="text-xl font-semibold"><FeedText k="eventsFlow.invalidReviewPage" /></h1><Link href={`/events/${event.id}`} className="inline-flex min-h-11 items-center font-semibold text-emerald-800 underline"><FeedText k="eventsFlow.returnToEvent" /></Link></div>; }
   const viewer=await getVerifiedIdentity();
@@ -57,7 +59,7 @@ export default async function EventDetailPage({params,searchParams}:Props){
         </div>
       </div>
     </article>
-    <EventRegistration event={event} signedIn={Boolean(viewer)} registrationReference={registrationReference}/>
+    <EventRegistration event={event} signedIn={Boolean(viewer)} registrationReference={registrationReference} initialCheckinCode={checkinParam}/>
     <EventPartnersPanel partners={partners} canManage={event.can_manage} manageHref={`/events/${event.id}/manage`} />
     <EventReviews key={`${viewer?.userId || 'anonymous'}:${event.id}:${reviewCursor || ''}`} eventId={event.id} page={reviewPage} nextCursor={reviewPage.nextCursor}/>
     {viewer&&<CommunityView id={event.id} kind="EVENT"/>}

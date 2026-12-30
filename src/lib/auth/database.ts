@@ -18,6 +18,9 @@ import type {
   OrganizationCollaborationRequest,
 } from '../partners';
 import type { OwnPersonalVerificationState, PlatformVerificationQueueItem } from '../personal-verification';
+import type { ArchiveDocumentItem } from '../archives';
+import type { MeetingMinutesRecord } from '../notula';
+import type { PlatformAdminOverview } from '../platform-admin';
 
 export type ProfileRow = {
   id: string;
@@ -306,6 +309,92 @@ export interface Database {
       get_profile_avatar: {
         Args: { avatar_id: string };
         Returns: { id: string; mimeType: string; contentBase64: string } | null;
+      };
+      get_event_checkin_session: {
+        Args: { target_event: string };
+        Returns: { eventId: string; checkinCode: string | null; isOpen: boolean; updatedAt: string | null };
+      };
+      rotate_event_checkin_code: {
+        Args: { target_event: string; make_open?: boolean };
+        Returns: { eventId: string; checkinCode: string; isOpen: boolean; updatedAt: string };
+      };
+      self_checkin_event: {
+        Args: { target_event: string; supplied_code: string };
+        Returns: { id: string; status: string; completedAt: string | null };
+      };
+      search_event_attendance: {
+        Args: { target_event: string; search_text?: string; page_size?: number };
+        Returns: AttendanceRow[];
+      };
+      upload_archive_document: {
+        Args: {
+          target_organization: string;
+          doc_title: string;
+          doc_description: string;
+          doc_category: string;
+          doc_visibility: string;
+          p_file_name: string;
+          p_mime_type: string;
+          p_size_bytes: number;
+          p_content_base64: string;
+          p_sha256_hex: string;
+          target_event?: string | null;
+          target_post?: string | null;
+        };
+        Returns: Partial<ArchiveDocumentItem>;
+      };
+      visible_archive_documents: {
+        Args: {
+          org_filter?: string | null;
+          category_filter?: string;
+          search_text?: string;
+          include_pending?: boolean;
+          page_size?: number;
+        };
+        Returns: ArchiveDocumentItem[];
+      };
+      download_archive_document: {
+        Args: { doc_id: string };
+        Returns: { id: string; fileName: string; mimeType: string; sizeBytes: number; contentBase64: string };
+      };
+      review_archive_document: {
+        Args: { doc_id: string; decision: string; notes: string; expected_revision?: number };
+        Returns: { id: string; approvalStatus: string; reviewedAt: string | null; reviewerNotes: string | null; revision: number };
+      };
+      save_meeting_minutes: {
+        Args: { target_organization: string; minutes_doc: Record<string, unknown>; expected_revision?: number; target_minutes?: string };
+        Returns: MeetingMinutesRecord;
+      };
+      list_meeting_minutes: {
+        Args: { org_filter?: string | null; event_filter?: string | null; page_size?: number };
+        Returns: MeetingMinutesRecord[];
+      };
+      submit_org_verification: {
+        Args: {
+          target_organization: string;
+          rep_name: string;
+          rep_role: string;
+          official_email: string;
+          official_phone: string;
+          doc_url: string;
+          doc_file_name?: string;
+        };
+        Returns: { id: string; organizationId: string; status: string; submittedAt: string };
+      };
+      platform_admin_overview: {
+        Args: Record<string, never>;
+        Returns: PlatformAdminOverview;
+      };
+      platform_assign_user_roles: {
+        Args: {
+          target_user_id: string;
+          make_promoter?: boolean | null;
+          target_promotion_org_id?: string | null;
+          target_org_id?: string | null;
+          make_org_leader?: boolean | null;
+          next_platform_role?: string | null;
+        };
+        Returns: { id: string; fullName: string; role: Role; isPromoter: boolean; promotionOrgId: string | null };
       };
     };
     Enums: Record<string, never>;

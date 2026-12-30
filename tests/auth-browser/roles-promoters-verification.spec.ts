@@ -56,6 +56,11 @@ test('landing, feed, left bar, organization role permission toggles, promoter co
 
   // 2. Sign in as account@example.test, create a public community org, verify General User baseline & left bar
   await signIn(page, 'account@example.test', '/feed');
+  await expect(page.getByRole('navigation', { name: 'Primary navigation' })).toContainText('Promoters & Partners');
+  await expect(page.getByRole('navigation', { name: 'Primary navigation' })).toContainText('Identity Verification');
+  await expect(page.getByRole('navigation', { name: 'Primary navigation' })).not.toContainText('Verification Review');
+  await expect(page.getByRole('navigation', { name: 'Primary navigation' }).getByText('My Activity', { exact: true })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'My Activity' })).toHaveCount(0);
   const primaryNav = page.getByRole('navigation', { name: 'Primary navigation' });
   await expect(primaryNav).toContainText('Promoters & Partners');
   await expect(primaryNav).toContainText('Identity Verification');

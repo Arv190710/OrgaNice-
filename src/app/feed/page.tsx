@@ -623,6 +623,9 @@ export default async function FeedPage({
                 <FeedText k="feed.activity.subtitle" />
               </p>
             </div>
+            <Link href="/archives" className="text-xs font-semibold text-[#064E3B] hover:underline">
+              Announcements &amp; Document Archive
+            </Link>
           </div>
 
           {identity ? (

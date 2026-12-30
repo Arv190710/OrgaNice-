@@ -7,4 +7,5 @@ export const AUTH_TEST_ENV = {
   SUPABASE_URL: 'http://127.0.0.1:54329',
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiYW5vbiJ9.local-test-only',
   GOOGLE_AUTH_ENABLED: 'false',
+  GEMINI_API_KEY: 'your-test-placeholder-gemini-key',
 };

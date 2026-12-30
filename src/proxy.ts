@@ -9,6 +9,10 @@ const PROTECTED_PREFIXES = [
   '/onboarding',
   '/saved',
   '/dashboard/org',
+  '/dashboard/admin',
+  '/notula',
+  '/identity/verification',
+  '/identity/review',
   '/connections',
   '/events/new',
 ];

@@ -10,10 +10,11 @@ Seluruh mode demo, data sampel lokal (`localStorage`), switcher persona simulasi
 
 Hanya fitur yang sudah terhubung penuh ke Supabase dan terlindungi RLS yang dipertahankan:
 
-- **Beranda & Direktori Publik**: `/` (menampilkan event & organisasi publik langsung dari database), `/events`, `/events/[id]`, `/partners`, `/organizations`, `/org/[slug]`, `/journals/[id]`, `/feed`, `/posts/[id]`.
+- **Beranda & Direktori Publik**: `/`, `/events` (List & Kalender Agenda interaktif + ekspor `.ics`), `/events/[id]` (registrasi, pas QR, & presensi daring), `/topics`, `/topics/[slug]`, `/archives` (Pengumuman & Arsip Dokumen terverifikasi), `/partners`, `/organizations`, `/org/[slug]`, `/journals/[id]`, `/feed`, `/posts/[id]`.
 - **Autentikasi & Akun**: `/login`, `/register`, `/auth/callback`, `/account` (termasuk pembuatan organisasi baru dan pengaturan visibilitas publik/privat organisasi).
 - **Profil & Koneksi**: `/profile`, `/profile/[id]`, `/settings` (kontrol privasi per field: `PUBLIC`, `CONNECTIONS_ONLY`, `PRIVATE`), `/connections` (permintaan koneksi dua arah & follow searah).
-- **Manajemen Organisasi & Event**: `/dashboard/org`, `/org/[slug]/manage` (anggota, riwayat keanggotaan, persetujuan undangan partner), `/events/new`, `/events/[id]/manage` (edit/batal event, undang partner/sponsor, pencatatan kehadiran), `/events/[id]/journal` (jurnal retrospektif event), `/posts/[id]/edit`.
+- **Manajemen Organisasi, Event & Notula**: `/dashboard/org`, `/org/[slug]/manage` (anggota, riwayat keanggotaan, persetujuan undangan partner, pengajuan verifikasi organisasi), `/events/new`, `/events/[id]/manage` (edit/batal event, undang partner/sponsor, pencatatan kehadiran manual + kode/QR presensi daring), `/events/[id]/journal` (jurnal retrospektif event + draf AI), `/notula` (Ringkasan Notula AI dengan Gemini + arsip), `/posts/[id]/edit`.
+- **Admin Platform**: `/dashboard/admin` & `/identity/review` (persetujuan dokumen arsip, verifikasi organisasi, bukti identitas pribadi, serta pemberian peran Org Leader & Promoter ke pengguna lain).
 
 ### Fitur/Rute Demo yang Dihilangkan
 
@@ -38,7 +39,7 @@ Buka file `.env` dan isi sesuai environment Anda:
 | `SUPABASE_ANON_KEY` | **Ya** | `eyJ...` atau `sb_publishable_...` | Public/Anon key dari Supabase Project Settings → API. Sistem otomatis menolak jika Anda tidak sengaja memasukkan `service_role` atau `sb_secret_` ke variabel ini. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Opsional | `eyJ...` atau `sb_secret_...` | Kunci admin server-only. **JANGAN PERNAH** dipakai di client atau ditaruh di `SUPABASE_ANON_KEY`. Saat ini disiapkan di server (`src/lib/server/env.ts`) jika nanti dibutuhkan untuk job/admin server-side. |
 | `GOOGLE_AUTH_ENABLED` | Opsional | `false` / `true` | Set `"true"` **hanya setelah** provider Google OAuth dan redirect callback dikonfigurasi di Supabase Dashboard. |
-| `GEMINI_API_KEY` | Opsional | *(kosongkan jika tidak dipakai)* | Disimpan khusus server-side di `.env` untuk integrasi AI masa depan. |
+| `GEMINI_API_KEY` | Opsional | *(API key Google AI Studio)* | Disimpan khusus server-side di `.env` / Vercel untuk fitur Ringkasan Notula AI (`/api/notula/draft` & `/api/events/[id]/journal/recap`). |
 | `PAYMENT_GATEWAY_SERVER_KEY` | Opsional | *(kosongkan jika tidak dipakai)* | Disimpan khusus server-side di `.env` untuk integrasi payment gateway masa depan. |
 | `WEBHOOK_SECRET_KEY` | Opsional | *(kosongkan jika tidak dipakai)* | Disimpan khusus server-side di `.env` untuk verifikasi signature webhook di masa depan. |
 
@@ -49,7 +50,7 @@ Buka file `.env` dan isi sesuai environment Anda:
 ## 3. Pengaturan Supabase (Wajib Sebelum Publik)
 
 ### A. Jalankan Seluruh Migrasi SQL
-Pastikan database Supabase PostgreSQL Anda sudah menjalankan seluruh 17 file migrasi di `supabase/migrations/` secara berurutan (dari `20261023_000001_initial_schema.sql` hingga `20261208_000017_partners_and_committee.sql`).
+Pastikan database Supabase PostgreSQL Anda sudah menjalankan seluruh 21 file migrasi di `supabase/migrations/` secara berurutan (dari `20261023_000001_initial_schema.sql` hingga `20261229_000021_agenda_checkin_archives_notula_admin.sql`), lalu jalankan `supabase/setup_untukgame191702_admin.sql` di SQL Editor Supabase untuk menetapkan akun `untukgame191702@gmail.com` sebagai Website Admin (`PLATFORM_ADMIN`), Org Leader (`ORG_OWNER`), dan Promoter.
 - Anda dapat menjalankannya melalui Supabase CLI (`supabase db push`) atau menyalinnya secara berurutan di SQL Editor Supabase.
 - Jangan jalankan data dummy (`supabase/seed/seed.sql`) di database produksi publik.
 
